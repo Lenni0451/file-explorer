@@ -1,0 +1,63 @@
+package net.lenni0451.fileexplorer.vfs
+
+import java.io.InputStream
+import java.io.OutputStream
+
+enum class Capability {
+    WRITE,
+
+    /** [FileSystem.openRead] honours offsets efficiently (needed for media streaming). */
+    SEEKABLE_READ,
+
+    /** [FileSystem.move] works for arbitrary targets inside this file system (no copy needed). */
+    MOVE_WITHIN,
+
+    /** Thumbnails can be loaded directly from the file without downloading it. */
+    LOCAL_THUMBNAILS,
+}
+
+/**
+ * One file system (local storage, one remote connection, one archive...). All functions may block on
+ * I/O and must be called from a background dispatcher; implementations throw [VfsException]s.
+ */
+interface FileSystem {
+    val capabilities: Set<Capability>
+
+    suspend fun list(dir: VfsPath): List<FileEntry>
+    suspend fun stat(path: VfsPath): FileEntry?
+    suspend fun createDirectory(path: VfsPath)
+    suspend fun createFile(path: VfsPath)
+
+    /** Renames inside the same parent folder and returns the new path. */
+    suspend fun rename(path: VfsPath, newName: String): VfsPath
+
+    /** Moves inside this file system. Only supported when [Capability.MOVE_WITHIN] is present. */
+    suspend fun move(source: VfsPath, target: VfsPath): Unit = throw VfsException.Unsupported("move")
+
+    /** Deletes a file or a directory including its content. */
+    suspend fun delete(path: VfsPath)
+
+    suspend fun openRead(path: VfsPath, offset: Long = 0): InputStream
+    suspend fun openWrite(path: VfsPath, append: Boolean = false): OutputStream
+}
+
+/** Supplies the [FileSystem] for all paths with one [scheme]. */
+interface FileSystemProvider {
+    val scheme: String
+    fun fileSystemFor(path: VfsPath): FileSystem
+}
+
+class VfsRegistry(providers: Iterable<FileSystemProvider>) {
+    private val byScheme = providers.associateBy { it.scheme }
+
+    fun fileSystemFor(path: VfsPath): FileSystem =
+        (byScheme[path.scheme] ?: throw VfsException.Unsupported("scheme '${path.scheme}'")).fileSystemFor(path)
+}
+
+sealed class VfsException(message: String, cause: Throwable? = null) : Exception(message, cause) {
+    class NotFound(val path: VfsPath) : VfsException("Not found: $path")
+    class AccessDenied(val path: VfsPath) : VfsException("Access denied: $path")
+    class AlreadyExists(val path: VfsPath) : VfsException("Already exists: $path")
+    class Unsupported(what: String) : VfsException("Unsupported: $what")
+    class Io(message: String, cause: Throwable? = null) : VfsException(message, cause)
+}

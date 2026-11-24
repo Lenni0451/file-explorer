@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">File Explorer</string>
+
+    <!-- Common -->
+    <string name="action_back">Back</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_create">Create</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_more">More options</string>
+    <string name="action_more_short">More</string>
+
+    <!-- Home -->
+    <string name="home_section_storage">Storage</string>
+    <string name="home_section_folders">Folders</string>
+    <string name="home_storage_free">%1$s free of %2$s</string>
+    <string name="home_permission_title">Storage access needed</string>
+    <string name="home_permission_text">To browse and manage all your files, allow File Explorer to access all files on this device.</string>
+    <string name="home_permission_grant">Allow access</string>
+    <string name="home_folder_download">Downloads</string>
+    <string name="home_folder_dcim">Camera</string>
+    <string name="home_folder_pictures">Pictures</string>
+    <string name="home_folder_music">Music</string>
+    <string name="home_folder_movies">Movies</string>
+    <string name="home_folder_documents">Documents</string>
+
+    <!-- Browser -->
+    <string name="browser_view_options">View options</string>
+    <string name="browser_new_folder">New folder</string>
+    <string name="browser_new_file">New file</string>
+    <string name="browser_empty">This folder is empty</string>
+    <string name="browser_error_not_found">This folder does not exist anymore</string>
+    <string name="browser_error_access_denied">This folder can\'t be opened</string>
+    <string name="browser_error_restricted_hint">Android restricts access to the data folders of other apps.</string>
+    <string name="browser_error_generic">Could not load this folder: %1$s</string>
+    <plurals name="browser_item_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <plurals name="browser_selected_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="browser_select_all">Select all</string>
+    <string name="browser_select_invert">Invert selection</string>
+    <string name="browser_select_range">Select range</string>
+    <string name="browser_clear_selection">Clear selection</string>
+    <string name="browser_name_label">Name</string>
+    <string name="browser_name_invalid">This name is not allowed</string>
+    <string name="browser_delete_title">Delete permanently?</string>
+    <plurals name="browser_delete_message">
+        <item quantity="one">%d item will be deleted. This can\'t be undone.</item>
+        <item quantity="other">%d items will be deleted. This can\'t be undone.</item>
+    </plurals>
+    <string name="browser_msg_already_exists">\"%1$s\" already exists</string>
+    <string name="browser_msg_failed">Operation failed: %1$s</string>
+    <string name="browser_no_app">No app found to open this file</string>
+    <string name="browser_size_and_date">%1$s · %2$s</string>
+
+    <!-- View options -->
+    <string name="view_tab_global">Global</string>
+    <string name="view_tab_folder">This folder</string>
+    <string name="view_folder_follows_global">This folder uses the global options. Changing an option here gives it its own options.</string>
+    <string name="view_folder_custom">This folder has its own view options.</string>
+    <string name="view_use_global">Use global</string>
+    <string name="view_global_overridden_hint">This folder has its own options, so changes here don\'t affect it.</string>
+    <string name="view_layout">Layout</string>
+    <string name="view_layout_list">List</string>
+    <string name="view_layout_grid">Grid</string>
+    <string name="view_layout_detailed">Details</string>
+    <string name="view_sort_by">Sort by</string>
+    <string name="view_sort_name">Name</string>
+    <string name="view_sort_date">Date</string>
+    <string name="view_sort_size">Size</string>
+    <string name="view_sort_type">Type</string>
+    <string name="view_order">Order</string>
+    <string name="view_order_ascending">Ascending</string>
+    <string name="view_order_descending">Descending</string>
+    <string name="view_folders_first">Folders first</string>
+    <string name="view_show_hidden">Show hidden files</string>
+    <string name="view_show_thumbnails">Show thumbnails</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_amoled">Pure black dark theme</string>
+    <string name="settings_amoled_summary">Use a black background in dark mode (saves power on OLED screens)</string>
+    <string name="settings_dynamic_color">Dynamic color</string>
+    <string name="settings_dynamic_color_summary">Use colors from your wallpaper</string>
+    <string name="settings_section_general">General</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_summary">Change the app language in system settings</string>
+    <string name="settings_section_browser">Browser</string>
+    <string name="settings_default_view">Default view options</string>
+    <string name="settings_default_view_summary">Used by every folder without its own options</string>
+    <string name="settings_view_sheet_tab">View options open on</string>
+    <string name="settings_folder_overrides">Folder view options</string>
+    <plurals name="settings_folder_overrides_summary">
+        <item quantity="one">%d folder has its own view options</item>
+        <item quantity="other">%d folders have their own view options</item>
+    </plurals>
+    <string name="settings_back_behavior">Back button</string>
+    <string name="settings_back_history">Previous folder</string>
+    <string name="settings_back_parent">Parent folder</string>
+
+    <!-- Folder overrides -->
+    <string name="overrides_title">Folder view options</string>
+    <string name="overrides_empty">No folder has its own view options. Change options in a folder\'s \"This folder\" tab to create some.</string>
+    <string name="overrides_reset_all">Reset all</string>
+    <string name="overrides_reset_all_title">Reset all folders?</string>
+    <string name="overrides_reset_all_message">All folders will use the global view options again.</string>
+    <string name="overrides_reset_one">Use global options</string>
+    <string name="overrides_summary_hidden">hidden files shown</string>
+    <string name="overrides_summary_separator">" · "</string>
+
+    <!-- Common (M3) -->
+    <string name="action_copy">Copy</string>
+    <string name="action_move">Move</string>
+    <string name="action_paste">Paste here</string>
+    <string name="action_share">Share</string>
+    <string name="action_open_with">Open with</string>
+    <string name="action_open_as">Open as</string>
+    <string name="action_properties">Properties</string>
+    <string name="action_bookmark">Add bookmark</string>
+    <string name="action_remove_bookmark">Remove bookmark</string>
+    <string name="action_add_to_home">Add to home screen</string>
+    <string name="action_search">Search</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_dismiss">Dismiss</string>
+
+    <!-- Operations -->
+    <string name="ops_panel_title">Operations</string>
+    <string name="ops_clear_finished">Clear finished</string>
+    <string name="ops_cancel_all">Cancel all</string>
+    <string name="ops_indicator">File operations</string>
+    <string name="ops_to_folder">to %1$s</string>
+    <plurals name="ops_copy"><item quantity="one">Copying %d item</item><item quantity="other">Copying %d items</item></plurals>
+    <plurals name="ops_copy_done"><item quantity="one">Copied %d item</item><item quantity="other">Copied %d items</item></plurals>
+    <plurals name="ops_move"><item quantity="one">Moving %d item</item><item quantity="other">Moving %d items</item></plurals>
+    <plurals name="ops_move_done"><item quantity="one">Moved %d item</item><item quantity="other">Moved %d items</item></plurals>
+    <plurals name="ops_delete"><item quantity="one">Deleting %d item</item><item quantity="other">Deleting %d items</item></plurals>
+    <plurals name="ops_delete_done"><item quantity="one">Deleted %d item</item><item quantity="other">Deleted %d items</item></plurals>
+    <plurals name="ops_trash"><item quantity="one">Moving %d item to the recycle bin</item><item quantity="other">Moving %d items to the recycle bin</item></plurals>
+    <plurals name="ops_trash_done"><item quantity="one">Moved %d item to the recycle bin</item><item quantity="other">Moved %d items to the recycle bin</item></plurals>
+    <plurals name="ops_restore"><item quantity="one">Restoring %d item</item><item quantity="other">Restoring %d items</item></plurals>
+    <plurals name="ops_restore_done"><item quantity="one">Restored %d item</item><item quantity="other">Restored %d items</item></plurals>
+    <plurals name="ops_purge"><item quantity="one">Deleting %d item from the recycle bin</item><item quantity="other">Deleting %d items from the recycle bin</item></plurals>
+    <plurals name="ops_purge_done"><item quantity="one">Deleted %d item from the recycle bin</item><item quantity="other">Deleted %d items from the recycle bin</item></plurals>
+    <string name="ops_status_queued">Waiting for another operation</string>
+    <string name="ops_status_scanning">Preparing…</string>
+    <string name="ops_status_paused">Paused</string>
+    <string name="ops_status_waiting">Waiting for your decision</string>
+    <string name="ops_status_cancelled">Cancelled</string>
+    <string name="ops_status_done">Done</string>
+    <plurals name="ops_status_errors"><item quantity="one">Finished with %d error</item><item quantity="other">Finished with %d errors</item></plurals>
+    <plurals name="ops_status_skipped"><item quantity="one">Done, %d skipped</item><item quantity="other">Done, %d skipped</item></plurals>
+    <string name="ops_progress_bytes">%1$s of %2$s</string>
+    <plurals name="ops_progress_items"><item quantity="one">%1$d of %2$d item</item><item quantity="other">%1$d of %2$d items</item></plurals>
+    <string name="ops_speed">%1$s/s</string>
+    <string name="ops_eta">%1$s left</string>
+    <string name="ops_channel_progress">File operations</string>
+    <string name="ops_channel_done">Finished file operations</string>
+    <plurals name="ops_notification_multiple"><item quantity="one">%d operation running</item><item quantity="other">%d operations running</item></plurals>
+    <string name="ops_timeout_title">File operations paused</string>
+    <string name="ops_timeout_text">Android limits how long transfers can run in the background. Open the app to continue.</string>
+    <string name="ops_no_operations">No operations</string>
+
+    <!-- Conflicts -->
+    <string name="conflict_title">Already exists</string>
+    <string name="conflict_message">\"%1$s\" already exists in %2$s.</string>
+    <string name="conflict_folder_message">A folder named \"%1$s\" already exists in %2$s.</string>
+    <string name="conflict_replace">Replace</string>
+    <string name="conflict_keep_both">Keep both</string>
+    <string name="conflict_skip">Skip</string>
+    <string name="conflict_apply_all">Do this for all conflicts</string>
+    <string name="conflict_cancel_operation">Cancel operation</string>
+
+    <!-- Clipboard -->
+    <plurals name="clipboard_copy"><item quantity="one">%d item to copy</item><item quantity="other">%d items to copy</item></plurals>
+    <plurals name="clipboard_move"><item quantity="one">%d item to move</item><item quantity="other">%d items to move</item></plurals>
+
+    <!-- Delete -->
+    <string name="delete_trash_title">Move to recycle bin?</string>
+    <plurals name="delete_trash_message"><item quantity="one">%d item will be moved to the recycle bin.</item><item quantity="other">%d items will be moved to the recycle bin.</item></plurals>
+    <string name="delete_permanently">Delete permanently</string>
+    <plurals name="msg_trashed"><item quantity="one">Moved %d item to the recycle bin</item><item quantity="other">Moved %d items to the recycle bin</item></plurals>
+
+    <!-- Recycle bin -->
+    <string name="trash_title">Recycle bin</string>
+    <string name="trash_empty">The recycle bin is empty</string>
+    <string name="trash_empty_action">Empty recycle bin</string>
+    <string name="trash_empty_title">Empty the recycle bin?</string>
+    <plurals name="trash_empty_message"><item quantity="one">%d item will be deleted permanently.</item><item quantity="other">%d items will be deleted permanently.</item></plurals>
+    <string name="trash_restore_all">Restore all</string>
+    <string name="trash_deleted_at">Deleted %1$s</string>
+    <string name="trash_from">From %1$s</string>
+
+    <!-- Properties -->
+    <string name="props_location">Location</string>
+    <string name="props_type">Type</string>
+    <string name="props_type_folder">Folder</string>
+    <string name="props_size">Size</string>
+    <string name="props_size_exact">%1$s (%2$s bytes)</string>
+    <string name="props_contents">Contents</string>
+    <string name="props_contents_value">%1$s, %2$s</string>
+    <plurals name="props_files"><item quantity="one">%d file</item><item quantity="other">%d files</item></plurals>
+    <plurals name="props_folders"><item quantity="one">%d folder</item><item quantity="other">%d folders</item></plurals>
+    <string name="props_modified">Modified</string>
+    <string name="props_access">Access</string>
+    <string name="props_access_rw">Read and write</string>
+    <string name="props_access_ro">Read only</string>
+    <string name="props_calculating">Calculating…</string>
+    <string name="props_checksums">Checksums</string>
+    <string name="props_calculate">Calculate</string>
+    <plurals name="props_selected"><item quantity="one">%d item</item><item quantity="other">%d items</item></plurals>
+    <string name="props_copied">Copied to clipboard</string>
+
+    <!-- Search -->
+    <string name="search_hint">Search in %1$s</string>
+    <string name="search_searching">Searching…</string>
+    <plurals name="search_results"><item quantity="one">%d result</item><item quantity="other">%d results</item></plurals>
+    <string name="search_no_results">No results</string>
+    <string name="search_filter_all">All</string>
+    <string name="search_filter_folders">Folders</string>
+    <string name="search_filter_images">Images</string>
+    <string name="search_filter_videos">Videos</string>
+    <string name="search_filter_audio">Audio</string>
+    <string name="search_filter_documents">Documents</string>
+    <string name="search_filter_archives">Archives</string>
+    <string name="search_filter_apks">APKs</string>
+
+    <!-- Open with -->
+    <string name="open_with_title">Open with</string>
+    <string name="open_with_always">Always use for %1$s</string>
+    <string name="open_with_no_apps">No app can open this file</string>
+    <string name="open_as_text">Text</string>
+    <string name="open_as_image">Image</string>
+    <string name="open_as_audio">Audio</string>
+    <string name="open_as_video">Video</string>
+    <string name="open_as_other">Other</string>
+
+    <!-- Bookmarks / shortcuts -->
+    <string name="home_section_bookmarks">Bookmarks</string>
+    <string name="home_recycle_bin">Recycle bin</string>
+    <string name="msg_bookmark_added">Bookmark added</string>
+    <string name="msg_bookmark_removed">Bookmark removed</string>
+    <string name="msg_shortcut_unsupported">Your launcher doesn\'t support shortcuts</string>
+
+    <!-- Settings (M3) -->
+    <string name="settings_section_operations">File operations</string>
+    <string name="settings_use_recycle_bin">Use recycle bin</string>
+    <string name="settings_use_recycle_bin_summary">Deleted files on this device go to the recycle bin first</string>
+    <string name="settings_confirm_delete">Confirm before deleting</string>
+    <string name="settings_progress_display">Show progress as</string>
+    <string name="settings_progress_minimized">Minimized</string>
+    <string name="settings_progress_panel">Panel</string>
+    <string name="settings_conflict_default">When a file already exists</string>
+    <string name="settings_conflict_ask">Ask</string>
+    <string name="settings_conflict_skip">Skip</string>
+    <string name="settings_conflict_replace">Replace</string>
+    <string name="settings_conflict_keep_both">Both</string>
+    <string name="settings_section_open_with">Open with</string>
+    <string name="settings_open_with_ranking">App order</string>
+    <string name="settings_ranking_most_used">Most used</string>
+    <string name="settings_ranking_last_used">Recent</string>
+    <string name="settings_ranking_alphabetical">A–Z</string>
+    <string name="settings_system_chooser">Use the system app chooser</string>
+    <string name="settings_system_chooser_summary">Instead of File Explorer\'s own list</string>
+    <string name="settings_default_apps">Default apps</string>
+    <plurals name="settings_default_apps_summary"><item quantity="one">%d file type opens without asking</item><item quantity="other">%d file types open without asking</item></plurals>
+    <string name="default_apps_empty">No defaults. Turn on \"Always use\" in the Open with list to add one.</string>
+</resources>

@@ -1,0 +1,92 @@
+package net.lenni0451.fileexplorer
+
+import android.app.UiModeManager
+import android.content.Intent
+import android.graphics.Color
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.core.content.getSystemService
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dagger.hilt.android.AndroidEntryPoint
+import net.lenni0451.fileexplorer.core.data.settings.ThemeMode
+import net.lenni0451.fileexplorer.core.ui.theme.FileExplorerTheme
+import net.lenni0451.fileexplorer.core.ui.theme.isDarkTheme
+import net.lenni0451.fileexplorer.navigation.AppNavHost
+import net.lenni0451.fileexplorer.navigation.PendingNavigation
+import net.lenni0451.fileexplorer.ops.OperationService
+import net.lenni0451.fileexplorer.ops.OperationsController
+import net.lenni0451.fileexplorer.ui.common.Shortcuts
+import net.lenni0451.fileexplorer.ui.openwith.OpenWithHost
+import net.lenni0451.fileexplorer.ui.ops.OperationsHost
+import net.lenni0451.fileexplorer.vfs.VfsPath
+import javax.inject.Inject
+
+@AndroidEntryPoint
+class MainActivity : ComponentActivity() {
+    private val viewModel: MainViewModel by viewModels()
+    @Inject lateinit var operations: OperationsController
+    @Inject lateinit var pendingNavigation: PendingNavigation
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        if (savedInstanceState == null) handleIntent(intent)
+
+        setContent {
+            val appearance by viewModel.appearance.collectAsStateWithLifecycle()
+            val current = appearance ?: return@setContent
+            val dark = current.isDarkTheme()
+
+            DisposableEffect(dark, current.themeMode) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                    navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                )
+                syncSystemNightMode(current.themeMode)
+                onDispose {}
+            }
+
+            FileExplorerTheme(appearance = current) {
+                AppNavHost(pendingNavigation)
+                OperationsHost()
+                OpenWithHost()
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    /** Notification taps open the operations panel; home screen shortcuts open their folder. */
+    private fun handleIntent(intent: Intent?) {
+        intent ?: return
+        if (intent.getBooleanExtra(OperationService.EXTRA_SHOW_OPERATIONS, false)) operations.showPanel()
+        intent.getStringExtra(Shortcuts.EXTRA_OPEN_PATH)
+            ?.let { runCatching { VfsPath.parse(it) }.getOrNull() }
+            ?.let(pendingNavigation::openFolder)
+    }
+
+    /**
+     * Tells the system about the app's own night mode (API 31+), so the splash screen and window
+     * background match the chosen theme on the next cold start. The system persists this value.
+     */
+    private fun syncSystemNightMode(mode: ThemeMode) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val uiModeManager = getSystemService<UiModeManager>() ?: return
+        val target = when (mode) {
+            ThemeMode.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
+            ThemeMode.LIGHT -> UiModeManager.MODE_NIGHT_NO
+            ThemeMode.DARK -> UiModeManager.MODE_NIGHT_YES
+        }
+        uiModeManager.setApplicationNightMode(target)
+    }
+}

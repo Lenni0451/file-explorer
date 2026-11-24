@@ -1,0 +1,66 @@
+package net.lenni0451.fileexplorer.ui.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import net.lenni0451.fileexplorer.core.data.settings.AppearanceSettings
+import net.lenni0451.fileexplorer.core.data.settings.SettingsRepository
+import net.lenni0451.fileexplorer.core.data.settings.ThemeMode
+import net.lenni0451.fileexplorer.core.data.settings.ViewOptionsRepository
+import net.lenni0451.fileexplorer.core.data.db.OpenWithDefaultEntity
+import net.lenni0451.fileexplorer.core.model.BackBehavior
+import net.lenni0451.fileexplorer.core.model.ConflictDefault
+import net.lenni0451.fileexplorer.core.model.OpenWithRanking
+import net.lenni0451.fileexplorer.core.model.OpenWithSettings
+import net.lenni0451.fileexplorer.core.model.OperationSettings
+import net.lenni0451.fileexplorer.core.model.ProgressDisplay
+import net.lenni0451.fileexplorer.data.OpenWithRepository
+import net.lenni0451.fileexplorer.core.model.ViewOptions
+import net.lenni0451.fileexplorer.core.model.ViewSheetTab
+import javax.inject.Inject
+
+@HiltViewModel
+class SettingsViewModel @Inject constructor(
+    private val settings: SettingsRepository,
+    private val viewOptions: ViewOptionsRepository,
+    private val openWithRepository: OpenWithRepository,
+) : ViewModel() {
+    val operations: StateFlow<OperationSettings> = settings.operations
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OperationSettings())
+    val openWith: StateFlow<OpenWithSettings> = settings.openWith
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OpenWithSettings())
+    val defaultApps: StateFlow<List<OpenWithDefaultEntity>> = openWithRepository.defaults
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun setUseRecycleBin(value: Boolean) = viewModelScope.launch { settings.setUseRecycleBin(value) }
+    fun setConfirmDelete(value: Boolean) = viewModelScope.launch { settings.setConfirmDelete(value) }
+    fun setProgressDisplay(value: ProgressDisplay) = viewModelScope.launch { settings.setProgressDisplay(value) }
+    fun setConflictDefault(value: ConflictDefault) = viewModelScope.launch { settings.setConflictDefault(value) }
+    fun setOpenWithRanking(value: OpenWithRanking) = viewModelScope.launch { settings.setOpenWithRanking(value) }
+    fun setUseSystemChooser(value: Boolean) = viewModelScope.launch { settings.setUseSystemChooser(value) }
+    fun clearDefaultApp(key: String) = viewModelScope.launch { openWithRepository.clearDefault(key) }
+
+    val appearance: StateFlow<AppearanceSettings> = settings.appearance
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppearanceSettings())
+    val globalViewOptions: StateFlow<ViewOptions> = viewOptions.global
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ViewOptions())
+    val overrideCount: StateFlow<Int> = viewOptions.overrides.map { it.size }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+    val backBehavior: StateFlow<BackBehavior> = settings.backBehavior
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BackBehavior.HISTORY)
+    val viewSheetTab: StateFlow<ViewSheetTab> = settings.viewSheetTab
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ViewSheetTab.FOLDER)
+
+    fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { settings.setThemeMode(mode) }
+    fun setAmoledBlack(enabled: Boolean) = viewModelScope.launch { settings.setAmoledBlack(enabled) }
+    fun setDynamicColor(enabled: Boolean) = viewModelScope.launch { settings.setDynamicColor(enabled) }
+    fun updateGlobalViewOptions(transform: (ViewOptions) -> ViewOptions) =
+        viewModelScope.launch { viewOptions.updateGlobal(transform) }
+    fun setBackBehavior(value: BackBehavior) = viewModelScope.launch { settings.setBackBehavior(value) }
+    fun setViewSheetTab(value: ViewSheetTab) = viewModelScope.launch { settings.setViewSheetTab(value) }
+}

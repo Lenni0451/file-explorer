@@ -1,0 +1,31 @@
+pluginManagement {
+    includeBuild("build-logic")
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+plugins {
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "FileExplorer"
+
+include(":app")
+include(":core:ui")
+include(":core:data")
+include(":core:model")
+include(":vfs:api")
+include(":vfs:local")
+include(":vfs:local-io")
+include(":ops")

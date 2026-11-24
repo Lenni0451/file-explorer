@@ -1,0 +1,502 @@
+package net.lenni0451.fileexplorer.ui.browser
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import net.lenni0451.fileexplorer.core.data.settings.SettingsRepository
+import net.lenni0451.fileexplorer.core.data.settings.ViewOptionsRepository
+import net.lenni0451.fileexplorer.core.data.settings.ViewOptionsSnapshot
+import net.lenni0451.fileexplorer.core.model.BackBehavior
+import net.lenni0451.fileexplorer.core.model.OperationSettings
+import net.lenni0451.fileexplorer.core.model.ResolvedViewOptions
+import net.lenni0451.fileexplorer.core.model.ViewOptions
+import net.lenni0451.fileexplorer.core.model.ViewSheetTab
+import net.lenni0451.fileexplorer.data.BookmarkRepository
+import net.lenni0451.fileexplorer.data.ClipboardContent
+import net.lenni0451.fileexplorer.data.FileClipboard
+import net.lenni0451.fileexplorer.data.TrashRepository
+import net.lenni0451.fileexplorer.navigation.BrowserRoute
+import net.lenni0451.fileexplorer.ops.OperationRequest
+import net.lenni0451.fileexplorer.ops.OperationsController
+import net.lenni0451.fileexplorer.ui.openwith.OpenWithController
+import net.lenni0451.fileexplorer.vfs.FileEntry
+import net.lenni0451.fileexplorer.vfs.FileListing
+import net.lenni0451.fileexplorer.vfs.FileSystem
+import net.lenni0451.fileexplorer.vfs.VfsException
+import net.lenni0451.fileexplorer.vfs.VfsPath
+import net.lenni0451.fileexplorer.vfs.VfsRegistry
+import net.lenni0451.fileexplorer.vfs.local.StorageVolumes
+import net.lenni0451.fileexplorer.vfs.local.VolumeInfo
+import javax.inject.Inject
+
+data class Crumb(val label: String, val path: VfsPath)
+
+sealed interface BrowserError {
+    data object NotFound : BrowserError
+    data class AccessDenied(val restrictedByAndroid: Boolean) : BrowserError
+    data class Other(val message: String) : BrowserError
+}
+
+sealed interface BrowserEvent {
+    data class AlreadyExists(val name: String) : BrowserEvent
+    data class Failed(val reason: String) : BrowserEvent
+
+    /** Items went to the recycle bin; offers undo. */
+    data class Trashed(val paths: List<VfsPath>) : BrowserEvent
+    data class BookmarkChanged(val added: Boolean) : BrowserEvent
+}
+
+data class BrowserUiState(
+    val path: VfsPath,
+    val title: String,
+    val crumbs: List<Crumb>,
+    /** Visible entries after filtering and sorting; null while the first listing of [path] loads. */
+    val entries: List<FileEntry>?,
+    val isRefreshing: Boolean,
+    val error: BrowserError?,
+    val viewOptions: ResolvedViewOptions,
+    val selection: Set<VfsPath>,
+    val canHandleBack: Boolean,
+    /** Item to scroll into view once it appears (e.g. right after creating or renaming it). */
+    val reveal: VfsPath? = null,
+) {
+    val selectionMode: Boolean get() = selection.isNotEmpty()
+    val selectedEntries: List<FileEntry> get() = entries.orEmpty().filter { it.path in selection }
+}
+
+private data class Listing(
+    val path: VfsPath,
+    val entries: List<FileEntry>?,
+    val refreshing: Boolean,
+    val error: BrowserError?,
+)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class BrowserViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
+    private val registry: VfsRegistry,
+    private val viewOptionsRepository: ViewOptionsRepository,
+    settings: SettingsRepository,
+    private val storageVolumes: StorageVolumes,
+    private val operations: OperationsController,
+    private val clipboard: FileClipboard,
+    private val trash: TrashRepository,
+    private val bookmarks: BookmarkRepository,
+    private val openWith: OpenWithController,
+) : ViewModel() {
+    private val startPath = VfsPath.parse(savedStateHandle.toRoute<BrowserRoute>().path)
+
+    private val history = MutableStateFlow(
+        savedStateHandle.get<ArrayList<String>>(KEY_HISTORY)?.map(VfsPath::parse)?.ifEmpty { null } ?: listOf(startPath),
+    )
+    private val current: StateFlow<VfsPath> = history.map { it.last() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, history.value.last())
+
+    private val listing = MutableStateFlow(Listing(current.value, entries = null, refreshing = false, error = null))
+    private val reloadRequests = MutableSharedFlow<Boolean>(extraBufferCapacity = 1) // value = user-initiated
+    private val selection = MutableStateFlow<Set<VfsPath>>(emptySet())
+    private val reveal = MutableStateFlow<VfsPath?>(null)
+    private val volumes = MutableStateFlow<List<VolumeInfo>>(emptyList())
+    private val scrollPositions = mutableMapOf<VfsPath, Pair<Int, Int>>()
+
+    /** Recently shown listings: revisited folders appear instantly and refresh quietly in the background. */
+    private val listingCache = object : LinkedHashMap<VfsPath, List<FileEntry>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<VfsPath, List<FileEntry>>) = size > LISTING_CACHE_SIZE
+    }
+    private var resumedOnce = false
+
+    private val _events = Channel<BrowserEvent>(Channel.BUFFERED)
+    val events: Flow<BrowserEvent> = _events.receiveAsFlow()
+
+    val backBehavior: StateFlow<BackBehavior> =
+        settings.backBehavior.stateIn(viewModelScope, SharingStarted.Eagerly, BackBehavior.HISTORY)
+    val viewSheetTab: StateFlow<ViewSheetTab> =
+        settings.viewSheetTab.stateIn(viewModelScope, SharingStarted.Eagerly, ViewSheetTab.FOLDER)
+    val globalViewOptions: StateFlow<ViewOptions> =
+        viewOptionsRepository.global.stateIn(viewModelScope, SharingStarted.Eagerly, ViewOptions())
+
+    val clipboardContent: StateFlow<ClipboardContent?> = clipboard.content
+    val operationSettings: StateFlow<OperationSettings> = operations.operationSettings
+
+    val isBookmarked: StateFlow<Boolean> = combine(current, bookmarks.bookmarks) { path, list -> list.any { it.path == path } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** Whether items in the current folder can go to the recycle bin. */
+    val canTrashHere: Boolean get() = trash.supports(current.value)
+
+    /** Null until loaded; entries are never shown with options that weren't resolved for their folder. */
+    private val optionsSnapshot: StateFlow<ViewOptionsSnapshot?> =
+        viewOptionsRepository.snapshot.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val uiState: StateFlow<BrowserUiState> = combine(
+        combine(history, listing, reveal, ::Triple),
+        optionsSnapshot,
+        selection,
+        volumes,
+        backBehavior,
+    ) { (hist, list, revealPath), snapshot, selected, vols, back ->
+        buildState(hist, list, revealPath, snapshot, selected, vols, back)
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            BrowserUiState(
+                path = current.value, title = current.value.name, crumbs = emptyList(), entries = null,
+                isRefreshing = false, error = null, viewOptions = DEFAULT_RESOLVED, selection = emptySet(),
+                canHandleBack = false,
+            ),
+        )
+
+    init {
+        viewModelScope.launch {
+            history.collect { savedStateHandle[KEY_HISTORY] = ArrayList(it.map(VfsPath::toString)) }
+        }
+        viewModelScope.launch { volumes.value = storageVolumes.mounted() }
+        viewModelScope.launch {
+            combine(current, reloadRequests.onStart { emit(false) }, ::Pair).collectLatest { (path, userInitiated) ->
+                load(path, userInitiated)
+            }
+        }
+        // Reload when a background operation changed the folder on screen; drop stale cached listings.
+        viewModelScope.launch {
+            operations.engine.changes.collect { changed ->
+                changed.forEach(listingCache::remove)
+                if (current.value in changed) reloadRequests.emit(false)
+            }
+        }
+    }
+
+    private suspend fun load(path: VfsPath, userInitiated: Boolean) {
+        listing.update {
+            if (it.path == path) it.copy(refreshing = userInitiated)
+            else Listing(path, entries = listingCache[path], refreshing = false, error = null)
+        }
+        val started = System.currentTimeMillis()
+        val result = try {
+            val entries = registry.fileSystemFor(path).list(path)
+            listingCache[path] = entries
+            Listing(path, entries, refreshing = false, error = null)
+        } catch (e: VfsException) {
+            Listing(path, entries = null, refreshing = false, error = e.toBrowserError(path))
+        }
+        // Local listings finish in milliseconds; keep the pull-to-refresh indicator long enough to read as feedback.
+        if (userInitiated) delay(MIN_REFRESH_MILLIS - (System.currentTimeMillis() - started))
+        listing.value = result
+        // Drop selections of files that vanished.
+        val present = result.entries.orEmpty().mapTo(HashSet()) { it.path }
+        selection.update { sel -> sel.filterTo(HashSet()) { it in present } }
+    }
+
+    private fun buildState(
+        hist: List<VfsPath>,
+        list: Listing,
+        revealPath: VfsPath?,
+        snapshot: ViewOptionsSnapshot?,
+        selected: Set<VfsPath>,
+        vols: List<VolumeInfo>,
+        back: BackBehavior,
+    ): BrowserUiState {
+        val path = hist.last()
+        val crumbs = crumbsFor(path, vols)
+        val sameFolder = list.path == path
+        val options = snapshot?.resolve(path.toString()) ?: DEFAULT_RESOLVED
+        return BrowserUiState(
+            path = path,
+            title = crumbs.last().label,
+            crumbs = crumbs,
+            entries = if (sameFolder && snapshot != null) list.entries?.let { FileListing.apply(it, options.options) } else null,
+            isRefreshing = sameFolder && list.refreshing,
+            error = if (sameFolder) list.error else null,
+            viewOptions = options,
+            selection = selected,
+            canHandleBack = selected.isNotEmpty() || when (back) {
+                BackBehavior.HISTORY -> hist.size > 1
+                BackBehavior.PARENT -> parentWithinVolume(path, vols) != null
+            },
+            reveal = revealPath,
+        )
+    }
+
+    private fun VfsException.toBrowserError(path: VfsPath): BrowserError = when (this) {
+        is VfsException.NotFound -> BrowserError.NotFound
+        is VfsException.AccessDenied -> BrowserError.AccessDenied(restrictedByAndroid = isAndroidRestricted(path))
+        else -> BrowserError.Other(message ?: javaClass.simpleName)
+    }
+
+    private fun isAndroidRestricted(path: VfsPath): Boolean {
+        val segments = path.segments
+        val idx = segments.indexOf("Android")
+        return idx >= 0 && segments.getOrNull(idx + 1) in setOf("data", "obb")
+    }
+
+    private fun crumbsFor(path: VfsPath, vols: List<VolumeInfo>): List<Crumb> {
+        val volume = storageVolumes.volumeOf(path, vols)
+        val lineage = path.lineage()
+        if (volume == null) return lineage.map { Crumb(if (it.isRoot) "/" else it.name, it) }
+        return lineage.drop(volume.root.segments.size).mapIndexed { i, p ->
+            Crumb(if (i == 0) volume.label else p.name, p)
+        }
+    }
+
+    /** Parent folder, unless we are at a volume root (going up from there leaves the browser). */
+    private fun parentWithinVolume(path: VfsPath, vols: List<VolumeInfo>): VfsPath? {
+        val volume = storageVolumes.volumeOf(path, vols)
+        if (volume != null && volume.root == path) return null
+        return path.parent
+    }
+
+    // --- Navigation ---
+
+    fun open(entry: FileEntry) {
+        if (uiState.value.selectionMode) {
+            toggleSelection(entry.path)
+        } else if (entry.isDirectory) {
+            navigateTo(entry.path)
+        } else {
+            openFile(entry)
+        }
+    }
+
+    fun navigateTo(path: VfsPath) {
+        if (path == current.value) return
+        selection.value = emptySet()
+        history.update { it + path }
+    }
+
+    /** The folder a back press would show, or null if back does something else (e.g. clears the selection). */
+    fun backDestination(): VfsPath? {
+        if (selection.value.isNotEmpty()) return null
+        return when (backBehavior.value) {
+            BackBehavior.HISTORY -> history.value.let { if (it.size > 1) it[it.size - 2] else null }
+            BackBehavior.PARENT -> parentWithinVolume(current.value, volumes.value)
+        }
+    }
+
+    /** Full state of [path] as it would look after navigating there, used to draw it under a back gesture. */
+    suspend fun previewState(path: VfsPath): BrowserUiState {
+        val list = listingCache[path]?.let { Listing(path, it, refreshing = false, error = null) } ?: try {
+            val entries = registry.fileSystemFor(path).list(path)
+            listingCache[path] = entries
+            Listing(path, entries, refreshing = false, error = null)
+        } catch (e: VfsException) {
+            Listing(path, entries = null, refreshing = false, error = e.toBrowserError(path))
+        }
+        val snapshot = optionsSnapshot.filterNotNull().first()
+        return withContext(Dispatchers.Default) {
+            buildState(listOf(path), list, null, snapshot, emptySet(), volumes.value, backBehavior.value)
+        }
+    }
+
+    /** Returns true if the back press was consumed inside the browser. */
+    fun onBack(): Boolean {
+        if (selection.value.isNotEmpty()) {
+            selection.value = emptySet()
+            return true
+        }
+        return when (backBehavior.value) {
+            BackBehavior.HISTORY -> {
+                if (history.value.size <= 1) return false
+                history.update { it.dropLast(1) }
+                true
+            }
+            BackBehavior.PARENT -> {
+                val parent = parentWithinVolume(current.value, volumes.value) ?: return false
+                history.update { it + parent }
+                true
+            }
+        }
+    }
+
+    fun refresh() {
+        reloadRequests.tryEmit(true)
+    }
+
+    /** Silent reload when coming back to the app; skips the very first resume (initial load runs anyway). */
+    fun onResume() {
+        if (resumedOnce) reloadRequests.tryEmit(false)
+        resumedOnce = true
+    }
+
+    fun scrollPositionFor(path: VfsPath): Pair<Int, Int> = scrollPositions[path] ?: (0 to 0)
+    fun saveScrollPosition(path: VfsPath, index: Int, offset: Int) {
+        scrollPositions[path] = index to offset
+    }
+
+    // --- Selection ---
+
+    fun toggleSelection(path: VfsPath) = selection.update { if (path in it) it - path else it + path }
+
+    fun selectAll() {
+        selection.value = uiState.value.entries.orEmpty().mapTo(HashSet()) { it.path }
+    }
+
+    fun invertSelection() {
+        val all = uiState.value.entries.orEmpty().map { it.path }
+        selection.update { sel -> all.filterNotTo(HashSet()) { it in sel } }
+    }
+
+    /** Selects everything between the first and the last selected item. */
+    fun selectRange() {
+        val entries = uiState.value.entries.orEmpty()
+        val indices = entries.indices.filter { entries[it].path in selection.value }
+        if (indices.size < 2) return
+        selection.update { it + entries.subList(indices.first(), indices.last() + 1).map(FileEntry::path) }
+    }
+
+    fun clearSelection() {
+        selection.value = emptySet()
+    }
+
+    // --- Simple file operations (long-running ones move to the background ops engine) ---
+
+    fun createFolder(name: String) = mutate(name) { fs, dir -> fs.createDirectory(dir.child(name)); dir.child(name) }
+    fun createFile(name: String) = mutate(name) { fs, dir -> fs.createFile(dir.child(name)); dir.child(name) }
+
+    fun rename(entry: FileEntry, newName: String) {
+        if (newName == entry.name) return
+        mutate(newName) { fs, _ -> fs.rename(entry.path, newName) }
+        selection.value = emptySet()
+    }
+
+    fun onRevealed() {
+        reveal.value = null
+    }
+
+    /** Deletes the selection: to the recycle bin unless [permanently] (or the location has none). */
+    fun deleteSelected(permanently: Boolean) {
+        val targets = selection.value.toList()
+        if (targets.isEmpty()) return
+        selection.value = emptySet()
+        if (!permanently && trash.supports(current.value)) {
+            operations.start(OperationRequest.Trash(targets))
+            _events.trySend(BrowserEvent.Trashed(targets))
+        } else {
+            operations.start(OperationRequest.Delete(targets))
+        }
+    }
+
+    /** Restores what a previous [deleteSelected] moved to the recycle bin. */
+    fun undoTrash(paths: List<VfsPath>) {
+        viewModelScope.launch {
+            // The trash job may still be running; wait until its records exist.
+            val wanted = paths.toSet()
+            val records = withTimeoutOrNull(UNDO_WAIT_MILLIS) {
+                trash.items.first { items -> wanted.all { p -> items.any { it.originalPath == p } } }
+            } ?: trash.items.first()
+            val latest = records.filter { it.originalPath in wanted }
+                .groupBy { it.originalPath }.values.map { group -> group.maxBy { it.deletedAt } }
+            if (latest.isNotEmpty()) operations.start(OperationRequest.Restore(latest))
+        }
+    }
+
+    // --- Clipboard ---
+
+    fun copySelection() {
+        clipboard.copy(selection.value.toList())
+        selection.value = emptySet()
+    }
+
+    fun cutSelection() {
+        clipboard.cut(selection.value.toList())
+        selection.value = emptySet()
+    }
+
+    fun paste() {
+        val content = clipboard.content.value ?: return
+        val destination = current.value
+        operations.start(
+            if (content.cut) OperationRequest.Move(content.paths, destination)
+            else OperationRequest.Copy(content.paths, destination),
+        )
+        clipboard.clear()
+    }
+
+    fun clearClipboard() = clipboard.clear()
+
+    // --- Opening & bookmarks ---
+
+    fun openFile(entry: FileEntry) {
+        viewModelScope.launch { openWith.open(entry) }
+    }
+
+    fun openAs(entry: FileEntry, mime: String) {
+        viewModelScope.launch { openWith.openAs(entry, mime) }
+    }
+
+    fun toggleBookmark(path: VfsPath = current.value) {
+        viewModelScope.launch {
+            val exists = bookmarks.bookmarks.first().any { it.path == path }
+            if (exists) bookmarks.remove(path) else bookmarks.add(path, labelFor(path))
+            _events.send(BrowserEvent.BookmarkChanged(added = !exists))
+        }
+    }
+
+    /** Folder name, or the volume label for a volume root. */
+    fun labelFor(path: VfsPath): String =
+        storageVolumes.volumeOf(path, volumes.value)?.takeIf { it.root == path }?.label ?: path.name.ifEmpty { "/" }
+
+    /** Runs a quick change in the current folder, reloads it and reveals the returned path. */
+    private fun mutate(name: String, block: suspend (FileSystem, VfsPath) -> VfsPath) {
+        val dir = current.value
+        viewModelScope.launch {
+            try {
+                reveal.value = block(registry.fileSystemFor(dir), dir)
+            } catch (_: VfsException.AlreadyExists) {
+                _events.send(BrowserEvent.AlreadyExists(name))
+            } catch (e: VfsException) {
+                _events.send(BrowserEvent.Failed(e.message ?: name))
+            }
+            reloadRequests.emit(false)
+        }
+    }
+
+    // --- View options ---
+
+    fun updateFolderOptions(transform: (ViewOptions) -> ViewOptions) {
+        val path = current.value.toString()
+        viewModelScope.launch { viewOptionsRepository.updateFolder(path, transform) }
+    }
+
+    fun updateGlobalOptions(transform: (ViewOptions) -> ViewOptions) {
+        viewModelScope.launch { viewOptionsRepository.updateGlobal(transform) }
+    }
+
+    fun resetFolderOptions() {
+        val path = current.value.toString()
+        viewModelScope.launch { viewOptionsRepository.resetFolder(path) }
+    }
+
+    private companion object {
+        const val KEY_HISTORY = "history"
+        const val MIN_REFRESH_MILLIS = 600L
+        const val LISTING_CACHE_SIZE = 32
+        const val UNDO_WAIT_MILLIS = 5_000L
+        val DEFAULT_RESOLVED = ResolvedViewOptions(ViewOptions(), isFolderOverride = false)
+    }
+}

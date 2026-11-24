@@ -1,0 +1,28 @@
+package net.lenni0451.fileexplorer.core.model
+
+/** How a started file operation is shown. */
+enum class ProgressDisplay {
+    /** Small progress indicator; browsing continues immediately. */
+    MINIMIZED,
+
+    /** The operations panel opens right away. */
+    DIALOG,
+}
+
+/** Default answer when a target already exists. Mirrors the engine's policy. */
+enum class ConflictDefault { ASK, SKIP, OVERWRITE, KEEP_BOTH }
+
+/** Order of apps in the "Open with" chooser. */
+enum class OpenWithRanking { MOST_USED, LAST_USED, ALPHABETICAL }
+
+data class OperationSettings(
+    val useRecycleBin: Boolean = true,
+    val confirmDelete: Boolean = true,
+    val progressDisplay: ProgressDisplay = ProgressDisplay.MINIMIZED,
+    val conflictDefault: ConflictDefault = ConflictDefault.ASK,
+)
+
+data class OpenWithSettings(
+    val ranking: OpenWithRanking = OpenWithRanking.MOST_USED,
+    val useSystemChooser: Boolean = false,
+)

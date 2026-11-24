@@ -1,0 +1,418 @@
+package net.lenni0451.fileexplorer.ops
+
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import net.lenni0451.fileexplorer.vfs.Capability
+import net.lenni0451.fileexplorer.vfs.FileEntry
+import net.lenni0451.fileexplorer.vfs.FileSystem
+import net.lenni0451.fileexplorer.vfs.VfsException
+import net.lenni0451.fileexplorer.vfs.VfsPath
+import java.io.IOException
+import java.util.UUID
+
+/** A scanned item: a file, or a folder with its scanned children. */
+internal class Node(val entry: FileEntry, val children: List<Node>?) {
+    /** Number of items (files and folders) including this one. */
+    val count: Int = 1 + (children?.sumOf { it.count } ?: 0)
+    val bytes: Long = if (entry.isDirectory) children?.sumOf { it.bytes } ?: 0 else entry.size.coerceAtLeast(0)
+}
+
+internal object Operations {
+    const val BUFFER_SIZE = 1 shl 20
+    const val TEMP_SUFFIX = ".fe-part"
+    const val TRASH_NOMEDIA = ".nomedia"
+
+    suspend fun execute(ctx: JobContext, request: OperationRequest) {
+        when (request) {
+            is OperationRequest.Copy -> transfer(ctx, request.sources, request.destination, move = false)
+            is OperationRequest.Move -> transfer(ctx, request.sources, request.destination, move = true)
+            is OperationRequest.Delete -> delete(ctx, request.targets)
+            is OperationRequest.Trash -> trash(ctx, request.targets)
+            is OperationRequest.Restore -> restore(ctx, request.records)
+            is OperationRequest.PurgeTrash -> purge(ctx, request.records)
+        }
+        ctx.finishProgress()
+    }
+
+    // --- Copy / move ---
+
+    private suspend fun transfer(ctx: JobContext, sources: List<VfsPath>, destination: VfsPath, move: Boolean) {
+        val dstFs = ctx.registry.fileSystemFor(destination)
+        if (dstFs.stat(destination)?.isDirectory != true) throw VfsException.NotFound(destination)
+
+        // Validate sources and decide per item whether an instant move is possible.
+        class Item(val fs: FileSystem, val entry: FileEntry, var node: Node? = null)
+        val items = mutableListOf<Item>()
+        for (source in sources) {
+            ctx.checkpoint()
+            val fs = ctx.registry.fileSystemFor(source)
+            val entry = try {
+                fs.stat(source)
+            } catch (e: VfsException) {
+                ctx.error(source, e.message ?: "stat failed"); null
+            }
+            if (entry == null) {
+                ctx.error(source, "Not found")
+                continue
+            }
+            if (entry.isDirectory && source.isAncestorOrSelf(destination)) {
+                ctx.error(source, "A folder can't be copied into itself")
+                continue
+            }
+            if (move && source.parent == destination) continue // moving into the same folder is a no-op
+            items += Item(fs, entry)
+        }
+
+        // Instant moves inside one file system first; whatever can't be moved that way is copied.
+        val instant = move && items.isNotEmpty()
+        val toCopy = mutableListOf<Item>()
+        if (instant) {
+            ctx.setTotals(items.size, 0)
+            for (item in items) {
+                val sameFs = item.fs === dstFs && Capability.MOVE_WITHIN in dstFs.capabilities
+                if (!sameFs || moveWithin(ctx, dstFs, item.entry, destination) == MoveResult.NEEDS_COPY) toCopy += item
+            }
+            if (toCopy.isEmpty()) return
+        } else {
+            toCopy += items
+        }
+
+        for (item in toCopy) {
+            ctx.current(item.entry.name)
+            item.node = scan(ctx, item.fs, item.entry)
+        }
+        val alreadyDone = items.size - toCopy.size
+        ctx.setTotals(alreadyDone + toCopy.sumOf { it.node!!.count }, toCopy.sumOf { it.node!!.bytes })
+        for (item in toCopy) {
+            copyNode(ctx, item.fs, dstFs, item.node!!, destination, move)
+            ctx.changed(destination, if (move) item.entry.path.parent else null)
+        }
+    }
+
+    private enum class MoveResult { DONE, SKIPPED, NEEDS_COPY }
+
+    /** Renames [entry] into [destDir]; merges folders that already exist. */
+    private suspend fun moveWithin(ctx: JobContext, fs: FileSystem, entry: FileEntry, destDir: VfsPath): MoveResult {
+        ctx.checkpoint()
+        ctx.current(entry.name)
+        var target = destDir.child(entry.name)
+        val existing = fs.stat(target)
+        if (existing != null) {
+            if (entry.isDirectory && existing.isDirectory) {
+                for (child in fs.list(entry.path)) {
+                    if (moveWithin(ctx, fs, child, target) == MoveResult.NEEDS_COPY) return MoveResult.NEEDS_COPY
+                }
+                if (fs.list(entry.path).isEmpty()) fs.delete(entry.path)
+                ctx.changed(entry.path.parent, destDir)
+                ctx.fileDone()
+                return MoveResult.DONE
+            }
+            when (ctx.resolve(Conflict(entry.path, target, existing.isDirectory))) {
+                ConflictAction.SKIP -> {
+                    ctx.skip(1, 0)
+                    return MoveResult.SKIPPED
+                }
+                ConflictAction.OVERWRITE -> fs.delete(target)
+                ConflictAction.KEEP_BOTH -> target = uniqueTarget(fs, destDir, entry.name)
+            }
+        }
+        try {
+            fs.move(entry.path, target)
+        } catch (_: VfsException) {
+            // e.g. different storage volumes: fall back to copy + delete.
+            return MoveResult.NEEDS_COPY
+        }
+        ctx.changed(entry.path.parent, destDir)
+        ctx.fileDone()
+        return MoveResult.DONE
+    }
+
+    /** Returns true if the node was transferred completely. */
+    private suspend fun copyNode(
+        ctx: JobContext,
+        srcFs: FileSystem,
+        dstFs: FileSystem,
+        node: Node,
+        destDir: VfsPath,
+        move: Boolean,
+    ): Boolean {
+        ctx.checkpoint()
+        val entry = node.entry
+        ctx.current(entry.name)
+        var target = destDir.child(entry.name)
+        val existing = dstFs.stat(target)
+
+        if (entry.isDirectory) {
+            try {
+                if (existing == null) {
+                    dstFs.createDirectory(target)
+                } else if (!existing.isDirectory) {
+                    when (ctx.resolve(Conflict(entry.path, target, targetIsDirectory = false))) {
+                        ConflictAction.SKIP -> {
+                            ctx.skip(node.count, node.bytes)
+                            return false
+                        }
+                        ConflictAction.OVERWRITE -> {
+                            dstFs.delete(target)
+                            dstFs.createDirectory(target)
+                        }
+                        ConflictAction.KEEP_BOTH -> {
+                            target = uniqueTarget(dstFs, destDir, entry.name)
+                            dstFs.createDirectory(target)
+                        }
+                    }
+                } // existing folder: merge
+            } catch (e: VfsException) {
+                ctx.error(entry.path, e.message ?: "Could not create folder")
+                ctx.skip(node.count, node.bytes)
+                return false
+            }
+            ctx.fileDone()
+            var complete = true
+            for (child in node.children.orEmpty()) {
+                complete = copyNode(ctx, srcFs, dstFs, child, target, move) && complete
+            }
+            if (move && complete) complete = deleteSource(ctx, srcFs, entry.path)
+            return complete
+        }
+
+        var overwrite = false
+        if (existing != null) {
+            val action = if (entry.path == target) ConflictAction.KEEP_BOTH // duplicate in place
+            else ctx.resolve(Conflict(entry.path, target, existing.isDirectory))
+            when (action) {
+                ConflictAction.SKIP -> {
+                    ctx.skip(1, node.bytes)
+                    return false
+                }
+                ConflictAction.OVERWRITE -> if (existing.isDirectory) {
+                    try {
+                        dstFs.delete(target)
+                    } catch (e: VfsException) {
+                        ctx.error(target, e.message ?: "Could not replace folder")
+                        ctx.skip(1, node.bytes)
+                        return false
+                    }
+                } else {
+                    overwrite = true
+                }
+                ConflictAction.KEEP_BOTH -> target = uniqueTarget(dstFs, destDir, entry.name)
+            }
+        }
+        try {
+            copyFile(ctx, srcFs, dstFs, entry, target, overwrite)
+        } catch (e: VfsException) {
+            ctx.error(entry.path, e.message ?: "Copy failed")
+            ctx.fileDone(node.bytes)
+            return false
+        } catch (e: IOException) {
+            ctx.error(entry.path, e.message ?: "Copy failed")
+            ctx.fileDone(node.bytes)
+            return false
+        }
+        ctx.fileDone()
+        return if (move) deleteSource(ctx, srcFs, entry.path) else true
+    }
+
+    /**
+     * Streams into a temporary sibling and renames it into place only after the size was verified,
+     * so cancelled or failed copies never leave a partial file under the real name.
+     */
+    private suspend fun copyFile(
+        ctx: JobContext,
+        srcFs: FileSystem,
+        dstFs: FileSystem,
+        entry: FileEntry,
+        target: VfsPath,
+        overwrite: Boolean,
+    ) {
+        val temp = target.sibling("." + target.name + TEMP_SUFFIX)
+        var written = 0L
+        try {
+            if (dstFs.stat(temp) != null) dstFs.delete(temp)
+            srcFs.openRead(entry.path).use { input ->
+                dstFs.openWrite(temp).use { output ->
+                    val buffer = ByteArray(BUFFER_SIZE)
+                    while (true) {
+                        ctx.checkpoint()
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        output.write(buffer, 0, read)
+                        written += read
+                        ctx.addBytes(read.toLong())
+                    }
+                }
+            }
+            if (entry.size >= 0 && written != entry.size) {
+                throw VfsException.Io("Size mismatch for ${entry.name}: expected ${entry.size}, wrote $written")
+            }
+            val tempSize = dstFs.stat(temp)?.size ?: -1
+            if (tempSize >= 0 && tempSize != written) throw VfsException.Io("Size mismatch after writing ${entry.name}")
+            if (overwrite) dstFs.delete(target)
+            dstFs.rename(temp, target.name)
+        } catch (e: Throwable) {
+            withContext(NonCancellable) {
+                runCatching { dstFs.delete(temp) }
+                ctx.addBytes(-written)
+            }
+            throw e
+        }
+    }
+
+    private suspend fun deleteSource(ctx: JobContext, fs: FileSystem, path: VfsPath): Boolean = try {
+        fs.delete(path)
+        true
+    } catch (e: VfsException) {
+        ctx.error(path, e.message ?: "Could not delete the original")
+        false
+    }
+
+    // --- Delete ---
+
+    private suspend fun delete(ctx: JobContext, targets: List<VfsPath>) {
+        val nodes = mutableListOf<Pair<FileSystem, Node>>()
+        for (target in targets) {
+            val fs = ctx.registry.fileSystemFor(target)
+            val entry = fs.stat(target)
+            if (entry == null) {
+                ctx.error(target, "Not found")
+                continue
+            }
+            ctx.current(entry.name)
+            nodes += fs to scan(ctx, fs, entry)
+        }
+        ctx.setTotals(nodes.sumOf { it.second.count }, 0)
+        for ((fs, node) in nodes) {
+            deleteNode(ctx, fs, node)
+            ctx.changed(node.entry.path.parent)
+        }
+    }
+
+    /** Children first, so progress moves and cancellation can stop between files. */
+    private suspend fun deleteNode(ctx: JobContext, fs: FileSystem, node: Node): Boolean {
+        ctx.checkpoint()
+        var complete = true
+        for (child in node.children.orEmpty()) complete = deleteNode(ctx, fs, child) && complete
+        if (!complete) return false
+        ctx.current(node.entry.name)
+        return try {
+            fs.delete(node.entry.path)
+            ctx.fileDone()
+            true
+        } catch (e: VfsException.NotFound) {
+            ctx.fileDone()
+            true
+        } catch (e: VfsException) {
+            ctx.error(node.entry.path, e.message ?: "Could not delete")
+            ctx.fileDone()
+            false
+        }
+    }
+
+    // --- Recycle bin ---
+
+    private suspend fun trash(ctx: JobContext, targets: List<VfsPath>) {
+        ctx.setTotals(targets.size, 0)
+        for (target in targets) {
+            ctx.checkpoint()
+            ctx.current(target.name)
+            try {
+                val fs = ctx.registry.fileSystemFor(target)
+                val entry = fs.stat(target) ?: throw VfsException.NotFound(target)
+                val trashDir = ctx.trash.trashDirFor(target) ?: throw VfsException.Unsupported("recycle bin here")
+                ensureTrashDir(fs, trashDir)
+                val record = TrashRecord(
+                    id = UUID.randomUUID().toString(),
+                    originalPath = target,
+                    trashPath = trashDir.child(UUID.randomUUID().toString()),
+                    isDirectory = entry.isDirectory,
+                    size = if (entry.isDirectory) -1 else entry.size,
+                    deletedAt = System.currentTimeMillis(),
+                )
+                fs.move(target, record.trashPath)
+                ctx.trash.add(record)
+                ctx.changed(target.parent)
+            } catch (e: VfsException) {
+                ctx.error(target, e.message ?: "Could not move to the recycle bin")
+            }
+            ctx.fileDone()
+        }
+    }
+
+    private suspend fun ensureTrashDir(fs: FileSystem, dir: VfsPath) {
+        if (fs.stat(dir) != null) return
+        fs.createDirectory(dir)
+        // Keep media scanners out of the recycle bin.
+        runCatching { fs.createFile(dir.child(TRASH_NOMEDIA)) }
+    }
+
+    private suspend fun restore(ctx: JobContext, records: List<TrashRecord>) {
+        ctx.setTotals(records.size, 0)
+        for (record in records) {
+            ctx.checkpoint()
+            ctx.current(record.name)
+            try {
+                val fs = ctx.registry.fileSystemFor(record.trashPath)
+                if (fs.stat(record.trashPath) == null) {
+                    ctx.trash.remove(listOf(record.id))
+                    throw VfsException.NotFound(record.trashPath)
+                }
+                val parent = requireNotNull(record.originalPath.parent)
+                createDirectories(fs, parent)
+                var target = record.originalPath
+                if (fs.stat(target) != null) target = uniqueTarget(fs, parent, target.name)
+                fs.move(record.trashPath, target)
+                ctx.trash.remove(listOf(record.id))
+                ctx.changed(parent)
+            } catch (e: VfsException) {
+                ctx.error(record.originalPath, e.message ?: "Could not restore")
+            }
+            ctx.fileDone()
+        }
+    }
+
+    private suspend fun purge(ctx: JobContext, records: List<TrashRecord>) {
+        ctx.setTotals(records.size, 0)
+        for (record in records) {
+            ctx.checkpoint()
+            ctx.current(record.name)
+            try {
+                ctx.registry.fileSystemFor(record.trashPath).delete(record.trashPath)
+            } catch (_: VfsException.NotFound) {
+                // Already gone; just drop the record.
+            } catch (e: VfsException) {
+                ctx.error(record.originalPath, e.message ?: "Could not delete")
+                ctx.fileDone()
+                continue
+            }
+            ctx.trash.remove(listOf(record.id))
+            ctx.fileDone()
+        }
+    }
+
+    // --- Helpers ---
+
+    private suspend fun scan(ctx: JobContext, fs: FileSystem, entry: FileEntry): Node {
+        ctx.checkpoint()
+        if (!entry.isDirectory) return Node(entry, null)
+        return Node(entry, fs.list(entry.path).map { scan(ctx, fs, it) })
+    }
+
+    private suspend fun createDirectories(fs: FileSystem, dir: VfsPath) {
+        if (fs.stat(dir) != null) return
+        dir.parent?.let { createDirectories(fs, it) }
+        fs.createDirectory(dir)
+    }
+
+    /** "name (1).ext", "name (2).ext", ... (folders and dot-files keep the whole name as base). */
+    suspend fun uniqueTarget(fs: FileSystem, dir: VfsPath, name: String): VfsPath {
+        val dot = name.lastIndexOf('.')
+        val (base, ext) = if (dot > 0) name.substring(0, dot) to name.substring(dot) else name to ""
+        var n = 1
+        while (true) {
+            val candidate = dir.child("$base ($n)$ext")
+            if (fs.stat(candidate) == null) return candidate
+            n++
+        }
+    }
+}

@@ -1,0 +1,119 @@
+package net.lenni0451.fileexplorer.ui.common
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
+import androidx.compose.material.icons.automirrored.outlined.TextSnippet
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.outlined.Android
+import androidx.compose.material.icons.outlined.AudioFile
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.FolderZip
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.Slideshow
+import androidx.compose.material.icons.outlined.TableChart
+import androidx.compose.material.icons.outlined.VideoFile
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
+import coil3.compose.SubcomposeAsyncImage
+import net.lenni0451.fileexplorer.vfs.FileEntry
+import net.lenni0451.fileexplorer.vfs.FileKind
+import net.lenni0451.fileexplorer.vfs.VfsPath
+import net.lenni0451.fileexplorer.vfs.local.toFile
+
+fun FileKind.icon(): ImageVector = when (this) {
+    FileKind.FOLDER -> Icons.Filled.Folder
+    FileKind.IMAGE -> Icons.Outlined.Image
+    FileKind.VIDEO -> Icons.Outlined.VideoFile
+    FileKind.AUDIO -> Icons.Outlined.AudioFile
+    FileKind.ARCHIVE -> Icons.Outlined.FolderZip
+    FileKind.APK -> Icons.Outlined.Android
+    FileKind.PDF -> Icons.Outlined.PictureAsPdf
+    FileKind.TEXT -> Icons.AutoMirrored.Outlined.TextSnippet
+    FileKind.DOCUMENT -> Icons.Outlined.Description
+    FileKind.SPREADSHEET -> Icons.Outlined.TableChart
+    FileKind.PRESENTATION -> Icons.Outlined.Slideshow
+    FileKind.CODE -> Icons.Outlined.Code
+    FileKind.OTHER -> Icons.AutoMirrored.Outlined.InsertDriveFile
+}
+
+/** Fixed accent per kind; readable on both light and dark surfaces. */
+fun FileKind.tint(): Color = when (this) {
+    FileKind.FOLDER -> Color(0xFFE0A526)
+    FileKind.IMAGE -> Color(0xFF2E9E5B)
+    FileKind.VIDEO -> Color(0xFFD9534F)
+    FileKind.AUDIO -> Color(0xFF9C5BD6)
+    FileKind.ARCHIVE -> Color(0xFF8D6E63)
+    FileKind.APK -> Color(0xFF4CAF50)
+    FileKind.PDF -> Color(0xFFE53935)
+    FileKind.DOCUMENT -> Color(0xFF3D7BD9)
+    FileKind.SPREADSHEET -> Color(0xFF2E9E5B)
+    FileKind.PRESENTATION -> Color(0xFFF08A24)
+    FileKind.TEXT, FileKind.CODE, FileKind.OTHER -> Color(0xFF78909C)
+}
+
+/**
+ * Icon for a file, or its thumbnail for images/videos when [thumbnails] is enabled. Thumbnails fall
+ * back to the icon while loading and on errors.
+ */
+@Composable
+fun FileThumbnail(
+    entry: FileEntry,
+    thumbnails: Boolean,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    /** Where the content is read from, if not [entry]'s own path (e.g. a file in the recycle bin). */
+    source: VfsPath = entry.path,
+) {
+    val kind = entry.kind
+    val canThumb = thumbnails && (kind == FileKind.IMAGE || kind == FileKind.VIDEO) && source.scheme == VfsPath.SCHEME_FILE
+    val shape = RoundedCornerShape(size / 8)
+    Box(modifier.size(size).clip(shape), contentAlignment = Alignment.Center) {
+        if (canThumb) {
+            SubcomposeAsyncImage(
+                model = source.toFile(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+                loading = { KindIcon(kind, size) },
+                error = { KindIcon(kind, size) },
+            )
+        } else {
+            KindIcon(kind, size)
+        }
+    }
+}
+
+@Composable
+private fun KindIcon(kind: FileKind, size: Dp) {
+    val isFolder = kind == FileKind.FOLDER
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(if (isFolder) Color.Transparent else kind.tint().copy(alpha = 0.14f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = kind.icon(),
+            contentDescription = null,
+            tint = kind.tint(),
+            modifier = Modifier
+                .padding(if (isFolder) size / 24 else size / 6)
+                .fillMaxSize(),
+        )
+    }
+}

@@ -1,0 +1,54 @@
+package net.lenni0451.fileexplorer.data
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import net.lenni0451.fileexplorer.core.data.db.TrashDao
+import net.lenni0451.fileexplorer.core.data.db.TrashItemEntity
+import net.lenni0451.fileexplorer.ops.TrashRecord
+import net.lenni0451.fileexplorer.ops.TrashStore
+import net.lenni0451.fileexplorer.vfs.VfsPath
+import net.lenni0451.fileexplorer.vfs.local.StorageVolumes
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Recycle bin: each storage volume gets a hidden [TRASH_DIR_NAME] folder, so trashing is an instant
+ * rename on the same volume. Metadata (original location, date) lives in Room.
+ */
+@Singleton
+class TrashRepository @Inject constructor(
+    private val dao: TrashDao,
+    private val volumes: StorageVolumes,
+) : TrashStore {
+    val items: Flow<List<TrashRecord>> = dao.observeAll().map { list -> list.mapNotNull { it.toRecord() } }
+
+    /** Whether items at [path] can go to the recycle bin (local storage only). */
+    fun supports(path: VfsPath): Boolean = path.scheme == VfsPath.SCHEME_FILE
+
+    override suspend fun trashDirFor(path: VfsPath): VfsPath? {
+        if (!supports(path)) return null
+        val volume = volumes.volumeOf(path, volumes.mounted()) ?: return null
+        return volume.root.child(TRASH_DIR_NAME)
+    }
+
+    override suspend fun add(record: TrashRecord) = dao.upsert(
+        TrashItemEntity(
+            id = record.id,
+            originalPath = record.originalPath.toString(),
+            trashPath = record.trashPath.toString(),
+            isDirectory = record.isDirectory,
+            size = record.size,
+            deletedAt = record.deletedAt,
+        ),
+    )
+
+    override suspend fun remove(ids: Collection<String>) = dao.delete(ids)
+
+    private fun TrashItemEntity.toRecord(): TrashRecord? = runCatching {
+        TrashRecord(id, VfsPath.parse(originalPath), VfsPath.parse(trashPath), isDirectory, size, deletedAt)
+    }.getOrNull()
+
+    companion object {
+        const val TRASH_DIR_NAME = ".FileExplorerTrash"
+    }
+}

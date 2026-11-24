@@ -1,0 +1,288 @@
+package net.lenni0451.fileexplorer.ops
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import net.lenni0451.fileexplorer.vfs.VfsRegistry
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * Runs file operations as background jobs. Jobs touching the same file system run one after another,
+ * jobs on different file systems run in parallel. The UI only observes [jobs] and calls the control
+ * functions; nothing here depends on Android.
+ */
+class OperationEngine(
+    private val registry: VfsRegistry,
+    private val trash: TrashStore,
+    private val scope: CoroutineScope,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    private val _jobs = MutableStateFlow<List<JobInfo>>(emptyList())
+    val jobs: StateFlow<List<JobInfo>> = _jobs.asStateFlow()
+
+    private val _changes = MutableSharedFlow<Set<net.lenni0451.fileexplorer.vfs.VfsPath>>(extraBufferCapacity = 64)
+
+    /** Folders whose content changed because of a job; browsers showing them should reload. */
+    val changes: SharedFlow<Set<net.lenni0451.fileexplorer.vfs.VfsPath>> = _changes.asSharedFlow()
+
+    private val nextId = AtomicLong(1)
+    private val controls = mutableMapOf<Long, JobControl>()
+    private val fsLocks = mutableMapOf<String, Mutex>()
+
+    fun enqueue(request: OperationRequest, policy: ConflictPolicy = ConflictPolicy.ASK): Long {
+        val id = nextId.getAndIncrement()
+        val control = JobControl(id, policy)
+        val info = JobInfo(id = id, request = request, createdAt = clock())
+        synchronized(controls) { controls[id] = control }
+        _jobs.update { it + info }
+        control.job = scope.launch { run(control, request) }
+        return id
+    }
+
+    fun cancel(id: Long) {
+        val control = synchronized(controls) { controls[id] } ?: return
+        control.job?.cancel()
+        // A job waiting on a conflict or pause must wake up to notice the cancellation.
+        control.pendingConflict?.cancel()
+    }
+
+    fun pause(id: Long) {
+        synchronized(controls) { controls[id] }?.paused?.value = true
+    }
+
+    fun resume(id: Long) {
+        synchronized(controls) { controls[id] }?.paused?.value = false
+    }
+
+    fun resolveConflict(id: Long, action: ConflictAction, applyToAll: Boolean) {
+        val control = synchronized(controls) { controls[id] } ?: return
+        if (applyToAll) control.applyToAll = action
+        control.pendingConflict?.complete(action)
+    }
+
+    /** Removes a finished job from the list. */
+    fun dismiss(id: Long) {
+        _jobs.update { list -> list.filterNot { it.id == id && !it.isActive } }
+    }
+
+    fun clearFinished() {
+        _jobs.update { list -> list.filter { it.isActive } }
+    }
+
+    // --- Execution ---
+
+    private suspend fun run(control: JobControl, request: OperationRequest) {
+        val ctx = JobContext(control, this::updateJob, clock, registry, trash) { _changes.tryEmit(it) }
+        try {
+            withLocks(lockKeys(request)) {
+                updateJob(control.id) { it.copy(status = JobStatus.SCANNING) }
+                Operations.execute(ctx, request)
+            }
+            ctx.flushChanges()
+            updateJob(control.id) {
+                it.copy(
+                    status = if (it.errors.isEmpty()) JobStatus.COMPLETED else JobStatus.FAILED,
+                    finishedAt = clock(),
+                    conflict = null,
+                    currentName = null,
+                )
+            }
+        } catch (e: CancellationException) {
+            withContext(NonCancellable) {
+                ctx.flushChanges()
+                updateJob(control.id) { it.copy(status = JobStatus.CANCELLED, finishedAt = clock(), conflict = null) }
+            }
+        } catch (e: Throwable) {
+            ctx.flushChanges()
+            updateJob(control.id) {
+                it.copy(
+                    status = JobStatus.FAILED,
+                    finishedAt = clock(),
+                    conflict = null,
+                    errors = it.errors + JobError(it.request.firstPath(), e.message ?: e.javaClass.simpleName),
+                )
+            }
+        } finally {
+            synchronized(controls) { controls.remove(control.id) }
+        }
+    }
+
+    private fun lockKeys(request: OperationRequest): List<String> {
+        val paths = when (request) {
+            is OperationRequest.Copy -> request.sources + request.destination
+            is OperationRequest.Move -> request.sources + request.destination
+            is OperationRequest.Delete -> request.targets
+            is OperationRequest.Trash -> request.targets
+            is OperationRequest.Restore -> request.records.flatMap { listOf(it.trashPath, it.originalPath) }
+            is OperationRequest.PurgeTrash -> request.records.map { it.trashPath }
+        }
+        return paths.map { "${it.scheme}://${it.authority}" }.distinct().sorted()
+    }
+
+    /** Acquires one lock per file system in a fixed order (no deadlocks between jobs). */
+    private suspend fun <T> withLocks(keys: List<String>, block: suspend () -> T): T {
+        val locks = synchronized(fsLocks) { keys.map { fsLocks.getOrPut(it) { Mutex() } } }
+        locks.forEach { it.lock() }
+        try {
+            return block()
+        } finally {
+            locks.asReversed().forEach { it.unlock() }
+        }
+    }
+
+    private fun updateJob(id: Long, transform: (JobInfo) -> JobInfo) {
+        _jobs.update { list -> list.map { if (it.id == id) transform(it) else it } }
+    }
+}
+
+/** Mutable per-job control state shared between the engine API and the running job. */
+internal class JobControl(val id: Long, val policy: ConflictPolicy) {
+    var job: Job? = null
+    val paused = MutableStateFlow(false)
+    @Volatile var applyToAll: ConflictAction? = null
+    @Volatile var pendingConflict: CompletableDeferred<ConflictAction>? = null
+}
+
+/** What a running operation can do: report progress, ask about conflicts, honour pause/cancel. */
+internal class JobContext(
+    private val control: JobControl,
+    private val update: (Long, (JobInfo) -> JobInfo) -> Unit,
+    private val clock: () -> Long,
+    val registry: VfsRegistry,
+    val trash: TrashStore,
+    private val emitChanges: (Set<net.lenni0451.fileexplorer.vfs.VfsPath>) -> Unit,
+) {
+    private var bytesDone = 0L
+    private var filesDone = 0
+    private var skipped = 0
+    private var lastPublish = 0L
+    private var speedWindowStart = clock()
+    private var speedWindowBytes = 0L
+    private var bytesPerSecond = 0L
+    private val pendingChanges = mutableSetOf<net.lenni0451.fileexplorer.vfs.VfsPath>()
+
+    fun setTotals(files: Int, bytes: Long) = update(control.id) {
+        it.copy(status = JobStatus.RUNNING, filesTotal = files, bytesTotal = bytes)
+    }
+
+    fun current(name: String?) = update(control.id) { it.copy(currentName = name) }
+
+    fun addBytes(count: Long) {
+        bytesDone += count
+        speedWindowBytes += count
+        publish(force = false)
+    }
+
+    /** One file (or folder) finished; [bytes] that were not reported via [addBytes] (e.g. instant moves). */
+    fun fileDone(bytes: Long = 0) {
+        filesDone++
+        bytesDone += bytes
+        publish(force = false)
+    }
+
+    fun skip(files: Int, bytes: Long) {
+        skipped += files
+        filesDone += files
+        bytesDone += bytes
+        publish(force = true)
+    }
+
+    fun error(path: net.lenni0451.fileexplorer.vfs.VfsPath, message: String) {
+        publish(force = true)
+        update(control.id) { it.copy(errors = it.errors + JobError(path, message)) }
+    }
+
+    fun changed(vararg folders: net.lenni0451.fileexplorer.vfs.VfsPath?) {
+        folders.filterNotNullTo(pendingChanges)
+    }
+
+    fun flushChanges() {
+        if (pendingChanges.isNotEmpty()) {
+            emitChanges(pendingChanges.toSet())
+            pendingChanges.clear()
+        }
+    }
+
+    /** Called between chunks: suspends while paused and throws if cancelled. */
+    suspend fun checkpoint() {
+        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+        if (control.paused.value) {
+            publish(force = true)
+            update(control.id) { it.copy(status = JobStatus.PAUSED, bytesPerSecond = 0) }
+            control.paused.first { !it }
+            speedWindowStart = clock()
+            speedWindowBytes = 0
+            update(control.id) { it.copy(status = JobStatus.RUNNING) }
+        }
+    }
+
+    suspend fun resolve(conflict: Conflict): ConflictAction {
+        when (control.policy) {
+            ConflictPolicy.SKIP -> return ConflictAction.SKIP
+            ConflictPolicy.OVERWRITE -> return ConflictAction.OVERWRITE
+            ConflictPolicy.KEEP_BOTH -> return ConflictAction.KEEP_BOTH
+            ConflictPolicy.ASK -> Unit
+        }
+        control.applyToAll?.let { return it }
+        val deferred = CompletableDeferred<ConflictAction>()
+        control.pendingConflict = deferred
+        publish(force = true)
+        update(control.id) { it.copy(status = JobStatus.WAITING, conflict = conflict, bytesPerSecond = 0) }
+        try {
+            return deferred.await()
+        } finally {
+            control.pendingConflict = null
+            speedWindowStart = clock()
+            speedWindowBytes = 0
+            update(control.id) { it.copy(status = JobStatus.RUNNING, conflict = null) }
+        }
+    }
+
+    private fun publish(force: Boolean) {
+        val now = clock()
+        if (!force && now - lastPublish < PUBLISH_INTERVAL_MS) return
+        lastPublish = now
+        val window = now - speedWindowStart
+        if (window >= SPEED_WINDOW_MS) {
+            bytesPerSecond = speedWindowBytes * 1000 / window
+            speedWindowStart = now
+            speedWindowBytes = 0
+        }
+        val bytes = bytesDone
+        val files = filesDone
+        val skip = skipped
+        val speed = bytesPerSecond
+        update(control.id) { it.copy(bytesDone = bytes, filesDone = files, skipped = skip, bytesPerSecond = speed) }
+    }
+
+    fun finishProgress() = publish(force = true)
+
+    private companion object {
+        const val PUBLISH_INTERVAL_MS = 100L
+        const val SPEED_WINDOW_MS = 1000L
+    }
+}
+
+private fun OperationRequest.firstPath() = when (this) {
+    is OperationRequest.Copy -> sources.first()
+    is OperationRequest.Move -> sources.first()
+    is OperationRequest.Delete -> targets.first()
+    is OperationRequest.Trash -> targets.first()
+    is OperationRequest.Restore -> records.first().originalPath
+    is OperationRequest.PurgeTrash -> records.first().trashPath
+}

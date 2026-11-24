@@ -1,0 +1,95 @@
+package net.lenni0451.fileexplorer.ops
+
+import net.lenni0451.fileexplorer.vfs.VfsPath
+
+/** What the user asked for. Each request becomes one job. */
+sealed interface OperationRequest {
+    data class Copy(val sources: List<VfsPath>, val destination: VfsPath) : OperationRequest
+    data class Move(val sources: List<VfsPath>, val destination: VfsPath) : OperationRequest
+    data class Delete(val targets: List<VfsPath>) : OperationRequest
+
+    /** Move to the recycle bin of the item's volume. */
+    data class Trash(val targets: List<VfsPath>) : OperationRequest
+    data class Restore(val records: List<TrashRecord>) : OperationRequest
+
+    /** Permanently delete items from the recycle bin. */
+    data class PurgeTrash(val records: List<TrashRecord>) : OperationRequest
+}
+
+enum class JobStatus {
+    QUEUED,
+    SCANNING,
+    RUNNING,
+    PAUSED,
+
+    /** Waiting for the user to resolve a [Conflict]. */
+    WAITING,
+    COMPLETED,
+    FAILED,
+    CANCELLED,
+    ;
+
+    val isActive: Boolean get() = this != COMPLETED && this != FAILED && this != CANCELLED
+}
+
+enum class ConflictAction { SKIP, OVERWRITE, KEEP_BOTH }
+
+/** What happens when a target already exists; [ASK] asks the user per conflict (with "apply to all"). */
+enum class ConflictPolicy { ASK, SKIP, OVERWRITE, KEEP_BOTH }
+
+data class Conflict(val source: VfsPath, val target: VfsPath, val targetIsDirectory: Boolean)
+
+data class JobError(val path: VfsPath, val message: String)
+
+/** Immutable snapshot of one job, published through [OperationEngine.jobs]. */
+data class JobInfo(
+    val id: Long,
+    val request: OperationRequest,
+    val status: JobStatus = JobStatus.QUEUED,
+    val bytesDone: Long = 0,
+    val bytesTotal: Long = 0,
+    val filesDone: Int = 0,
+    val filesTotal: Int = 0,
+    val currentName: String? = null,
+    val bytesPerSecond: Long = 0,
+    val createdAt: Long,
+    val finishedAt: Long? = null,
+    val skipped: Int = 0,
+    val errors: List<JobError> = emptyList(),
+    val conflict: Conflict? = null,
+) {
+    val isActive: Boolean get() = status.isActive
+
+    /** Overall progress in 0..1, by bytes when sizes are known, otherwise by file count. */
+    val fraction: Float
+        get() = when {
+            status == JobStatus.COMPLETED -> 1f
+            bytesTotal > 0 -> (bytesDone.toFloat() / bytesTotal).coerceIn(0f, 1f)
+            filesTotal > 0 -> (filesDone.toFloat() / filesTotal).coerceIn(0f, 1f)
+            else -> 0f
+        }
+
+    /** Estimated remaining time in seconds, or null if unknown. */
+    val etaSeconds: Long?
+        get() = if (bytesPerSecond > 0 && bytesTotal > bytesDone) (bytesTotal - bytesDone) / bytesPerSecond else null
+}
+
+/** An item in the recycle bin. */
+data class TrashRecord(
+    val id: String,
+    val originalPath: VfsPath,
+    val trashPath: VfsPath,
+    val isDirectory: Boolean,
+    val size: Long,
+    val deletedAt: Long,
+) {
+    val name: String get() = originalPath.name
+}
+
+/** Storage for recycle bin metadata, plus where trashed items of a location go. */
+interface TrashStore {
+    /** The recycle bin folder for items at [path], or null if that location has no recycle bin (e.g. remote). */
+    suspend fun trashDirFor(path: VfsPath): VfsPath?
+    suspend fun add(record: TrashRecord)
+    suspend fun remove(ids: Collection<String>)
+}

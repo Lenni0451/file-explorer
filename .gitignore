@@ -1,0 +1,24 @@
+# Gradle / build
+.gradle/
+.kotlin/
+build/
+local.properties
+
+# Project-local Android SDK
+.android-sdk/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Reference APK (not ours)
+Cx Datei Explorer*.apk
+
+# Misc
+*.keystore
+*.jks
+captures/

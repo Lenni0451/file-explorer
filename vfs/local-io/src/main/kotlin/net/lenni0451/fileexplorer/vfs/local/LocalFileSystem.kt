@@ -1,0 +1,141 @@
+package net.lenni0451.fileexplorer.vfs.local
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import net.lenni0451.fileexplorer.vfs.Capability
+import net.lenni0451.fileexplorer.vfs.FileEntry
+import net.lenni0451.fileexplorer.vfs.FileSystem
+import net.lenni0451.fileexplorer.vfs.FileSystemProvider
+import net.lenni0451.fileexplorer.vfs.VfsException
+import net.lenni0451.fileexplorer.vfs.VfsPath
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.nio.file.Files
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Local storage through java.io. Relies on all-files access (MANAGE_EXTERNAL_STORAGE) on API 30+. */
+@Singleton
+class LocalFileSystem @Inject constructor() : FileSystem, FileSystemProvider {
+    override val scheme: String = VfsPath.SCHEME_FILE
+    override fun fileSystemFor(path: VfsPath): FileSystem = this
+
+    override val capabilities: Set<Capability> = setOf(
+        Capability.WRITE, Capability.SEEKABLE_READ, Capability.MOVE_WITHIN, Capability.LOCAL_THUMBNAILS,
+    )
+
+    override suspend fun list(dir: VfsPath): List<FileEntry> = io {
+        val file = dir.toFile()
+        val children = file.listFiles()
+        if (children == null) {
+            when {
+                !file.exists() -> throw VfsException.NotFound(dir)
+                !file.isDirectory -> throw VfsException.Io("Not a directory: $dir")
+                else -> throw VfsException.AccessDenied(dir)
+            }
+        }
+        children.map { it.toEntry(dir.child(it.name)) }
+    }
+
+    override suspend fun stat(path: VfsPath): FileEntry? = io {
+        val file = path.toFile()
+        if (file.exists()) file.toEntry(path) else null
+    }
+
+    override suspend fun createDirectory(path: VfsPath) = io {
+        val file = path.toFile()
+        if (file.exists()) throw VfsException.AlreadyExists(path)
+        if (!file.mkdir()) throw failure(path, "Could not create folder")
+    }
+
+    override suspend fun createFile(path: VfsPath) = io {
+        val file = path.toFile()
+        val created = try {
+            file.createNewFile()
+        } catch (e: IOException) {
+            throw VfsException.Io("Could not create file: $path", e)
+        }
+        if (!created) throw VfsException.AlreadyExists(path)
+    }
+
+    override suspend fun rename(path: VfsPath, newName: String): VfsPath = io {
+        val target = path.sibling(newName)
+        val from = path.toFile()
+        val to = target.toFile()
+        if (!from.exists()) throw VfsException.NotFound(path)
+        // Allow pure case changes ("a.txt" -> "A.txt") on case-insensitive storage.
+        if (to.exists() && !from.name.equals(newName, ignoreCase = true)) throw VfsException.AlreadyExists(target)
+        if (!from.renameTo(to)) throw failure(path, "Could not rename")
+        target
+    }
+
+    override suspend fun move(source: VfsPath, target: VfsPath) = io {
+        val from = source.toFile()
+        val to = target.toFile()
+        if (!from.exists()) throw VfsException.NotFound(source)
+        if (to.exists()) throw VfsException.AlreadyExists(target)
+        if (!from.renameTo(to)) throw VfsException.Io("Could not move $source to $target (different volume?)")
+    }
+
+    override suspend fun delete(path: VfsPath) = io {
+        val file = path.toFile()
+        if (!file.exists() && !isBrokenSymlink(file)) throw VfsException.NotFound(path)
+        if (!deleteRecursively(file)) throw failure(path, "Could not delete")
+    }
+
+    override suspend fun openRead(path: VfsPath, offset: Long): InputStream = io {
+        val file = path.toFile()
+        try {
+            FileInputStream(file).also { if (offset > 0) it.channel.position(offset) }
+        } catch (e: IOException) {
+            throw if (!file.exists()) VfsException.NotFound(path) else VfsException.Io("Could not open $path", e)
+        }
+    }
+
+    override suspend fun openWrite(path: VfsPath, append: Boolean): OutputStream = io {
+        try {
+            FileOutputStream(path.toFile(), append)
+        } catch (e: IOException) {
+            throw VfsException.Io("Could not write $path", e)
+        }
+    }
+
+    /** Does not follow symlinks into other directories, so deleting a link never deletes its target's content. */
+    private fun deleteRecursively(file: File): Boolean {
+        if (file.isDirectory && !Files.isSymbolicLink(file.toPath())) {
+            file.listFiles()?.forEach { if (!deleteRecursively(it)) return false }
+        }
+        return file.delete()
+    }
+
+    private fun isBrokenSymlink(file: File) = Files.isSymbolicLink(file.toPath())
+
+    private fun failure(path: VfsPath, message: String): VfsException {
+        val parent = path.toFile().parentFile
+        return if (parent != null && !parent.canWrite()) VfsException.AccessDenied(path) else VfsException.Io("$message: $path")
+    }
+
+    private suspend inline fun <T> io(crossinline block: () -> T): T = withContext(Dispatchers.IO) { block() }
+}
+
+fun VfsPath.toFile(): File {
+    require(scheme == VfsPath.SCHEME_FILE) { "Not a local path: $this" }
+    return File(path)
+}
+
+internal fun File.toEntry(path: VfsPath): FileEntry {
+    val dir = isDirectory
+    return FileEntry(
+        path = path,
+        isDirectory = dir,
+        size = if (dir) -1 else length(),
+        lastModified = lastModified(),
+        childCount = if (dir) list()?.size else null,
+        isSymlink = Files.isSymbolicLink(toPath()),
+        canWrite = canWrite(),
+    )
+}

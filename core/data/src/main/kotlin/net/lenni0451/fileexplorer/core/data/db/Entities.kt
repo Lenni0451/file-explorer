@@ -1,0 +1,107 @@
+package net.lenni0451.fileexplorer.core.data.db
+
+import androidx.room.Dao
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Transaction
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+// --- Recycle bin ---
+
+@Entity(tableName = "trash_item", indices = [Index("deletedAt")])
+data class TrashItemEntity(
+    @PrimaryKey val id: String,
+    val originalPath: String,
+    val trashPath: String,
+    val isDirectory: Boolean,
+    val size: Long,
+    val deletedAt: Long,
+)
+
+@Dao
+interface TrashDao {
+    @Query("SELECT * FROM trash_item ORDER BY deletedAt DESC")
+    fun observeAll(): Flow<List<TrashItemEntity>>
+
+    @Upsert
+    suspend fun upsert(item: TrashItemEntity)
+
+    @Query("DELETE FROM trash_item WHERE id IN (:ids)")
+    suspend fun delete(ids: Collection<String>)
+}
+
+// --- Bookmarks ---
+
+@Entity(tableName = "bookmark")
+data class BookmarkEntity(
+    @PrimaryKey val path: String,
+    val label: String,
+    val createdAt: Long,
+)
+
+@Dao
+interface BookmarkDao {
+    @Query("SELECT * FROM bookmark ORDER BY createdAt")
+    fun observeAll(): Flow<List<BookmarkEntity>>
+
+    @Upsert
+    suspend fun upsert(bookmark: BookmarkEntity)
+
+    @Query("DELETE FROM bookmark WHERE path = :path")
+    suspend fun delete(path: String)
+}
+
+// --- Open with ---
+
+/** How often/recently an app was used to open files with one key (extension, or MIME type without one). */
+@Entity(tableName = "open_with_usage", primaryKeys = ["key", "component"])
+data class OpenWithUsageEntity(
+    val key: String,
+    /** Flattened ComponentName of the activity. */
+    val component: String,
+    val count: Int,
+    val lastUsed: Long,
+)
+
+/** "Always use this app for .ext". */
+@Entity(tableName = "open_with_default")
+data class OpenWithDefaultEntity(
+    @PrimaryKey val key: String,
+    val component: String,
+    val label: String,
+)
+
+@Dao
+interface OpenWithDao {
+    @Query("SELECT * FROM open_with_usage WHERE `key` = :key")
+    suspend fun usage(key: String): List<OpenWithUsageEntity>
+
+    // Two statements instead of an UPSERT: SQLite's ON CONFLICT DO UPDATE needs API 30+.
+    @Query("UPDATE open_with_usage SET count = count + 1, lastUsed = :now WHERE `key` = :key AND component = :component")
+    suspend fun incrementUse(key: String, component: String, now: Long): Int
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertUse(entity: OpenWithUsageEntity)
+
+    @Transaction
+    suspend fun recordUse(key: String, component: String, now: Long) {
+        if (incrementUse(key, component, now) == 0) insertUse(OpenWithUsageEntity(key, component, 1, now))
+    }
+
+    @Query("SELECT * FROM open_with_default WHERE `key` = :key")
+    suspend fun getDefault(key: String): OpenWithDefaultEntity?
+
+    @Query("SELECT * FROM open_with_default ORDER BY `key`")
+    fun observeDefaults(): Flow<List<OpenWithDefaultEntity>>
+
+    @Upsert
+    suspend fun setDefault(entity: OpenWithDefaultEntity)
+
+    @Query("DELETE FROM open_with_default WHERE `key` = :key")
+    suspend fun clearDefault(key: String)
+}
