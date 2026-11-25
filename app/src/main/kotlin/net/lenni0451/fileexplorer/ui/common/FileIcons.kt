@@ -87,14 +87,16 @@ fun FileThumbnail(
     val kind = entry.kind
     // Video frames need a seekable local file; images load from anywhere.
     val local = source.scheme == VfsPath.SCHEME_FILE
-    val canThumb = thumbnails && (kind == FileKind.IMAGE || (kind == FileKind.VIDEO && local))
+    val isApk = kind == FileKind.APK && source.extension == "apk"
+    val canThumb = thumbnails && (kind == FileKind.IMAGE || ((kind == FileKind.VIDEO || isApk) && local))
     val shape = RoundedCornerShape(size / 8)
     Box(modifier.size(size).clip(shape), contentAlignment = Alignment.Center) {
         if (canThumb) key(LocalThumbnailGeneration.current) {
             SubcomposeAsyncImage(
-                model = imageModel(source),
+                model = if (isApk) ApkIcon(source.toFile()) else imageModel(source),
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
+                // App icons keep their shape; pictures fill the tile.
+                contentScale = if (isApk) ContentScale.Fit else ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
                 loading = { KindIcon(kind, size) },
                 error = { KindIcon(kind, size) },

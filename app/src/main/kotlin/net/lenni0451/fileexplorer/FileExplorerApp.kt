@@ -7,6 +7,7 @@ import coil3.SingletonImageLoader
 import coil3.request.crossfade
 import coil3.video.VideoFrameDecoder
 import dagger.hilt.android.HiltAndroidApp
+import net.lenni0451.fileexplorer.ui.common.ApkIconFetcher
 import net.lenni0451.fileexplorer.ui.common.VfsFetcher
 import net.lenni0451.fileexplorer.vfs.VfsRegistry
 import java.io.File
@@ -47,6 +48,8 @@ class FileExplorerApp : Application(), SingletonImageLoader.Factory {
                 add(VideoFrameDecoder.Factory())
                 add(VfsFetcher.Factory(registry))
                 add(VfsFetcher.PathKeyer())
+                add(ApkIconFetcher.Factory(this@FileExplorerApp))
+                add(ApkIconFetcher.IconKeyer())
             }
             .crossfade(true)
             .build()
