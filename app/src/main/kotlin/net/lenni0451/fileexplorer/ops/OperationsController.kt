@@ -25,6 +25,7 @@ import net.lenni0451.fileexplorer.core.model.ConflictDefault
 import net.lenni0451.fileexplorer.core.model.OperationSettings
 import net.lenni0451.fileexplorer.core.model.ProgressDisplay
 import net.lenni0451.fileexplorer.di.ApplicationScope
+import net.lenni0451.fileexplorer.vfs.media.MediaIndex
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -38,6 +39,7 @@ class OperationsController @Inject constructor(
     val engine: OperationEngine,
     private val settings: SettingsRepository,
     @ApplicationScope private val scope: CoroutineScope,
+    private val mediaIndex: MediaIndex,
 ) {
     private val _panelVisible = MutableStateFlow(false)
     val panelVisible: StateFlow<Boolean> = _panelVisible.asStateFlow()
@@ -51,6 +53,8 @@ class OperationsController @Inject constructor(
 
     /** Starts watching jobs; called once from the Application. */
     fun attach() {
+        // Keep MediaStore (and with it the library and other apps' galleries) in sync with what jobs changed.
+        scope.launch { engine.changes.collect(mediaIndex::scan) }
         scope.launch {
             engine.jobs.map { jobs -> jobs.any { it.isActive } }.distinctUntilChanged().collect { active ->
                 if (active) ensureService()

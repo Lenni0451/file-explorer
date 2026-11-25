@@ -65,6 +65,10 @@ import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.vfs.local.StorageAccess
 import net.lenni0451.fileexplorer.vfs.local.VolumeInfo
 import net.lenni0451.fileexplorer.ui.common.tint
+import net.lenni0451.fileexplorer.ui.common.icon
+import net.lenni0451.fileexplorer.data.label
+import net.lenni0451.fileexplorer.vfs.media.LibraryCategory
+import androidx.compose.material.icons.outlined.History
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -128,6 +132,17 @@ fun HomeScreen(
                 )
             }
 
+            item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.home_section_library)) }
+            items(LibraryCategory.entries, key = { "lib:" + it.id }) { category ->
+                val kind = category.kind
+                FolderTile(
+                    stringResource(category.label),
+                    icon = category.icon,
+                    tint = kind?.tint() ?: MaterialTheme.colorScheme.primary,
+                    onClick = { onOpenFolder(category.path) },
+                )
+            }
+
             if (bookmarks.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.home_section_bookmarks)) }
                 items(bookmarks, key = { "bm:" + it.path }) { bookmark ->
@@ -156,6 +171,20 @@ fun HomeScreen(
         )
     }
 }
+
+private val LibraryCategory.kind: FileKind?
+    get() = when (this) {
+        LibraryCategory.IMAGES -> FileKind.IMAGE
+        LibraryCategory.AUDIO -> FileKind.AUDIO
+        LibraryCategory.VIDEOS -> FileKind.VIDEO
+        LibraryCategory.DOCUMENTS -> FileKind.DOCUMENT
+        LibraryCategory.APKS -> FileKind.APK
+        LibraryCategory.ARCHIVES -> FileKind.ARCHIVE
+        LibraryCategory.RECENT -> null
+    }
+
+private val LibraryCategory.icon: ImageVector
+    get() = kind?.icon() ?: Icons.Outlined.History
 
 @Composable
 private fun SectionTitle(text: String) {

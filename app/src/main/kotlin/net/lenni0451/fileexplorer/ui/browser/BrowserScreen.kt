@@ -221,11 +221,12 @@ fun BrowserScreen(
 
     fun requestDelete() {
         val settings = viewModel.operationSettings.value
-        val trashAvailable = viewModel.canTrashHere && settings.useRecycleBin
+        val canTrash = viewModel.canTrashSelection
+        val trashAvailable = canTrash && settings.useRecycleBin
         if (!settings.confirmDelete) {
             viewModel.deleteSelected(permanently = !trashAvailable)
         } else {
-            dialog = BrowserDialog.Delete(state.selection.size, canTrash = viewModel.canTrashHere, trashByDefault = trashAvailable)
+            dialog = BrowserDialog.Delete(state.selection.size, canTrash = canTrash, trashByDefault = trashAvailable)
         }
     }
 
@@ -244,6 +245,7 @@ fun BrowserScreen(
                     title = state.title,
                     viewMode = state.viewOptions.options.viewMode,
                     isBookmarked = isBookmarked,
+                    canWrite = state.canWrite,
                     onBack = onExit,
                     onViewOptions = { showViewSheet = true },
                     onNewFolder = { dialog = BrowserDialog.NewFolder },
@@ -285,7 +287,7 @@ fun BrowserScreen(
                     },
                 )
             } else {
-                clipboard?.let { content ->
+                clipboard?.takeIf { state.canWrite }?.let { content ->
                     PasteBar(content = content, onPaste = viewModel::paste, onCancel = viewModel::clearClipboard)
                 }
             }
@@ -479,6 +481,7 @@ private fun BrowserTopBar(
     title: String,
     viewMode: ViewMode,
     isBookmarked: Boolean,
+    canWrite: Boolean,
     onBack: () -> Unit,
     onViewOptions: () -> Unit,
     onNewFolder: () -> Unit,
@@ -508,8 +511,10 @@ private fun BrowserTopBar(
                     Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.action_more))
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    MenuItem(R.string.browser_new_folder, Icons.Outlined.CreateNewFolder) { menu = false; onNewFolder() }
-                    MenuItem(R.string.browser_new_file, Icons.AutoMirrored.Outlined.NoteAdd) { menu = false; onNewFile() }
+                    if (canWrite) {
+                        MenuItem(R.string.browser_new_folder, Icons.Outlined.CreateNewFolder) { menu = false; onNewFolder() }
+                        MenuItem(R.string.browser_new_file, Icons.AutoMirrored.Outlined.NoteAdd) { menu = false; onNewFile() }
+                    }
                     if (isBookmarked) {
                         MenuItem(R.string.action_remove_bookmark, Icons.Filled.Bookmark) { menu = false; onToggleBookmark() }
                     } else {

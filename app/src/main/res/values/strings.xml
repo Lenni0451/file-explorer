@@ -294,6 +294,16 @@
     <string name="settings_viewer_apk">Install APKs directly</string>
     <string name="settings_viewer_apk_summary">Tapping an APK opens the system installer</string>
 
+    <!-- Library -->
+    <string name="home_section_library">Library</string>
+    <string name="library_images">Images</string>
+    <string name="library_audio">Audio</string>
+    <string name="library_videos">Videos</string>
+    <string name="library_documents">Documents</string>
+    <string name="library_apks">APKs</string>
+    <string name="library_archives">Archives</string>
+    <string name="library_recent">Recent</string>
+
     <!-- Player -->
     <string name="player_play">Play</string>
     <string name="player_pause">Pause</string>

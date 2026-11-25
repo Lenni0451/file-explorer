@@ -38,12 +38,14 @@ import net.lenni0451.fileexplorer.core.model.ViewSheetTab
 import net.lenni0451.fileexplorer.data.BookmarkRepository
 import net.lenni0451.fileexplorer.data.ClipboardContent
 import net.lenni0451.fileexplorer.data.FileClipboard
+import net.lenni0451.fileexplorer.data.LocationLabels
 import net.lenni0451.fileexplorer.data.TrashRepository
 import net.lenni0451.fileexplorer.navigation.BrowserRoute
 import net.lenni0451.fileexplorer.ops.OperationRequest
 import net.lenni0451.fileexplorer.ops.OperationsController
 import net.lenni0451.fileexplorer.ui.open.FileOpener
 import net.lenni0451.fileexplorer.ui.openwith.OpenWithController
+import net.lenni0451.fileexplorer.vfs.Capability
 import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileListing
 import net.lenni0451.fileexplorer.vfs.FileSystem
@@ -52,6 +54,8 @@ import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.vfs.VfsRegistry
 import net.lenni0451.fileexplorer.vfs.local.StorageVolumes
 import net.lenni0451.fileexplorer.vfs.local.VolumeInfo
+import net.lenni0451.fileexplorer.vfs.media.LibraryFileSystem
+import net.lenni0451.fileexplorer.vfs.media.MediaIndex
 import javax.inject.Inject
 
 data class Crumb(val label: String, val path: VfsPath)
@@ -82,6 +86,8 @@ data class BrowserUiState(
     val viewOptions: ResolvedViewOptions,
     val selection: Set<VfsPath>,
     val canHandleBack: Boolean,
+    /** False for read-only locations like library categories: no new files, no pasting. */
+    val canWrite: Boolean = true,
     /** Item to scroll into view once it appears (e.g. right after creating or renaming it). */
     val reveal: VfsPath? = null,
 ) {
@@ -110,6 +116,8 @@ class BrowserViewModel @Inject constructor(
     private val bookmarks: BookmarkRepository,
     private val openWith: OpenWithController,
     private val opener: FileOpener,
+    private val labels: LocationLabels,
+    private val mediaIndex: MediaIndex,
 ) : ViewModel() {
     private val startPath = VfsPath.parse(savedStateHandle.toRoute<BrowserRoute>().path)
 
@@ -148,8 +156,8 @@ class BrowserViewModel @Inject constructor(
     val isBookmarked: StateFlow<Boolean> = combine(current, bookmarks.bookmarks) { path, list -> list.any { it.path == path } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    /** Whether items in the current folder can go to the recycle bin. */
-    val canTrashHere: Boolean get() = trash.supports(current.value)
+    /** Whether the selected items can go to the recycle bin. */
+    val canTrashSelection: Boolean get() = selection.value.let { sel -> sel.isNotEmpty() && sel.all(trash::supports) }
 
     /** Null until loaded; entries are never shown with options that weren't resolved for their folder. */
     private val optionsSnapshot: StateFlow<ViewOptionsSnapshot?> =
@@ -189,8 +197,12 @@ class BrowserViewModel @Inject constructor(
         viewModelScope.launch {
             operations.engine.changes.collect { changed ->
                 changed.forEach(listingCache::remove)
-                if (current.value in changed) reloadRequests.emit(false)
+                // Library categories gather files from everywhere, so any change may affect them.
+                if (current.value in changed || isLibrary(current.value)) reloadRequests.emit(false)
             }
+        }
+        viewModelScope.launch {
+            mediaIndex.updates.collect { if (isLibrary(current.value)) reloadRequests.emit(false) }
         }
     }
 
@@ -237,6 +249,7 @@ class BrowserViewModel @Inject constructor(
             error = if (sameFolder) list.error else null,
             viewOptions = options,
             selection = selected,
+            canWrite = runCatching { Capability.WRITE in registry.fileSystemFor(path).capabilities }.getOrDefault(false),
             canHandleBack = selected.isNotEmpty() || when (back) {
                 BackBehavior.HISTORY -> hist.size > 1
                 BackBehavior.PARENT -> parentWithinVolume(path, vols) != null
@@ -257,7 +270,13 @@ class BrowserViewModel @Inject constructor(
         return idx >= 0 && segments.getOrNull(idx + 1) in setOf("data", "obb")
     }
 
+    private fun isLibrary(path: VfsPath) = path.scheme == LibraryFileSystem.SCHEME
+
     private fun crumbsFor(path: VfsPath, vols: List<VolumeInfo>): List<Crumb> {
+        labels.labelFor(path)?.let { label ->
+            // Virtual locations: their own label, below the (unlisted) root.
+            return path.lineage().drop(1).map { Crumb(labels.labelFor(it) ?: it.name, it) }.ifEmpty { listOf(Crumb(label, path)) }
+        }
         val volume = storageVolumes.volumeOf(path, vols)
         val lineage = path.lineage()
         if (volume == null) return lineage.map { Crumb(if (it.isRoot) "/" else it.name, it) }
@@ -382,7 +401,8 @@ class BrowserViewModel @Inject constructor(
 
     fun rename(entry: FileEntry, newName: String) {
         if (newName == entry.name) return
-        mutate(newName) { fs, _ -> fs.rename(entry.path, newName) }
+        // The entry's own file system: in a library category the folder shown is not where the file lives.
+        mutate(newName, scan = listOfNotNull(entry.path)) { _, _ -> registry.fileSystemFor(entry.path).rename(entry.path, newName) }
         selection.value = emptySet()
     }
 
@@ -395,7 +415,7 @@ class BrowserViewModel @Inject constructor(
         val targets = selection.value.toList()
         if (targets.isEmpty()) return
         selection.value = emptySet()
-        if (!permanently && trash.supports(current.value)) {
+        if (!permanently && targets.all(trash::supports)) {
             operations.start(OperationRequest.Trash(targets))
             _events.trySend(BrowserEvent.Trashed(targets))
         } else {
@@ -465,16 +485,18 @@ class BrowserViewModel @Inject constructor(
         }
     }
 
-    /** Folder name, or the volume label for a volume root. */
-    fun labelFor(path: VfsPath): String =
-        storageVolumes.volumeOf(path, volumes.value)?.takeIf { it.root == path }?.label ?: path.name.ifEmpty { "/" }
+    /** Folder name, or the volume label for a volume root, or the name of a virtual location. */
+    fun labelFor(path: VfsPath): String = labels.labelFor(path)
+        ?: storageVolumes.volumeOf(path, volumes.value)?.takeIf { it.root == path }?.label ?: path.name.ifEmpty { "/" }
 
     /** Runs a quick change in the current folder, reloads it and reveals the returned path. */
-    private fun mutate(name: String, block: suspend (FileSystem, VfsPath) -> VfsPath) {
+    private fun mutate(name: String, scan: List<VfsPath> = emptyList(), block: suspend (FileSystem, VfsPath) -> VfsPath) {
         val dir = current.value
         viewModelScope.launch {
             try {
-                reveal.value = block(registry.fileSystemFor(dir), dir)
+                val result = block(registry.fileSystemFor(dir), dir)
+                reveal.value = result
+                mediaIndex.scan(scan + result)
             } catch (_: VfsException.AlreadyExists) {
                 _events.send(BrowserEvent.AlreadyExists(name))
             } catch (e: VfsException) {
