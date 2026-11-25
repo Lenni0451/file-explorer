@@ -349,7 +349,7 @@ fun BrowserScreen(
                 transitionSpec = {
                     // Same full slide as screen navigation. The folder being left always stays on top when going
                     // back, so z-order is tracked per folder relative to the one it replaces.
-                    val deeper = initialState.isAncestorOrSelf(targetState)
+                    val deeper = initialState in locationChain(targetState)
                     val z = (zIndices[initialState] ?: 0f) + if (deeper) 1f else -1f
                     zIndices[targetState] = z
                     val spec = tween<IntOffset>(FOLDER_ANIM_MILLIS, easing = FastOutSlowInEasing)
@@ -857,6 +857,13 @@ private class PreviousEntries(var value: List<FileEntry>? = null)
 
 private const val FOLDER_ANIM_MILLIS = 320
 private const val FOLDER_LOAD_GRACE_MILLIS = 250L
+
+/**
+ * [path] and every location above it. Inside an archive that continues outside: the archive file and its
+ * folders, so opening an archive counts as going deeper.
+ */
+private fun locationChain(path: VfsPath): List<VfsPath> =
+    if (path.scheme == ArchivePaths.SCHEME) locationChain(ArchivePaths.archiveOf(path)) + path.lineage() else path.lineage()
 
 /** Finishing (or cancelling) a predictive back from mid-way: only the remaining distance, decelerating. */
 private fun finishSpec(remaining: Float) =

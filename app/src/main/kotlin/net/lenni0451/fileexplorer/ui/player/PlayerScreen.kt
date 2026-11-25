@@ -138,12 +138,13 @@ fun PlayerScreen(
     var interaction by remember { mutableIntStateOf(0) } // bumps postpone auto-hiding
     var hint by remember { mutableStateOf<String?>(null) }
     var sheet by remember { mutableStateOf<PlayerSheet?>(null) }
+    var menuOpen by remember { mutableStateOf(false) } // controls stay while a menu is open
 
     BackHandler(enabled = !inPip, onBack = onBack)
     LaunchedEffect(state.count) { if (state.count == 0) onQueueEmpty() }
     LaunchedEffect(state.isPlaying, state.videoSize, isVideo, settings.autoPip) { onStateChanged() }
-    LaunchedEffect(controlsVisible, state.isPlaying, interaction, isVideo, sheet) {
-        if (isVideo && controlsVisible && state.isPlaying && sheet == null) {
+    LaunchedEffect(controlsVisible, state.isPlaying, interaction, isVideo, sheet, menuOpen) {
+        if (isVideo && controlsVisible && state.isPlaying && sheet == null && !menuOpen) {
             delay(CONTROLS_TIMEOUT_MS)
             controlsVisible = false
         }
@@ -211,6 +212,7 @@ fun PlayerScreen(
                     onOpenWith = onOpenWith,
                     onSeekBy = { seekBy(it); interaction++ },
                     onInteraction = { interaction++ },
+                    onMenuOpen = { menuOpen = it; interaction++ },
                 )
             }
         }
@@ -419,6 +421,7 @@ private fun VideoControls(
     onOpenWith: () -> Unit,
     onSeekBy: (Long) -> Unit,
     onInteraction: () -> Unit,
+    onMenuOpen: (Boolean) -> Unit,
 ) {
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))) {
@@ -429,6 +432,7 @@ private fun VideoControls(
                     onSheet = onSheet,
                     onOpenWith = onOpenWith,
                     pip = onEnterPip,
+                    onMenuOpen = onMenuOpen,
                 )
                 Spacer(Modifier.weight(1f))
                 Transport(state, player, stepMs, onSeekBy, Modifier.fillMaxWidth())
@@ -536,8 +540,10 @@ private fun TopRow(
     onOpenWith: () -> Unit,
     pip: (() -> Unit)?,
     showTitle: Boolean = true,
+    onMenuOpen: (Boolean) -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
+    LaunchedEffect(menu) { onMenuOpen(menu) }
     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
