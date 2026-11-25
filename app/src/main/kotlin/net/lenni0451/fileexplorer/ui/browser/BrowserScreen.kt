@@ -7,9 +7,8 @@ import androidx.compose.animation.core.rememberTransition
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -19,7 +18,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -161,6 +159,7 @@ fun BrowserScreen(
     val transition = rememberTransition(folderTransition, label = "folder")
     val zIndices = remember { mutableMapOf<VfsPath, Float>() }
     var backGestureActive by remember { mutableStateOf(false) }
+    val canHandleBack by viewModel.canHandleBack.collectAsStateWithLifecycle()
 
     fun pruneFolders() {
         val keep = setOf(folderTransition.currentState, state.path)
@@ -168,9 +167,17 @@ fun BrowserScreen(
         zIndices.keys.retainAll(keep)
     }
 
+    // The animation that finishes (or reverts) a back gesture. It runs outside the gesture handler: a new
+    // gesture cancels the handler of the previous one, and that must not undo a back that already happened.
+    var settle by remember { mutableStateOf<Job?>(null) }
+    var settleTarget by remember { mutableStateOf<VfsPath?>(null) }
+    val settleScope = rememberCoroutineScope()
+
     LaunchedEffect(state.path) {
         val target = state.path
-        if (backGestureActive || (folderTransition.currentState == target && folderTransition.targetState == target)) return@LaunchedEffect
+        if (backGestureActive || folderTransition.targetState == target && (folderTransition.currentState == target || settle?.isActive == true)) {
+            return@LaunchedEffect
+        }
         // Give a not-yet-loaded folder a moment, so the slide moves real content instead of an empty list.
         withTimeoutOrNull(FOLDER_LOAD_GRACE_MILLIS) {
             snapshotFlow { folders[target]?.let { it.entries != null || it.error != null } == true }.first { it }
@@ -179,7 +186,17 @@ fun BrowserScreen(
         pruneFolders()
     }
 
-    PredictiveBackHandler(enabled = state.canHandleBack) { events ->
+    PredictiveBackHandler(enabled = canHandleBack) { events ->
+        // A new gesture while the previous one is still settling: jump to where that one was going.
+        // (Not the transition's targetState: while reverting a cancelled gesture that still names the folder
+        // the gesture previewed.)
+        val previous = settle
+        val previousTarget = settleTarget
+        if (previous != null && previous.isActive && previousTarget != null) {
+            previous.cancel()
+            folderTransition.snapTo(previousTarget)
+            pruneFolders()
+        }
         val destination = viewModel.backDestination()
         if (destination == null) {
             // Back clears the selection; nothing to preview.
@@ -189,19 +206,26 @@ fun BrowserScreen(
         }
         val origin = folderTransition.currentState
         backGestureActive = true
+        var committed = false
         try {
             folders[destination] = viewModel.previewState(destination)
             // Same model as Navigation's predictive back between screens: follow the system's progress, then
             // finish from exactly where the gesture left off with one decelerating motion (no restart, no stall).
             events.collect { folderTransition.seekTo(it.progress, targetState = destination) }
             viewModel.onBack()
-            folderTransition.animateTo(destination, finishSpec(1f - folderTransition.fraction))
-        } catch (e: CancellationException) {
-            withContext(NonCancellable) { folderTransition.animateTo(origin, finishSpec(folderTransition.fraction)) }
-            throw e
+            committed = true
         } finally {
             backGestureActive = false
-            pruneFolders()
+            val target = if (committed) destination else origin
+            val remaining = if (committed) 1f - folderTransition.fraction else folderTransition.fraction
+            settleTarget = target
+            settle = settleScope.launch {
+                try {
+                    folderTransition.animateTo(target, finishSpec(remaining))
+                } finally {
+                    pruneFolders()
+                }
+            }
         }
     }
     LifecycleResumeEffect(Unit) {

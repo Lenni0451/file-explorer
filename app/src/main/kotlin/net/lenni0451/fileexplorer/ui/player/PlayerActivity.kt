@@ -1,6 +1,8 @@
 package net.lenni0451.fileexplorer.ui.player
 
+import android.app.ActivityManager
 import android.app.PictureInPictureParams
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Rect
@@ -23,6 +25,7 @@ import androidx.media3.common.Player
 import dagger.hilt.android.AndroidEntryPoint
 import net.lenni0451.fileexplorer.core.data.settings.ThemeMode
 import net.lenni0451.fileexplorer.core.model.VideoBackAction
+import net.lenni0451.fileexplorer.MainActivity
 import net.lenni0451.fileexplorer.core.ui.theme.FileExplorerTheme
 import net.lenni0451.fileexplorer.player.MediaItems
 import net.lenni0451.fileexplorer.ui.openwith.OpenWithHost
@@ -40,6 +43,12 @@ class PlayerActivity : ComponentActivity() {
 
     /** Set when leaving the player on purpose with "continue as audio", so onStop doesn't pause. */
     private var leavingAsAudio = false
+
+    /**
+     * Whether the player was in Picture-in-Picture. Expanding it from the home screen leaves the launcher behind
+     * the player, so leaving the player then returns to the file browser instead.
+     */
+    private var wasInPip = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,7 +83,7 @@ class PlayerActivity : ComponentActivity() {
                     onOpenWith = viewModel::openWithOtherApp,
                     onVideoBounds = { videoBounds = it; updatePipParams() },
                     onStateChanged = ::updatePipParams,
-                    onQueueEmpty = ::finish,
+                    onQueueEmpty = ::leave,
                 )
                 OpenWithHost()
             }
@@ -86,20 +95,29 @@ class PlayerActivity : ComponentActivity() {
     private fun onPlayerBack() {
         val player = viewModel.controller.value
         if (player == null || !currentIsVideo()) {
-            finish()
+            leave()
             return
         }
         when (viewModel.playerSettings.value?.videoBackAction ?: VideoBackAction.STOP) {
             VideoBackAction.STOP -> {
                 player.pause()
-                finish()
+                leave()
             }
-            VideoBackAction.POPUP -> if (!enterPip()) finish()
+            VideoBackAction.POPUP -> if (!enterPip()) leave()
             VideoBackAction.AUDIO -> {
                 leavingAsAudio = true
-                finish()
+                leave()
             }
         }
+    }
+
+    private fun leave() {
+        if (wasInPip) {
+            getSystemService(ActivityManager::class.java).appTasks
+                .firstOrNull { it.taskInfo?.baseActivity?.className == MainActivity::class.java.name }
+                ?.moveToFront()
+        }
+        finish()
     }
 
     /** Returns false if Picture-in-Picture is unavailable. */
@@ -144,11 +162,18 @@ class PlayerActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         inPip = isInPictureInPictureMode
+        if (isInPictureInPictureMode) wasInPip = true
         // Leaving PiP without coming back to full screen means the window was closed: stop like a closed player.
         if (!isInPictureInPictureMode && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
             viewModel.controller.value?.pause()
             finish()
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Opened from somewhere (mini player, notification): leaving returns there as usual.
+        wasInPip = false
     }
 
     override fun onStart() {

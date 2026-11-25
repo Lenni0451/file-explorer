@@ -94,7 +94,6 @@ data class BrowserUiState(
     val selection: Set<VfsPath>,
     /** Whether the selected items can be moved, renamed and deleted (not inside archives). */
     val selectionWritable: Boolean = true,
-    val canHandleBack: Boolean,
     /** False for read-only locations like library categories: no new files, no pasting. */
     val canWrite: Boolean = true,
     /** Item to scroll into view once it appears (e.g. right after creating or renaming it). */
@@ -182,9 +181,8 @@ class BrowserViewModel @Inject constructor(
         optionsSnapshot,
         selection,
         volumes,
-        backBehavior,
-    ) { (hist, list, revealPath), snapshot, selected, vols, back ->
-        buildState(hist, list, revealPath, snapshot, selected, vols, back)
+    ) { (hist, list, revealPath), snapshot, selected, vols ->
+        buildState(hist, list, revealPath, snapshot, selected, vols)
     }
         .flowOn(Dispatchers.Default)
         .stateIn(
@@ -193,9 +191,19 @@ class BrowserViewModel @Inject constructor(
             BrowserUiState(
                 path = current.value, title = current.value.name, crumbs = emptyList(), entries = null,
                 isRefreshing = false, error = null, viewOptions = DEFAULT_RESOLVED, selection = emptySet(),
-                canHandleBack = false,
             ),
         )
+
+    /**
+     * Whether the browser handles a back press itself (instead of leaving the screen). Kept apart from
+     * [uiState], which is built off the main thread: it must be current the moment a back press arrives.
+     */
+    val canHandleBack: StateFlow<Boolean> = combine(history, selection, backBehavior, volumes) { hist, selected, back, vols ->
+        selected.isNotEmpty() || when (back) {
+            BackBehavior.HISTORY -> hist.size > 1
+            BackBehavior.PARENT -> parentWithinVolume(hist.last(), vols) != null
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     init {
         viewModelScope.launch {
@@ -257,7 +265,6 @@ class BrowserViewModel @Inject constructor(
         snapshot: ViewOptionsSnapshot?,
         selected: Set<VfsPath>,
         vols: List<VolumeInfo>,
-        back: BackBehavior,
     ): BrowserUiState {
         val path = hist.last()
         val crumbs = crumbsFor(path, vols)
@@ -274,10 +281,6 @@ class BrowserViewModel @Inject constructor(
             selection = selected,
             selectionWritable = selected.all { writable(it) },
             canWrite = runCatching { Capability.WRITE in registry.fileSystemFor(path).capabilities }.getOrDefault(false),
-            canHandleBack = selected.isNotEmpty() || when (back) {
-                BackBehavior.HISTORY -> hist.size > 1
-                BackBehavior.PARENT -> parentWithinVolume(path, vols) != null
-            },
             reveal = revealPath,
         )
     }
@@ -325,6 +328,10 @@ class BrowserViewModel @Inject constructor(
     private fun parentWithinVolume(path: VfsPath, vols: List<VolumeInfo>): VfsPath? {
         val volume = storageVolumes.volumeOf(path, vols)
         if (volume != null && volume.root == path) return null
+        // Up from an archive's top level is the folder that holds the archive.
+        if (path.scheme == ArchivePaths.SCHEME && path.isRoot) return ArchivePaths.archiveOf(path).parent
+        // Library categories have no folder above them (their common root isn't a place to show).
+        if (isLibrary(path)) return path.parent?.takeUnless { it.isRoot }
         return path.parent
     }
 
@@ -366,7 +373,7 @@ class BrowserViewModel @Inject constructor(
         }
         val snapshot = optionsSnapshot.filterNotNull().first()
         return withContext(Dispatchers.Default) {
-            buildState(listOf(path), list, null, snapshot, emptySet(), volumes.value, backBehavior.value)
+            buildState(listOf(path), list, null, snapshot, emptySet(), volumes.value)
         }
     }
 

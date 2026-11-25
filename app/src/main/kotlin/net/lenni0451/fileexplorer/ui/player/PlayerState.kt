@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -93,7 +94,8 @@ fun rememberPlayerUiState(player: Player): PlayerUiState {
     LaunchedEffect(player, state.isPlaying) {
         while (true) {
             state.updatePosition()
-            delay(if (state.isPlaying) 200 else 1_000)
+            // Every frame while playing, so the seek bar glides instead of stepping (frames pause while hidden).
+            if (state.isPlaying) withFrameMillis {} else delay(1_000)
         }
     }
     return state
