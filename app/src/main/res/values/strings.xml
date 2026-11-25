@@ -423,6 +423,8 @@
     <string name="settings_player_section_video">Video</string>
     <string name="settings_player_section_data">Saved data</string>
     <string name="settings_player_mode">Play mode</string>
+    <string name="settings_player_close_finished">Close player when finished</string>
+    <string name="settings_player_close_finished_summary">When \"Play one\" or \"Play queue\" reaches the end, stop completely instead of staying paused</string>
     <string name="settings_player_shuffle">Shuffle</string>
     <string name="settings_player_queue">Queue</string>
     <string name="settings_player_queue_same">Files of the same type in the folder</string>

@@ -104,6 +104,14 @@ fun PlayerSettingsScreen(onBack: () -> Unit, viewModel: PlayerSettingsViewModel 
             }
             item {
                 SettingsSwitchItem(
+                    title = stringResource(R.string.settings_player_close_finished),
+                    summary = stringResource(R.string.settings_player_close_finished_summary),
+                    checked = settings.closeWhenFinished,
+                    onCheckedChange = { viewModel.update { setCloseWhenFinished(it) } },
+                )
+            }
+            item {
+                SettingsSwitchItem(
                     title = stringResource(R.string.settings_player_shuffle),
                     checked = settings.shuffle,
                     onCheckedChange = { viewModel.update { setShuffle(it) } },

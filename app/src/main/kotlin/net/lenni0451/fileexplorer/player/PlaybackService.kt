@@ -143,8 +143,9 @@ class PlaybackService : MediaSessionService() {
             if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
                 // "Play one & stop" or the sleep timer: stopped at the end. Rewind, so play starts this item over.
                 persist(player.currentMediaItem, player.duration, player.duration)
-                if (sleepTimer.state.value == SleepTimerState.EndOfItem) sleepTimer.cancel()
-                player.seekTo(player.currentMediaItemIndex, 0)
+                val sleeping = sleepTimer.state.value == SleepTimerState.EndOfItem
+                if (sleeping) sleepTimer.cancel()
+                if (!sleeping && settings.closeWhenFinished) finishPlayback() else player.seekTo(player.currentMediaItemIndex, 0)
             }
         }
 
@@ -170,7 +171,16 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_ENDED) persist(player.currentMediaItem, player.duration, player.duration)
+            if (playbackState == Player.STATE_ENDED) {
+                persist(player.currentMediaItem, player.duration, player.duration)
+                if (settings.closeWhenFinished) finishPlayback()
+            }
+        }
+
+        /** Ends playback like the mini player's close button: the notification, mini player and player go away. */
+        private fun finishPlayback() {
+            player.stop()
+            player.clearMediaItems()
         }
 
         // Changes from outside the app (system media controls, headsets) become the new saved settings.

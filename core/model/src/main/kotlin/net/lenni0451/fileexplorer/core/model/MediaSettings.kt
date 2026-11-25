@@ -58,6 +58,8 @@ data class PlayerSettings(
     /** Opening an audio file also opens the full player (otherwise only the mini player appears). */
     val openPlayerForAudio: Boolean = true,
     val pauseOnDisconnect: Boolean = true,
+    /** When playback stops at the end ("play one" / "play queue"), end it completely instead of staying paused. */
+    val closeWhenFinished: Boolean = true,
     val seekStepSeconds: Int = 10,
     /** Swipe gestures in the video player: brightness (left half), volume (right half), seeking (horizontal). */
     val gestures: Boolean = true,

@@ -132,6 +132,7 @@ class SettingsRepository @Inject constructor(
             videoBackAction = p[Keys.VIDEO_BACK_ACTION].toEnum(d.videoBackAction),
             openPlayerForAudio = p[Keys.OPEN_PLAYER_FOR_AUDIO] ?: d.openPlayerForAudio,
             pauseOnDisconnect = p[Keys.PAUSE_ON_DISCONNECT] ?: d.pauseOnDisconnect,
+            closeWhenFinished = p[Keys.CLOSE_WHEN_FINISHED] ?: d.closeWhenFinished,
             seekStepSeconds = p[Keys.SEEK_STEP] ?: d.seekStepSeconds,
             gestures = p[Keys.GESTURES] ?: d.gestures,
             sleepTimerMinutes = p[Keys.SLEEP_MINUTES] ?: d.sleepTimerMinutes,
@@ -148,6 +149,7 @@ class SettingsRepository @Inject constructor(
     suspend fun setVideoBackAction(value: VideoBackAction) = dataStore.edit { it[Keys.VIDEO_BACK_ACTION] = value.name }
     suspend fun setOpenPlayerForAudio(value: Boolean) = dataStore.edit { it[Keys.OPEN_PLAYER_FOR_AUDIO] = value }
     suspend fun setPauseOnDisconnect(value: Boolean) = dataStore.edit { it[Keys.PAUSE_ON_DISCONNECT] = value }
+    suspend fun setCloseWhenFinished(value: Boolean) = dataStore.edit { it[Keys.CLOSE_WHEN_FINISHED] = value }
     suspend fun setSeekStep(seconds: Int) = dataStore.edit { it[Keys.SEEK_STEP] = seconds }
     suspend fun setGestures(value: Boolean) = dataStore.edit { it[Keys.GESTURES] = value }
     suspend fun setSleepTimerMinutes(value: Int) = dataStore.edit { it[Keys.SLEEP_MINUTES] = value }
@@ -211,6 +213,7 @@ class SettingsRepository @Inject constructor(
         val VIDEO_BACK_ACTION = stringPreferencesKey("player.video_back_action")
         val OPEN_PLAYER_FOR_AUDIO = booleanPreferencesKey("player.open_for_audio")
         val PAUSE_ON_DISCONNECT = booleanPreferencesKey("player.pause_on_disconnect")
+        val CLOSE_WHEN_FINISHED = booleanPreferencesKey("player.close_when_finished")
         val SEEK_STEP = intPreferencesKey("player.seek_step")
         val GESTURES = booleanPreferencesKey("player.gestures")
         val SLEEP_MINUTES = intPreferencesKey("player.sleep_minutes")
