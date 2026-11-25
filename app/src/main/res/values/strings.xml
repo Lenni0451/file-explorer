@@ -338,6 +338,33 @@
         <item quantity="other">Compressed %d items</item>
     </plurals>
 
+    <!-- Picker / Save to -->
+    <string name="external_pick_file">Choose a file</string>
+    <string name="external_pick_files">Choose files</string>
+    <string name="external_select">Select</string>
+    <string name="external_no_matching">No files of the requested type here</string>
+    <string name="external_pick_failed">This file can\'t be handed over</string>
+    <string name="external_save_label">Save to File Explorer</string>
+    <string name="external_save_to">Save to</string>
+    <string name="external_save_here">Save here</string>
+    <plurals name="external_save_count">
+        <item quantity="one">%d file to save</item>
+        <item quantity="other">%d files to save</item>
+    </plurals>
+    <string name="external_save_read_only">Files can\'t be saved here</string>
+    <string name="external_saving_to">Saving to %1$s</string>
+    <string name="external_saved">Saved</string>
+    <string name="external_save_failed">Could not save</string>
+    <string name="external_shared_text_name">Shared text</string>
+    <plurals name="ops_import">
+        <item quantity="one">Saving %d file</item>
+        <item quantity="other">Saving %d files</item>
+    </plurals>
+    <plurals name="ops_import_done">
+        <item quantity="one">Saved %d file</item>
+        <item quantity="other">Saved %d files</item>
+    </plurals>
+
     <!-- Player -->
     <string name="player_play">Play</string>
     <string name="player_pause">Pause</string>

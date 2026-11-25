@@ -37,6 +37,7 @@ internal object Operations {
             is OperationRequest.PurgeTrash -> purge(ctx, request.records)
             is OperationRequest.Extract -> extract(ctx, request.archive, request.destination, request.intoFolder)
             is OperationRequest.Compress -> compress(ctx, request.sources, request.target, request.password)
+            is OperationRequest.Import -> import(ctx, request.items, request.destination)
         }
         ctx.finishProgress()
     }
@@ -395,6 +396,66 @@ internal object Operations {
             ctx.trash.remove(listOf(record.id))
             ctx.fileDone()
         }
+    }
+
+    // --- Import ---
+
+    private suspend fun import(ctx: JobContext, items: List<ImportItem>, destination: VfsPath) {
+        val dstFs = ctx.registry.fileSystemFor(destination)
+        if (dstFs.stat(destination)?.isDirectory != true) throw VfsException.NotFound(destination)
+        class Source(val fs: FileSystem, val entry: FileEntry, val name: String)
+        val sources = items.mapNotNull { item ->
+            ctx.checkpoint()
+            val fs = ctx.registry.fileSystemFor(item.source)
+            val entry = try {
+                fs.stat(item.source)
+            } catch (e: VfsException) {
+                ctx.error(item.source, e.message ?: "Not readable"); null
+            }
+            if (entry == null || entry.isDirectory) {
+                if (entry != null) ctx.error(item.source, "Not a file")
+                null
+            } else {
+                Source(fs, entry, safeName(item.name))
+            }
+        }
+        ctx.setTotals(sources.size, sources.sumOf { it.entry.size.coerceAtLeast(0) })
+        for (source in sources) {
+            ctx.checkpoint()
+            ctx.current(source.name)
+            var target = destination.child(source.name)
+            var overwrite = false
+            val existing = dstFs.stat(target)
+            if (existing != null) {
+                when (ctx.resolve(Conflict(source.entry.path, target, existing.isDirectory))) {
+                    ConflictAction.SKIP -> {
+                        ctx.skip(1, source.entry.size.coerceAtLeast(0))
+                        continue
+                    }
+                    ConflictAction.OVERWRITE -> if (existing.isDirectory) {
+                        target = uniqueTarget(dstFs, destination, source.name)
+                    } else {
+                        overwrite = true
+                    }
+                    ConflictAction.KEEP_BOTH -> target = uniqueTarget(dstFs, destination, source.name)
+                }
+            }
+            try {
+                copyFile(ctx, source.fs, dstFs, source.entry, target, overwrite)
+            } catch (e: VfsException) {
+                ctx.error(source.entry.path, e.message ?: "Copy failed")
+            } catch (e: IOException) {
+                ctx.error(source.entry.path, e.message ?: "Copy failed")
+            }
+            ctx.fileDone()
+            ctx.changed(destination)
+        }
+    }
+
+    /** Names from other apps can contain anything; make them valid file names. */
+    fun safeName(name: String): String {
+        val cleaned = name.replace('/', '_').replace('\u0000', '_').trim()
+        return if (VfsPath.isValidName(cleaned)) cleaned else "file"
     }
 
     // --- Archives ---

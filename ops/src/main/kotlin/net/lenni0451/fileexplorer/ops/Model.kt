@@ -18,12 +18,18 @@ sealed interface OperationRequest {
     /** Extracts all of [archive] into [destination], inside a new folder named after the archive if [intoFolder]. */
     data class Extract(val archive: VfsPath, val destination: VfsPath, val intoFolder: Boolean) : OperationRequest
 
+    /** Copies files shared from other apps into [destination], under the names they were shared with. */
+    data class Import(val items: List<ImportItem>, val destination: VfsPath) : OperationRequest
+
     /** Packs [sources] into the zip file [target], AES-256 encrypted if a [password] is given. */
     class Compress(val sources: List<VfsPath>, val target: VfsPath, val password: String? = null) : OperationRequest {
         // Not a data class: the password must never show up in toString() (logs, crash reports).
         override fun toString(): String = "Compress(sources=$sources, target=$target, encrypted=${password != null})"
     }
 }
+
+/** A file from outside (e.g. a content:// URI) and the name it gets in the destination. */
+data class ImportItem(val source: VfsPath, val name: String)
 
 enum class JobStatus {
     QUEUED,

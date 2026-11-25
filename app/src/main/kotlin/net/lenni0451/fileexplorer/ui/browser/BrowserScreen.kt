@@ -121,6 +121,9 @@ import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.vfs.FileKind
 import net.lenni0451.fileexplorer.vfs.archive.ArchivePaths
 import net.lenni0451.fileexplorer.ui.archive.CompressDialog
+import net.lenni0451.fileexplorer.ui.external.ExternalMode
+import net.lenni0451.fileexplorer.ui.external.LocalExternalMode
+import androidx.compose.material.icons.outlined.SaveAlt
 import net.lenni0451.fileexplorer.ui.archive.ExtractDialog
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.FolderZip
@@ -139,6 +142,7 @@ fun BrowserScreen(
     val clipboard by viewModel.clipboardContent.collectAsStateWithLifecycle()
     val isBookmarked by viewModel.isBookmarked.collectAsStateWithLifecycle()
     val contentGeneration by viewModel.contentGeneration.collectAsStateWithLifecycle()
+    val external = LocalExternalMode.current
     var propertiesFor by rememberSaveable { mutableStateOf<List<String>?>(null) }
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -271,7 +275,9 @@ fun BrowserScreen(
         },
         bottomBar = {
             val selected = state.selectedEntries
-            if (state.selectionMode) {
+            if (external != null) {
+                ExternalBar(external, state, selected)
+            } else if (state.selectionMode) {
                 val single = selected.singleOrNull()
                 SelectionActionBar(
                     canModify = state.selectionWritable,
@@ -340,20 +346,25 @@ fun BrowserScreen(
                         // Opaque, because folders slide over each other.
                         .background(MaterialTheme.colorScheme.background),
                 ) {
-                    val entries = folderState?.entries
+                    // When picking for another app, only folders and matching files are shown.
+                    val entries = folderState?.entries?.let { all ->
+                        if (external is ExternalMode.Pick) all.filter { external.accepts(it) } else all
+                    }
                     val bottomPadding = padding.calculateBottomPadding()
                     when {
                         folderState?.error != null -> ErrorState(folderState.error) { viewModel.askArchivePassword(it.archive, it.wrong) }
                         folderState == null || entries == null -> DelayedProgress()
-                        entries.isEmpty() -> CenterMessage(stringResource(R.string.browser_empty))
+                        entries.isEmpty() -> CenterMessage(
+                            stringResource(if (folderState.entries.isNullOrEmpty()) R.string.browser_empty else R.string.external_no_matching),
+                        )
                         else -> CompositionLocalProvider(LocalThumbnailGeneration provides contentGeneration) {
                             FileList(
-                            path = path,
-                            entries = entries,
-                            state = folderState,
-                            bottomPadding = bottomPadding,
-                            viewModel = viewModel,
-                        )
+                                path = path,
+                                entries = entries,
+                                state = folderState,
+                                bottomPadding = bottomPadding,
+                                viewModel = viewModel,
+                            )
                         }
                     }
                 }
@@ -451,11 +462,27 @@ private fun FileList(
     viewModel: BrowserViewModel,
 ) {
     val options = state.viewOptions.options
-    val callbacks = remember(viewModel) {
-        ItemCallbacks(
-            onClick = viewModel::open,
-            onLongClick = { viewModel.toggleSelection(it.path) },
-        )
+    val external = LocalExternalMode.current
+    val callbacks = remember(viewModel, external) {
+        when (external) {
+            null -> ItemCallbacks(onClick = viewModel::open, onLongClick = { viewModel.toggleSelection(it.path) })
+            // Picking: a tap picks (or selects, when several files may be picked); folders open as usual.
+            is ExternalMode.Pick -> ItemCallbacks(
+                onClick = { entry ->
+                    when {
+                        entry.isDirectory -> viewModel.navigateTo(entry.path)
+                        external.multiple -> viewModel.toggleSelection(entry.path)
+                        else -> external.onPick(listOf(entry))
+                    }
+                },
+                onLongClick = { if (!it.isDirectory && external.multiple) viewModel.toggleSelection(it.path) },
+            )
+            // Saving: only folders matter.
+            is ExternalMode.Save -> ItemCallbacks(
+                onClick = { if (it.isDirectory) viewModel.navigateTo(it.path) },
+                onLongClick = {},
+            )
+        }
     }
     val contentPadding = PaddingValues(bottom = bottomPadding + 8.dp)
 
@@ -655,6 +682,39 @@ private fun SelectionMoreMenu(
             if (single != null && single.isDirectory) {
                 MenuItem(R.string.action_bookmark, Icons.Outlined.BookmarkBorder) { menu = false; onBookmark() }
                 MenuItem(R.string.action_add_to_home, Icons.Outlined.AddToHomeScreen) { menu = false; onAddToHome() }
+            }
+        }
+    }
+}
+
+/** Bottom bar while picking files for, or saving files from, another app. */
+@Composable
+private fun ExternalBar(mode: ExternalMode, state: BrowserUiState, selected: List<FileEntry>) {
+    when (mode) {
+        is ExternalMode.Pick -> {
+            val files = selected.filterNot { it.isDirectory }
+            if (files.isEmpty()) return
+            BottomAppBar {
+                Text(
+                    pluralStringResource(R.plurals.browser_selected_count, files.size, files.size),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f).padding(start = 16.dp),
+                )
+                FilledTonalButton(onClick = { mode.onPick(files) }, modifier = Modifier.padding(end = 8.dp)) {
+                    Text(stringResource(R.string.external_select))
+                }
+            }
+        }
+        is ExternalMode.Save -> BottomAppBar {
+            Text(
+                if (state.canWrite) pluralStringResource(R.plurals.external_save_count, mode.count, mode.count)
+                else stringResource(R.string.external_save_read_only),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f).padding(start = 16.dp),
+            )
+            FilledTonalButton(onClick = { mode.onSave(state.path) }, enabled = state.canWrite, modifier = Modifier.padding(end = 8.dp)) {
+                Icon(Icons.Outlined.SaveAlt, contentDescription = null)
+                Text(stringResource(R.string.external_save_here), modifier = Modifier.padding(start = 8.dp))
             }
         }
     }

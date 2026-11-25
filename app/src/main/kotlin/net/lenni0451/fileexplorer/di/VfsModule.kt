@@ -9,6 +9,7 @@ import dagger.hilt.components.SingletonComponent
 import net.lenni0451.fileexplorer.data.LocalCopies
 import net.lenni0451.fileexplorer.vfs.VfsRegistry
 import net.lenni0451.fileexplorer.vfs.archive.ArchiveFileSystem
+import net.lenni0451.fileexplorer.vfs.local.ContentFileSystem
 import net.lenni0451.fileexplorer.vfs.local.LocalFileSystem
 import net.lenni0451.fileexplorer.vfs.media.LibraryFileSystem
 import java.io.File
@@ -20,8 +21,12 @@ import javax.inject.Singleton
 object VfsModule {
     @Provides
     @Singleton
-    fun provideVfsRegistry(local: LocalFileSystem, library: LibraryFileSystem, archives: ArchiveFileSystem): VfsRegistry =
-        VfsRegistry(listOf(local, library, archives))
+    fun provideVfsRegistry(
+        local: LocalFileSystem,
+        library: LibraryFileSystem,
+        archives: ArchiveFileSystem,
+        content: ContentFileSystem,
+    ): VfsRegistry = VfsRegistry(listOf(local, library, archives, content))
 
     /** Archives that aren't local files (e.g. inside other archives) are read from a cached copy. */
     @Provides

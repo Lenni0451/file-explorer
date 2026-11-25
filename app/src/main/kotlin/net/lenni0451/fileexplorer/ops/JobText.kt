@@ -16,6 +16,7 @@ object JobText {
         is OperationRequest.PurgeTrash -> request.records.size
         is OperationRequest.Extract -> 1
         is OperationRequest.Compress -> request.sources.size
+        is OperationRequest.Import -> request.items.size
     }
 
     /** "Copying 3 items" while running, "Copied 3 items" when done. */
@@ -33,6 +34,7 @@ object JobText {
             is OperationRequest.Restore -> if (done) R.plurals.ops_restore_done else R.plurals.ops_restore
             is OperationRequest.PurgeTrash -> if (done) R.plurals.ops_purge_done else R.plurals.ops_purge
             is OperationRequest.Compress -> if (done) R.plurals.ops_compress_done else R.plurals.ops_compress
+            is OperationRequest.Import -> if (done) R.plurals.ops_import_done else R.plurals.ops_import
             is OperationRequest.Extract -> error("handled above")
         }
         return context.resources.getQuantityString(res, n, n)
@@ -44,6 +46,7 @@ object JobText {
         is OperationRequest.Move -> r.destination.name.ifEmpty { r.destination.path }
         is OperationRequest.Extract -> r.destination.name.ifEmpty { r.destination.path }
         is OperationRequest.Compress -> r.target.name
+        is OperationRequest.Import -> r.destination.name.ifEmpty { r.destination.path }
         else -> null
     }
 

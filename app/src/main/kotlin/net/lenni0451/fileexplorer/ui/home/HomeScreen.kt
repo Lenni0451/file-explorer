@@ -69,6 +69,9 @@ import net.lenni0451.fileexplorer.ui.common.icon
 import net.lenni0451.fileexplorer.data.label
 import net.lenni0451.fileexplorer.vfs.media.LibraryCategory
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Close
+import net.lenni0451.fileexplorer.ui.external.ExternalMode
+import net.lenni0451.fileexplorer.ui.external.LocalExternalMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,8 +79,11 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenFolder: (VfsPath) -> Unit,
     onOpenTrash: () -> Unit,
+    /** Set when running for another app (picker, "Save to"): shows a close button instead of settings. */
+    onClose: (() -> Unit)? = null,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
+    val external = LocalExternalMode.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
     var removeBookmark by remember { mutableStateOf<Bookmark?>(null) }
@@ -90,10 +96,19 @@ fun HomeScreen(
         floatingActionButton = { OperationsIndicator() },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
+                title = { Text(externalTitle(external) ?: stringResource(R.string.app_name)) },
+                navigationIcon = {
+                    if (onClose != null) {
+                        IconButton(onClick = onClose) {
+                            Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.action_cancel))
+                        }
+                    }
+                },
                 actions = {
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.action_settings))
+                    if (external == null) {
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.action_settings))
+                        }
                     }
                 },
             )
@@ -123,7 +138,7 @@ fun HomeScreen(
             items(state.folders, key = { it.path.toString() }) { folder ->
                 FolderTile(stringResource(folder.label), onClick = { onOpenFolder(folder.path) })
             }
-            item(key = "trash") {
+            if (external == null) item(key = "trash") {
                 FolderTile(
                     stringResource(R.string.home_recycle_bin),
                     icon = Icons.Outlined.Delete,
@@ -132,8 +147,9 @@ fun HomeScreen(
                 )
             }
 
-            item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.home_section_library)) }
-            items(LibraryCategory.entries, key = { "lib:" + it.id }) { category ->
+            // The library is read-only: useful for picking, not for saving.
+            if (external !is ExternalMode.Save) item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.home_section_library)) }
+            if (external !is ExternalMode.Save) items(LibraryCategory.entries, key = { "lib:" + it.id }) { category ->
                 val kind = category.kind
                 FolderTile(
                     stringResource(category.label),
@@ -170,6 +186,13 @@ fun HomeScreen(
             dismissButton = { TextButton(onClick = { removeBookmark = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
+}
+
+@Composable
+fun externalTitle(mode: ExternalMode?): String? = when (mode) {
+    null -> null
+    is ExternalMode.Pick -> stringResource(if (mode.multiple) R.string.external_pick_files else R.string.external_pick_file)
+    is ExternalMode.Save -> stringResource(R.string.external_save_to)
 }
 
 private val LibraryCategory.kind: FileKind?

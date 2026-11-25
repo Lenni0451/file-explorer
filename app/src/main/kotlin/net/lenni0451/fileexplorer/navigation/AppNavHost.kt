@@ -1,6 +1,10 @@
 package net.lenni0451.fileexplorer.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.navigation.NavBackStackEntry
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -60,6 +64,17 @@ data class ImageViewerRoute(val container: String, val path: String)
 private const val DURATION = 320
 private val EASING = FastOutSlowInEasing
 
+// Full slide: a new screen slides in completely over the current one, which drifts slightly left;
+// back is the exact reverse (NavHost draws the popped screen on top). No crossfade.
+internal val slideEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
+    { slideInHorizontally(tween(DURATION, easing = EASING)) { it } }
+internal val slideExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
+    { slideOutHorizontally(tween(DURATION, easing = EASING)) { -it / 4 } }
+internal val slidePopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
+    { slideInHorizontally(tween(DURATION, easing = EASING)) { -it / 4 } }
+internal val slidePopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
+    { slideOutHorizontally(tween(DURATION, easing = EASING)) { it } }
+
 @Composable
 fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, modifier: Modifier = Modifier) {
     val navController = rememberNavController()
@@ -76,20 +91,18 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
             }
         }
     }
-    // Full slide: a new screen slides in completely over the current one, which drifts slightly left;
-    // back is the exact reverse (NavHost draws the popped screen on top). No crossfade.
     NavHost(
         navController = navController,
         startDestination = HomeRoute,
         modifier = modifier,
-        enterTransition = { slideInHorizontally(tween(DURATION, easing = EASING)) { it } },
-        exitTransition = { slideOutHorizontally(tween(DURATION, easing = EASING)) { -it / 4 } },
-        popEnterTransition = { slideInHorizontally(tween(DURATION, easing = EASING)) { -it / 4 } },
-        popExitTransition = { slideOutHorizontally(tween(DURATION, easing = EASING)) { it } },
+        enterTransition = slideEnter,
+        exitTransition = slideExit,
+        popEnterTransition = slidePopEnter,
+        popExitTransition = slidePopExit,
         // Predictive back (gesture, or a held 3-button back press on Android 16) has its own transitions that
         // default to a scale-down; use the same slide so every back looks identical.
-        predictivePopEnterTransition = { slideInHorizontally(tween(DURATION, easing = EASING)) { -it / 4 } },
-        predictivePopExitTransition = { slideOutHorizontally(tween(DURATION, easing = EASING)) { it } },
+        predictivePopEnterTransition = { slidePopEnter() },
+        predictivePopExitTransition = { slidePopExit() },
     ) {
         composable<HomeRoute> {
             HomeScreen(

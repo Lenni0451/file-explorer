@@ -232,4 +232,20 @@ class OperationEngineTest {
         collector.cancel()
         assertThat(changes.flatten()).containsAtLeast(path("src"), path("dst"))
     }
+
+    @Test
+    fun importsUnderGivenNamesAndResolvesConflicts() {
+        file("shared/12345", "photo")
+        file("shared/67890", "doc")
+        file("dst/photo.jpg", "existing")
+        val job = runJob(
+            OperationRequest.Import(
+                listOf(ImportItem(path("shared/12345"), "photo.jpg"), ImportItem(path("shared/67890"), "a/b.txt")),
+                path("dst"),
+            ),
+            ConflictPolicy.KEEP_BOTH,
+        )
+        assertThat(job.status).isEqualTo(JobStatus.COMPLETED)
+        assertThat(tree("dst")).containsExactly("photo.jpg=existing", "photo (1).jpg=photo", "a_b.txt=doc")
+    }
 }

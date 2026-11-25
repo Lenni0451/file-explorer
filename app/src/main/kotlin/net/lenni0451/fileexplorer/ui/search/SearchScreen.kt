@@ -64,6 +64,8 @@ import net.lenni0451.fileexplorer.navigation.SearchRoute
 import net.lenni0451.fileexplorer.ui.browser.ItemCallbacks
 import net.lenni0451.fileexplorer.ui.browser.ListFileItem
 import net.lenni0451.fileexplorer.ui.open.FileOpener
+import net.lenni0451.fileexplorer.ui.external.ExternalMode
+import net.lenni0451.fileexplorer.ui.external.LocalExternalMode
 import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileKind
 import net.lenni0451.fileexplorer.vfs.NaturalOrder
@@ -239,11 +241,17 @@ fun SearchScreen(
                 }
             }
             if (state.searching) LinearProgressIndicator(Modifier.fillMaxWidth()) else Box(Modifier.padding(top = 4.dp))
+            val external = LocalExternalMode.current
+            val shown = when (external) {
+                is ExternalMode.Pick -> state.results.filter { external.accepts(it) }
+                is ExternalMode.Save -> state.results.filter { it.isDirectory }
+                null -> state.results
+            }
             val hasQuery = state.query.isNotBlank() || state.filter != SearchFilter.ALL
             if (hasQuery) {
                 Text(
                     when {
-                        state.results.isNotEmpty() -> pluralStringResource(R.plurals.search_results, state.results.size, state.results.size)
+                        shown.isNotEmpty() -> pluralStringResource(R.plurals.search_results, shown.size, shown.size)
                         state.searching -> stringResource(R.string.search_searching)
                         else -> stringResource(R.string.search_no_results)
                     },
@@ -252,9 +260,17 @@ fun SearchScreen(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
-            val callbacks = remember(viewModel) {
+            val callbacks = remember(viewModel, external) {
                 ItemCallbacks(
-                    onClick = { if (it.isDirectory) onOpenFolder(it.path) else viewModel.open(it) },
+                    onClick = {
+                        when {
+                            it.isDirectory -> onOpenFolder(it.path)
+                            // Picking for another app: a found file is the answer.
+                            external is ExternalMode.Pick -> external.onPick(listOf(it))
+                            external is ExternalMode.Save -> Unit
+                            else -> viewModel.open(it)
+                        }
+                    },
                     // Long press: show the item in its folder.
                     onLongClick = { entry -> entry.path.parent?.let(onOpenFolder) },
                 )
@@ -263,7 +279,7 @@ fun SearchScreen(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = padding.calculateBottomPadding() + 8.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                items(state.results, key = { it.path.toString() }) { entry ->
+                items(shown, key = { it.path.toString() }) { entry ->
                     ListFileItem(
                         entry = entry,
                         thumbnails = true,

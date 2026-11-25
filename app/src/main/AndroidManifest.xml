@@ -61,6 +61,44 @@
             </intent-filter>
         </activity>
 
+        <!-- Other apps can let the user pick files with File Explorer. -->
+        <activity
+            android:name=".ui.external.PickerActivity"
+            android:configChanges="uiMode"
+            android:exported="true"
+            android:theme="@style/Theme.FileExplorer">
+            <intent-filter>
+                <action android:name="android.intent.action.GET_CONTENT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.OPENABLE" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.PICK" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- Share target: save shared files (or text) to a folder. -->
+        <activity
+            android:name=".ui.external.SaveActivity"
+            android:configChanges="uiMode"
+            android:exported="true"
+            android:label="@string/external_save_label"
+            android:theme="@style/Theme.FileExplorer">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+
         <!-- Own task, so a video in Picture-in-Picture floats over the browser instead of taking it along. -->
         <activity
             android:name=".ui.player.PlayerActivity"
