@@ -14,7 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.RestoreFromTrash
+import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -101,7 +101,7 @@ fun TrashScreen(onBack: () -> Unit, viewModel: TrashViewModel = hiltViewModel())
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.trash_restore_all)) },
-                                    leadingIcon = { Icon(Icons.Outlined.RestoreFromTrash, null) },
+                                    leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Undo, null) },
                                     onClick = { menu = false; viewModel.restore(items.orEmpty()) },
                                 )
                                 DropdownMenuItem(
@@ -183,10 +183,14 @@ private fun TrashItem(record: TrashRecord, onRestore: () -> Unit, onDelete: () -
             )
         }
         IconButton(onClick = onRestore) {
-            Icon(Icons.Outlined.RestoreFromTrash, contentDescription = stringResource(R.string.action_restore))
+            Icon(Icons.AutoMirrored.Outlined.Undo, contentDescription = stringResource(R.string.action_restore))
         }
         IconButton(onClick = onDelete) {
-            Icon(Icons.Outlined.DeleteForever, contentDescription = stringResource(R.string.delete_permanently))
+            Icon(
+                Icons.Outlined.DeleteForever,
+                contentDescription = stringResource(R.string.delete_permanently),
+                tint = MaterialTheme.colorScheme.error,
+            )
         }
     }
 }
