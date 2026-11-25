@@ -76,6 +76,7 @@ class MainActivity : ComponentActivity() {
                     AppNavHost(pendingNavigation, fileOpener, Modifier.weight(1f).then(insets))
                     MiniPlayer(
                         nowPlaying = nowPlaying,
+                        progress = player::progress,
                         onOpen = player::openPlayer,
                         onPlayPause = player::togglePlayPause,
                         onNext = player::next,

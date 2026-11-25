@@ -55,6 +55,14 @@ class PlayerController @Inject constructor(
     private val _nowPlaying = MutableStateFlow<NowPlaying?>(null)
     val nowPlaying: StateFlow<NowPlaying?> = _nowPlaying.asStateFlow()
 
+    /** How far the current item has played (0..1), or null while unknown. Main thread only; cheap enough per frame. */
+    fun progress(): Float? {
+        val player = future?.takeIf { it.isDone && !it.isCancelled }?.let { runCatching { it.get() }.getOrNull() } ?: return null
+        val duration = player.duration
+        if (duration == C.TIME_UNSET || duration <= 0) return null
+        return (player.currentPosition.toFloat() / duration).coerceIn(0f, 1f)
+    }
+
     /** The connected controller; connects (and with that starts the service) on first use. Main thread only. */
     suspend fun controller(): MediaController = withContext(Dispatchers.Main.immediate) {
         val existing = future
