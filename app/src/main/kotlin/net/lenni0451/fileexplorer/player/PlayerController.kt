@@ -109,6 +109,23 @@ class PlayerController @Inject constructor(
         if (entry.kind == FileKind.VIDEO || prefs.openPlayerForAudio) openPlayer()
     }
 
+    /**
+     * Adds [entries] after the current item ([next]) or at the end of the queue. Starts playback if nothing
+     * is queued. [siblings] is their folder's content, for sidecar subtitles.
+     */
+    suspend fun enqueue(entries: List<FileEntry>, siblings: List<FileEntry>, next: Boolean) {
+        val items = entries.map { MediaItems.from(it, siblings) }
+        if (items.isEmpty()) return
+        val controller = controller()
+        if (controller.mediaItemCount == 0) {
+            controller.setMediaItems(items)
+            controller.prepare()
+            controller.play()
+            return
+        }
+        controller.addMediaItems(if (next) controller.currentMediaItemIndex + 1 else controller.mediaItemCount, items)
+    }
+
     fun openPlayer() {
         context.startActivity(Intent(context, PlayerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }

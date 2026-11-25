@@ -1,6 +1,7 @@
 package net.lenni0451.fileexplorer.player
 
 import android.net.Uri
+import android.os.Bundle
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -9,6 +10,7 @@ import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileKind
 import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.vfs.local.toFile
+import java.util.UUID
 
 /** Converts files to [MediaItem]s. The media id is always the file's VfsPath string. */
 object MediaItems {
@@ -32,6 +34,8 @@ object MediaItems {
             .setMediaType(if (isVideo) MediaMetadata.MEDIA_TYPE_VIDEO else MediaMetadata.MEDIA_TYPE_MUSIC)
             .setIsPlayable(true)
             .setIsBrowsable(false)
+            // Tells queue entries apart, also when the same file is queued twice.
+            .setExtras(Bundle().apply { putString(KEY_UID, UUID.randomUUID().toString()) })
             .build()
         val builder = MediaItem.Builder()
             .setMediaId(entry.path.toString())
@@ -46,6 +50,11 @@ object MediaItems {
     fun uriFor(path: VfsPath): Uri = if (path.scheme == VfsPath.SCHEME_FILE) Uri.fromFile(path.toFile()) else path.toString().toUri()
 
     fun pathOf(item: MediaItem?): VfsPath? = item?.mediaId?.let { runCatching { VfsPath.parse(it) }.getOrNull() }
+
+    /** Identity of a queue entry; survives reordering. */
+    fun uidOf(item: MediaItem): String? = item.mediaMetadata.extras?.getString(KEY_UID)
+
+    private const val KEY_UID = "fe.uid"
 
     fun isVideo(item: MediaItem?): Boolean = item?.mediaMetadata?.mediaType == MediaMetadata.MEDIA_TYPE_VIDEO
 

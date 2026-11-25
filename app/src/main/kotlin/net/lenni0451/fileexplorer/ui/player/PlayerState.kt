@@ -54,6 +54,14 @@ class PlayerUiState(private val player: Player) {
     var error by mutableStateOf<PlaybackException?>(null)
         private set
 
+    /** Changes whenever the queue changes (items added, removed or moved). */
+    var timeline by mutableIntStateOf(0)
+        private set
+
+    fun timelineChanged() {
+        timeline++
+    }
+
     val isVideo: Boolean get() = MediaItems.isVideo(item)
     val title: String get() = (metadata.title ?: metadata.displayTitle ?: item?.mediaId.orEmpty()).toString()
     val subtitle: String? get() = listOfNotNull(metadata.artist, metadata.albumTitle).joinToString(" · ").ifEmpty { null }
@@ -86,7 +94,10 @@ fun rememberPlayerUiState(player: Player): PlayerUiState {
     val state = remember(player) { PlayerUiState(player).apply { update() } }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
-            override fun onEvents(player: Player, events: Player.Events) = state.update()
+            override fun onEvents(player: Player, events: Player.Events) {
+                state.update()
+                if (events.contains(Player.EVENT_TIMELINE_CHANGED)) state.timelineChanged()
+            }
         }
         player.addListener(listener)
         onDispose { player.removeListener(listener) }

@@ -194,6 +194,7 @@
     <string name="delete_trash_title">Move to recycle bin?</string>
     <plurals name="delete_trash_message"><item quantity="one">%d item will be moved to the recycle bin.</item><item quantity="other">%d items will be moved to the recycle bin.</item></plurals>
     <string name="delete_permanently">Delete permanently</string>
+    <plurals name="msg_queued"><item quantity="one">Added %d file to the queue</item><item quantity="other">Added %d files to the queue</item></plurals>
     <plurals name="msg_trashed"><item quantity="one">Moved %d item to the recycle bin</item><item quantity="other">Moved %d items to the recycle bin</item></plurals>
 
     <!-- Recycle bin -->
@@ -311,6 +312,8 @@
     <string name="action_compress">Compress</string>
     <string name="action_compress_dots">Compress…</string>
     <string name="action_browse_archive">Browse contents</string>
+    <string name="action_play_next">Play next</string>
+    <string name="action_add_to_queue">Add to queue</string>
     <string name="archive_extract_title">Extract archive</string>
     <string name="archive_extract_destination">Destination: %1$s</string>
     <string name="archive_extract_into_folder">Into a new folder \"%1$s\"</string>
@@ -380,6 +383,8 @@
     </plurals>
     <string name="player_close">Stop playback</string>
     <string name="player_queue">Queue</string>
+    <string name="player_queue_remove">Remove from queue</string>
+    <string name="player_queue_reorder">Drag to reorder</string>
     <string name="player_tracks">Audio and subtitles</string>
     <string name="player_tracks_audio">Audio</string>
     <string name="player_tracks_subtitles">Subtitles</string>

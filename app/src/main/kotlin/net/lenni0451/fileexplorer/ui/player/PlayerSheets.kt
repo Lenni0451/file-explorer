@@ -45,6 +45,21 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import kotlinx.coroutines.delay
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DragHandle
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
+import androidx.media3.common.MediaItem
+import net.lenni0451.fileexplorer.player.MediaItems
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import net.lenni0451.fileexplorer.R
 import net.lenni0451.fileexplorer.player.SleepTimerState
 import java.util.Locale
@@ -62,37 +77,69 @@ private fun PlayerSheetFrame(title: String, onDismiss: () -> Unit, content: @Com
 
 private val transparentItem @Composable get() = ListItemDefaults.colors(containerColor = Color.Transparent)
 
+private class QueueRow(val key: String, val item: MediaItem)
+
+private fun queueRows(player: Player): List<QueueRow> = (0 until player.mediaItemCount).map { i ->
+    val item = player.getMediaItemAt(i)
+    QueueRow(MediaItems.uidOf(item) ?: "${item.mediaId}#$i", item)
+}
+
+/** The queue: tap to play, drag the handle to reorder, remove entries. */
 @Composable
 fun QueueSheet(player: Player, state: PlayerUiState, onDismiss: () -> Unit) {
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = (state.index - 2).coerceAtLeast(0))
+    // Local copy so a drag moves rows at once; it follows the player whenever the queue changes.
+    var rows by remember { mutableStateOf(queueRows(player)) }
+    LaunchedEffect(state.timeline) { rows = queueRows(player) }
+    val reorder = rememberReorderableLazyListState(listState) { from, to ->
+        rows = rows.toMutableList().apply { add(to.index, removeAt(from.index)) }
+        player.moveMediaItem(from.index, to.index)
+    }
+    val currentKey = player.currentMediaItem?.let { MediaItems.uidOf(it) }
     PlayerSheetFrame(stringResource(R.string.player_queue), onDismiss) {
         LazyColumn(state = listState) {
-            items(state.count) { i ->
-                val item = player.getMediaItemAt(i)
-                val current = i == state.index
-                ListItem(
-                    headlineContent = {
-                        Text(
-                            (item.mediaMetadata.title ?: item.mediaMetadata.displayTitle ?: item.mediaId).toString(),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            color = if (current) MaterialTheme.colorScheme.primary else Color.Unspecified,
+            itemsIndexed(rows, key = { _, row -> row.key }) { i, row ->
+                ReorderableItem(reorder, key = row.key) { dragging ->
+                    val current = if (currentKey != null) row.key == currentKey else i == state.index
+                    val elevation by animateDpAsState(if (dragging) 6.dp else 0.dp, label = "dragElevation")
+                    Surface(shadowElevation = elevation, color = if (dragging) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent) {
+                        ListItem(
+                            headlineContent = {
+                                Text(
+                                    (row.item.mediaMetadata.title ?: row.item.mediaMetadata.displayTitle ?: row.item.mediaId).toString(),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = if (current) MaterialTheme.colorScheme.primary else Color.Unspecified,
+                                )
+                            },
+                            leadingContent = {
+                                Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
+                                    if (current) {
+                                        Icon(Icons.AutoMirrored.Outlined.VolumeUp, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    } else {
+                                        Text("${i + 1}", style = MaterialTheme.typography.labelLarge)
+                                    }
+                                }
+                            },
+                            trailingContent = {
+                                Row {
+                                    IconButton(onClick = { player.removeMediaItem(rows.indexOf(row)) }) {
+                                        Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.player_queue_remove))
+                                    }
+                                    IconButton(onClick = {}, modifier = Modifier.draggableHandle()) {
+                                        Icon(Icons.Outlined.DragHandle, contentDescription = stringResource(R.string.player_queue_reorder))
+                                    }
+                                }
+                            },
+                            colors = transparentItem,
+                            modifier = Modifier.clickable {
+                                player.seekToDefaultPosition(rows.indexOf(row))
+                                player.play()
+                                onDismiss()
+                            },
                         )
-                    },
-                    leadingContent = {
-                        if (current) {
-                            Icon(Icons.AutoMirrored.Outlined.VolumeUp, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        } else {
-                            Text("${i + 1}", style = MaterialTheme.typography.labelLarge)
-                        }
-                    },
-                    colors = transparentItem,
-                    modifier = Modifier.clickable {
-                        player.seekToDefaultPosition(i)
-                        player.play()
-                        onDismiss()
-                    },
-                )
+                    }
+                }
             }
         }
     }

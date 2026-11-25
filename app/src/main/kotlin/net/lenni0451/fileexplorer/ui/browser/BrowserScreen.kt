@@ -56,6 +56,8 @@ import net.lenni0451.fileexplorer.data.ClipboardContent
 import net.lenni0451.fileexplorer.ui.common.FileShare
 import net.lenni0451.fileexplorer.ui.common.Shortcuts
 import net.lenni0451.fileexplorer.ui.ops.OperationsIndicator
+import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
+import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import net.lenni0451.fileexplorer.ui.properties.PropertiesSheet
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CreateNewFolder
@@ -160,6 +162,7 @@ fun BrowserScreen(
     val zIndices = remember { mutableMapOf<VfsPath, Float>() }
     var backGestureActive by remember { mutableStateOf(false) }
     val canHandleBack by viewModel.canHandleBack.collectAsStateWithLifecycle()
+    val playerActive by viewModel.playerActive.collectAsStateWithLifecycle()
 
     fun pruneFolders() {
         val keep = setOf(folderTransition.currentState, state.path)
@@ -248,6 +251,7 @@ fun BrowserScreen(
                 is BrowserEvent.AlreadyExists -> snackbar.showSnackbar(msgAlreadyExists.format(event.name))
                 is BrowserEvent.Failed -> snackbar.showSnackbar(msgFailed.format(event.reason))
                 is BrowserEvent.BookmarkChanged -> snackbar.showSnackbar(if (event.added) msgBookmarkAdded else msgBookmarkRemoved)
+                is BrowserEvent.Queued -> snackbar.showSnackbar(resources.getQuantityString(R.plurals.msg_queued, event.count, event.count))
                 is BrowserEvent.Trashed -> {
                     val text = resources.getQuantityString(R.plurals.msg_trashed, event.paths.size, event.paths.size)
                     if (snackbar.showSnackbar(text, actionLabel = msgUndo, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
@@ -313,6 +317,9 @@ fun BrowserScreen(
                     more = {
                         SelectionMoreMenu(
                             selected = selected,
+                            canQueue = playerActive && selected.isNotEmpty() && selected.all(::isQueueable),
+                            onPlayNext = { viewModel.enqueueSelection(next = true) },
+                            onAddToQueue = { viewModel.enqueueSelection(next = false) },
                             canCompress = state.canWrite,
                             onExtract = { single?.let { dialog = BrowserDialog.Extract(it.path.toString()) } },
                             onBrowseArchive = { single?.let { viewModel.browseArchive(it) }; viewModel.clearSelection() },
@@ -672,6 +679,9 @@ private fun SelectionActionBar(
 @Composable
 private fun SelectionMoreMenu(
     selected: List<FileEntry>,
+    canQueue: Boolean,
+    onPlayNext: () -> Unit,
+    onAddToQueue: () -> Unit,
     canCompress: Boolean,
     onExtract: () -> Unit,
     onBrowseArchive: () -> Unit,
@@ -689,6 +699,10 @@ private fun SelectionMoreMenu(
     Box {
         ActionButton(R.string.action_more_short, Icons.Outlined.MoreHoriz, onClick = { menu = true })
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            if (canQueue) {
+                MenuItem(R.string.action_play_next, Icons.AutoMirrored.Outlined.PlaylistPlay) { menu = false; onPlayNext() }
+                MenuItem(R.string.action_add_to_queue, Icons.AutoMirrored.Outlined.PlaylistAdd) { menu = false; onAddToQueue() }
+            }
             if (onlyFiles) MenuItem(R.string.action_share, Icons.Outlined.Share) { menu = false; onShare() }
             if (single != null && !single.isDirectory) {
                 MenuItem(R.string.action_open_with, Icons.AutoMirrored.Outlined.OpenInNew) { menu = false; onOpenWith() }

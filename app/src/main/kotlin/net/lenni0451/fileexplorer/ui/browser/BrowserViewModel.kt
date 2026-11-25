@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import net.lenni0451.fileexplorer.player.PlayerController
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -47,6 +48,7 @@ import net.lenni0451.fileexplorer.ui.open.FileOpener
 import net.lenni0451.fileexplorer.ui.openwith.OpenWithController
 import net.lenni0451.fileexplorer.vfs.Capability
 import net.lenni0451.fileexplorer.vfs.FileEntry
+import net.lenni0451.fileexplorer.vfs.FileKind
 import net.lenni0451.fileexplorer.vfs.FileListing
 import net.lenni0451.fileexplorer.vfs.FileSystem
 import net.lenni0451.fileexplorer.vfs.VfsException
@@ -80,6 +82,7 @@ sealed interface BrowserEvent {
     /** Items went to the recycle bin; offers undo. */
     data class Trashed(val paths: List<VfsPath>) : BrowserEvent
     data class BookmarkChanged(val added: Boolean) : BrowserEvent
+    data class Queued(val count: Int) : BrowserEvent
 }
 
 data class BrowserUiState(
@@ -128,6 +131,7 @@ class BrowserViewModel @Inject constructor(
     private val mediaIndex: MediaIndex,
     private val passwords: ArchivePasswords,
     private val archives: ArchiveFileSystem,
+    private val player: PlayerController,
 ) : ViewModel() {
     private val startPath = VfsPath.parse(savedStateHandle.toRoute<BrowserRoute>().path)
 
@@ -512,6 +516,21 @@ class BrowserViewModel @Inject constructor(
     }
 
     /** "Open with" from the menu: always asks which app. */
+    /** Whether something is queued in the player, so selected media can be added to it. */
+    val playerActive: StateFlow<Boolean> = player.nowPlaying.map { it != null }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** Adds the selected local audio and video files to the player queue, after the current item or at the end. */
+    fun enqueueSelection(next: Boolean) {
+        val files = uiState.value.selectedEntries.filter { isQueueable(it) }
+        val siblings = listing.value.entries.orEmpty()
+        clearSelection()
+        viewModelScope.launch {
+            player.enqueue(files, siblings, next)
+            _events.send(BrowserEvent.Queued(files.size))
+        }
+    }
+
     fun openWithChooser(entry: FileEntry) {
         viewModelScope.launch { openWith.open(entry, forceChooser = true) }
     }
@@ -608,3 +627,7 @@ class BrowserViewModel @Inject constructor(
         val DEFAULT_RESOLVED = ResolvedViewOptions(ViewOptions(), isFolderOverride = false)
     }
 }
+
+/** Audio and video files the player can queue (streaming from other locations isn't supported yet). */
+fun isQueueable(entry: FileEntry): Boolean =
+    !entry.isDirectory && (entry.kind == FileKind.AUDIO || entry.kind == FileKind.VIDEO) && entry.path.scheme == VfsPath.SCHEME_FILE

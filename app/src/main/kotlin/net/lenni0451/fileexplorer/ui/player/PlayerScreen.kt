@@ -689,9 +689,6 @@ private fun SecondaryRow(
                 tint = if (sleepActive) active else inactive,
             )
         }
-        if (state.count > 1) {
-            Text("${state.index + 1}/${state.count}", style = MaterialTheme.typography.labelLarge)
-        }
     }
 }
 
