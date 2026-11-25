@@ -85,6 +85,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import net.lenni0451.fileexplorer.ui.common.LocalThumbnailGeneration
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -116,6 +118,14 @@ import net.lenni0451.fileexplorer.ui.viewoptions.ViewOptionsSheet
 import net.lenni0451.fileexplorer.ui.viewoptions.icon
 import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.VfsPath
+import net.lenni0451.fileexplorer.vfs.FileKind
+import net.lenni0451.fileexplorer.vfs.archive.ArchivePaths
+import net.lenni0451.fileexplorer.ui.archive.CompressDialog
+import net.lenni0451.fileexplorer.ui.archive.ExtractDialog
+import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.FolderZip
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Unarchive
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -128,6 +138,7 @@ fun BrowserScreen(
     val globalOptions by viewModel.globalViewOptions.collectAsStateWithLifecycle()
     val clipboard by viewModel.clipboardContent.collectAsStateWithLifecycle()
     val isBookmarked by viewModel.isBookmarked.collectAsStateWithLifecycle()
+    val contentGeneration by viewModel.contentGeneration.collectAsStateWithLifecycle()
     var propertiesFor by rememberSaveable { mutableStateOf<List<String>?>(null) }
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -246,6 +257,7 @@ fun BrowserScreen(
                     viewMode = state.viewOptions.options.viewMode,
                     isBookmarked = isBookmarked,
                     canWrite = state.canWrite,
+                    onExtractAll = viewModel.currentArchive?.let { archive -> { dialog = BrowserDialog.Extract(archive.toString()) } },
                     onBack = onExit,
                     onViewOptions = { showViewSheet = true },
                     onNewFolder = { dialog = BrowserDialog.NewFolder },
@@ -262,7 +274,8 @@ fun BrowserScreen(
             if (state.selectionMode) {
                 val single = selected.singleOrNull()
                 SelectionActionBar(
-                    canRename = single != null,
+                    canModify = state.selectionWritable,
+                    canRename = single != null && state.selectionWritable,
                     onCopy = viewModel::copySelection,
                     onMove = viewModel::cutSelection,
                     onRename = { single?.let { dialog = BrowserDialog.Rename(it.path.toString()) } },
@@ -270,6 +283,10 @@ fun BrowserScreen(
                     more = {
                         SelectionMoreMenu(
                             selected = selected,
+                            canCompress = state.canWrite,
+                            onExtract = { single?.let { dialog = BrowserDialog.Extract(it.path.toString()) } },
+                            onBrowseArchive = { single?.let { viewModel.browseArchive(it) }; viewModel.clearSelection() },
+                            onCompress = { dialog = BrowserDialog.Compress },
                             onShare = { FileShare.share(context, selected); viewModel.clearSelection() },
                             onOpenWith = { single?.let { viewModel.openWithChooser(it) }; viewModel.clearSelection() },
                             onOpenAs = { single?.let { dialog = BrowserDialog.OpenAs(it.path.toString()) } },
@@ -326,16 +343,18 @@ fun BrowserScreen(
                     val entries = folderState?.entries
                     val bottomPadding = padding.calculateBottomPadding()
                     when {
-                        folderState?.error != null -> ErrorState(folderState.error)
+                        folderState?.error != null -> ErrorState(folderState.error) { viewModel.askArchivePassword(it.archive, it.wrong) }
                         folderState == null || entries == null -> DelayedProgress()
                         entries.isEmpty() -> CenterMessage(stringResource(R.string.browser_empty))
-                        else -> FileList(
+                        else -> CompositionLocalProvider(LocalThumbnailGeneration provides contentGeneration) {
+                            FileList(
                             path = path,
                             entries = entries,
                             state = folderState,
                             bottomPadding = bottomPadding,
                             viewModel = viewModel,
                         )
+                        }
                     }
                 }
             }
@@ -389,6 +408,20 @@ fun BrowserScreen(
             canTrash = d.canTrash,
             trashByDefault = d.trashByDefault,
             onConfirm = { permanently -> viewModel.deleteSelected(permanently); dialog = null },
+            onDismiss = { dialog = null },
+        )
+        is BrowserDialog.Extract -> {
+            val archive = VfsPath.parse(d.archive)
+            ExtractDialog(
+                folderName = ArchivePaths.baseName(archive.name),
+                destination = archive.parent?.let(viewModel::labelFor).orEmpty(),
+                onConfirm = { intoFolder -> viewModel.extract(archive, intoFolder); dialog = null },
+                onDismiss = { dialog = null },
+            )
+        }
+        BrowserDialog.Compress -> CompressDialog(
+            defaultName = remember { viewModel.suggestedArchiveName() },
+            onConfirm = { name, password -> viewModel.compressSelection(name, password); dialog = null },
             onDismiss = { dialog = null },
         )
         is BrowserDialog.OpenAs -> {
@@ -482,6 +515,7 @@ private fun BrowserTopBar(
     viewMode: ViewMode,
     isBookmarked: Boolean,
     canWrite: Boolean,
+    onExtractAll: (() -> Unit)?,
     onBack: () -> Unit,
     onViewOptions: () -> Unit,
     onNewFolder: () -> Unit,
@@ -511,6 +545,9 @@ private fun BrowserTopBar(
                     Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.action_more))
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    if (onExtractAll != null) {
+                        MenuItem(R.string.action_extract_all, Icons.Outlined.Unarchive) { menu = false; onExtractAll() }
+                    }
                     if (canWrite) {
                         MenuItem(R.string.browser_new_folder, Icons.Outlined.CreateNewFolder) { menu = false; onNewFolder() }
                         MenuItem(R.string.browser_new_file, Icons.AutoMirrored.Outlined.NoteAdd) { menu = false; onNewFile() }
@@ -564,6 +601,7 @@ private fun SelectionTopBar(
 
 @Composable
 private fun SelectionActionBar(
+    canModify: Boolean,
     canRename: Boolean,
     onCopy: () -> Unit,
     onMove: () -> Unit,
@@ -573,9 +611,9 @@ private fun SelectionActionBar(
 ) {
     BottomAppBar {
         ActionButton(R.string.action_copy, Icons.Outlined.ContentCopy, onClick = onCopy, modifier = Modifier.weight(1f))
-        ActionButton(R.string.action_move, Icons.Outlined.DriveFileMove, onClick = onMove, modifier = Modifier.weight(1f))
+        ActionButton(R.string.action_move, Icons.Outlined.DriveFileMove, enabled = canModify, onClick = onMove, modifier = Modifier.weight(1f))
         ActionButton(R.string.action_rename, Icons.Outlined.DriveFileRenameOutline, enabled = canRename, onClick = onRename, modifier = Modifier.weight(1f))
-        ActionButton(R.string.action_delete, Icons.Outlined.Delete, onClick = onDelete, modifier = Modifier.weight(1f))
+        ActionButton(R.string.action_delete, Icons.Outlined.Delete, enabled = canModify, onClick = onDelete, modifier = Modifier.weight(1f))
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { more() }
     }
 }
@@ -583,6 +621,10 @@ private fun SelectionActionBar(
 @Composable
 private fun SelectionMoreMenu(
     selected: List<FileEntry>,
+    canCompress: Boolean,
+    onExtract: () -> Unit,
+    onBrowseArchive: () -> Unit,
+    onCompress: () -> Unit,
     onShare: () -> Unit,
     onOpenWith: () -> Unit,
     onOpenAs: () -> Unit,
@@ -600,7 +642,15 @@ private fun SelectionMoreMenu(
             if (single != null && !single.isDirectory) {
                 MenuItem(R.string.action_open_with, Icons.AutoMirrored.Outlined.OpenInNew) { menu = false; onOpenWith() }
                 MenuItem(R.string.action_open_as, Icons.Outlined.FileOpen) { menu = false; onOpenAs() }
+                if (ArchivePaths.isArchive(single.name)) {
+                    MenuItem(R.string.action_extract_dots, Icons.Outlined.Unarchive) { menu = false; onExtract() }
+                    // Archives open on tap anyway; this is for zip-based files like APKs.
+                    if (single.kind != FileKind.ARCHIVE) {
+                        MenuItem(R.string.action_browse_archive, Icons.Outlined.FolderZip) { menu = false; onBrowseArchive() }
+                    }
+                }
             }
+            if (canCompress) MenuItem(R.string.action_compress_dots, Icons.Outlined.Archive) { menu = false; onCompress() }
             MenuItem(R.string.action_properties, Icons.Outlined.Info) { menu = false; onProperties() }
             if (single != null && single.isDirectory) {
                 MenuItem(R.string.action_bookmark, Icons.Outlined.BookmarkBorder) { menu = false; onBookmark() }
@@ -649,18 +699,26 @@ private fun MenuItem(label: Int, icon: ImageVector, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ErrorState(error: BrowserError) {
+private fun ErrorState(error: BrowserError, onEnterPassword: (BrowserError.PasswordRequired) -> Unit) {
     val text = when (error) {
         BrowserError.NotFound -> stringResource(R.string.browser_error_not_found)
         is BrowserError.AccessDenied -> stringResource(R.string.browser_error_access_denied) +
             if (error.restrictedByAndroid) "\n\n" + stringResource(R.string.browser_error_restricted_hint) else ""
+        is BrowserError.PasswordRequired -> stringResource(if (error.wrong) R.string.archive_password_wrong else R.string.archive_locked)
+        BrowserError.Unsupported -> stringResource(R.string.archive_unsupported)
         is BrowserError.Other -> stringResource(R.string.browser_error_generic, error.message)
     }
-    CenterMessage(text, icon = Icons.Outlined.FolderOff)
+    if (error is BrowserError.PasswordRequired) {
+        CenterMessage(text, icon = Icons.Outlined.Lock) {
+            FilledTonalButton(onClick = { onEnterPassword(error) }) { Text(stringResource(R.string.archive_enter_password)) }
+        }
+    } else {
+        CenterMessage(text, icon = Icons.Outlined.FolderOff)
+    }
 }
 
 @Composable
-private fun CenterMessage(text: String, icon: ImageVector? = null) {
+private fun CenterMessage(text: String, icon: ImageVector? = null, action: (@Composable () -> Unit)? = null) {
     // Scrollable so pull-to-refresh also works on empty/error states.
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         item {
@@ -670,6 +728,10 @@ private fun CenterMessage(text: String, icon: ImageVector? = null) {
                     Spacer(Modifier.height(16.dp))
                 }
                 Text(text, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (action != null) {
+                    Spacer(Modifier.height(16.dp))
+                    action()
+                }
             }
         }
     }

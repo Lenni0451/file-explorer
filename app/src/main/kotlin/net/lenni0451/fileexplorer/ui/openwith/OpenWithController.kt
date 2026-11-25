@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import net.lenni0451.fileexplorer.core.data.settings.SettingsRepository
 import net.lenni0451.fileexplorer.data.AppChoice
+import net.lenni0451.fileexplorer.data.LocalCopies
+import net.lenni0451.fileexplorer.ui.archive.ArchivePasswords
+import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.data.OpenWithRepository
 import net.lenni0451.fileexplorer.ui.common.FileShare
 import net.lenni0451.fileexplorer.vfs.FileEntry
@@ -47,6 +50,8 @@ class OpenWithController @Inject constructor(
     private val repository: OpenWithRepository,
     private val settings: SettingsRepository,
     @ApplicationScope private val scope: CoroutineScope,
+    private val copies: LocalCopies,
+    private val passwords: ArchivePasswords,
 ) {
     private val _request = MutableStateFlow<OpenRequest?>(null)
     val request: StateFlow<OpenRequest?> = _request.asStateFlow()
@@ -57,7 +62,7 @@ class OpenWithController @Inject constructor(
 
     /** Opens [entry] with its default app, or asks. [forceChooser] skips the default ("Open with" menu). */
     suspend fun open(entry: FileEntry, forceChooser: Boolean = false) {
-        val request = OpenRequest(entry, mimeOverride = null)
+        val request = OpenRequest(local(entry) { open(entry, forceChooser) } ?: return, mimeOverride = null)
         if (!forceChooser) repository.defaultFor(request.key)?.let { default ->
             val component = ComponentName.unflattenFromString(default.component)
             if (component != null && launch(request, component)) return
@@ -66,7 +71,9 @@ class OpenWithController @Inject constructor(
         show(request)
     }
 
-    suspend fun openAs(entry: FileEntry, mime: String) = show(OpenRequest(entry, mime))
+    suspend fun openAs(entry: FileEntry, mime: String) {
+        show(OpenRequest(local(entry) { openAs(entry, mime) } ?: return, mime))
+    }
 
     private suspend fun show(request: OpenRequest) {
         if (settings.openWith.first().useSystemChooser) {
@@ -82,12 +89,26 @@ class OpenWithController @Inject constructor(
     }
 
     /** Hands an APK to the system package installer. Returns false if there is none. */
-    fun install(entry: FileEntry): Boolean {
-        val request = OpenRequest(entry, mimeOverride = APK_MIME)
+    suspend fun install(entry: FileEntry): Boolean {
+        val request = OpenRequest(local(entry) { install(entry) } ?: return true, mimeOverride = APK_MIME)
         val installer = query(viewIntent(request)).firstOrNull {
             it.activityInfo.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0
         } ?: return false
         return launch(request, ComponentName(installer.activityInfo.packageName, installer.activityInfo.name))
+    }
+
+    /**
+     * Other apps need a real file: files inside archives (or remote ones) are copied to the cache first.
+     * If that needs a password, it is asked for and [retry] runs once it was entered.
+     */
+    private suspend fun local(entry: FileEntry, retry: suspend () -> Unit): FileEntry? = try {
+        copies.localEntry(entry)
+    } catch (e: VfsException.PasswordRequired) {
+        passwords.ask(e.path, e.wrong) { scope.launch { retry() } }
+        null
+    } catch (_: Exception) {
+        _errors.tryEmit(Unit)
+        null
     }
 
     fun dismiss() {

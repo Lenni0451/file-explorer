@@ -60,4 +60,8 @@ sealed class VfsException(message: String, cause: Throwable? = null) : Exception
     class AlreadyExists(val path: VfsPath) : VfsException("Already exists: $path")
     class Unsupported(what: String) : VfsException("Unsupported: $what")
     class Io(message: String, cause: Throwable? = null) : VfsException(message, cause)
+
+    /** [path] is protected by a password (e.g. an encrypted archive); [wrong] if the one given didn't fit. */
+    class PasswordRequired(val path: VfsPath, val wrong: Boolean = false) :
+        VfsException(if (wrong) "Wrong password: $path" else "Password required: $path")
 }

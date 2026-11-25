@@ -31,6 +31,7 @@ import net.lenni0451.fileexplorer.navigation.PendingNavigation
 import net.lenni0451.fileexplorer.ops.OperationService
 import net.lenni0451.fileexplorer.ops.OperationsController
 import net.lenni0451.fileexplorer.player.PlayerController
+import net.lenni0451.fileexplorer.ui.archive.ArchivePasswordHost
 import net.lenni0451.fileexplorer.ui.open.FileOpener
 import net.lenni0451.fileexplorer.ui.player.MiniPlayer
 import net.lenni0451.fileexplorer.ui.common.Shortcuts
@@ -83,6 +84,7 @@ class MainActivity : ComponentActivity() {
                 }
                 OperationsHost()
                 OpenWithHost()
+                ArchivePasswordHost()
             }
         }
     }

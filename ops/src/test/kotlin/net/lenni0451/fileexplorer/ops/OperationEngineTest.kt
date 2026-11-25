@@ -232,11 +232,4 @@ class OperationEngineTest {
         collector.cancel()
         assertThat(changes.flatten()).containsAtLeast(path("src"), path("dst"))
     }
-
-    private class FakeTrash(private val dir: VfsPath) : TrashStore {
-        val records = mutableListOf<TrashRecord>()
-        override suspend fun trashDirFor(path: VfsPath) = dir
-        override suspend fun add(record: TrashRecord) { synchronized(records) { records += record } }
-        override suspend fun remove(ids: Collection<String>) { synchronized(records) { records.removeAll { it.id in ids } } }
-    }
 }

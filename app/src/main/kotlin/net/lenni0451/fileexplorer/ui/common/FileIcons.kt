@@ -22,6 +22,8 @@ import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material.icons.outlined.VideoFile
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,6 +68,9 @@ fun FileKind.tint(): Color = when (this) {
     FileKind.TEXT, FileKind.CODE, FileKind.OTHER -> Color(0xFF78909C)
 }
 
+/** Bumped to reload thumbnails that may have failed before (e.g. until an archive password was entered). */
+val LocalThumbnailGeneration = compositionLocalOf { 0 }
+
 /**
  * Icon for a file, or its thumbnail for images/videos when [thumbnails] is enabled. Thumbnails fall
  * back to the icon while loading and on errors.
@@ -80,12 +85,14 @@ fun FileThumbnail(
     source: VfsPath = entry.path,
 ) {
     val kind = entry.kind
-    val canThumb = thumbnails && (kind == FileKind.IMAGE || kind == FileKind.VIDEO) && source.scheme == VfsPath.SCHEME_FILE
+    // Video frames need a seekable local file; images load from anywhere.
+    val local = source.scheme == VfsPath.SCHEME_FILE
+    val canThumb = thumbnails && (kind == FileKind.IMAGE || (kind == FileKind.VIDEO && local))
     val shape = RoundedCornerShape(size / 8)
     Box(modifier.size(size).clip(shape), contentAlignment = Alignment.Center) {
-        if (canThumb) {
+        if (canThumb) key(LocalThumbnailGeneration.current) {
             SubcomposeAsyncImage(
-                model = source.toFile(),
+                model = imageModel(source),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),

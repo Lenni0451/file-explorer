@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import dagger.hilt.android.qualifiers.ApplicationContext
 import net.lenni0451.fileexplorer.R
 import net.lenni0451.fileexplorer.vfs.VfsPath
+import net.lenni0451.fileexplorer.vfs.archive.ArchivePaths
 import net.lenni0451.fileexplorer.vfs.media.LibraryCategory
 import net.lenni0451.fileexplorer.vfs.media.LibraryFileSystem
 import javax.inject.Inject
@@ -17,6 +18,7 @@ class LocationLabels @Inject constructor(@ApplicationContext private val context
     fun labelFor(path: VfsPath): String? = when (path.scheme) {
         LibraryFileSystem.SCHEME -> LibraryCategory.of(path)?.let { context.getString(it.label) }
             ?: context.getString(R.string.home_section_library)
+        ArchivePaths.SCHEME -> if (path.isRoot) ArchivePaths.archiveOf(path).name else null
         else -> null
     }
 }

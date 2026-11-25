@@ -14,6 +14,15 @@ sealed interface OperationRequest {
 
     /** Permanently delete items from the recycle bin. */
     data class PurgeTrash(val records: List<TrashRecord>) : OperationRequest
+
+    /** Extracts all of [archive] into [destination], inside a new folder named after the archive if [intoFolder]. */
+    data class Extract(val archive: VfsPath, val destination: VfsPath, val intoFolder: Boolean) : OperationRequest
+
+    /** Packs [sources] into the zip file [target], AES-256 encrypted if a [password] is given. */
+    class Compress(val sources: List<VfsPath>, val target: VfsPath, val password: String? = null) : OperationRequest {
+        // Not a data class: the password must never show up in toString() (logs, crash reports).
+        override fun toString(): String = "Compress(sources=$sources, target=$target, encrypted=${password != null})"
+    }
 }
 
 enum class JobStatus {

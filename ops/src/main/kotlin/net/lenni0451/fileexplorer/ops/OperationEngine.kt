@@ -130,6 +130,8 @@ class OperationEngine(
             is OperationRequest.Trash -> request.targets
             is OperationRequest.Restore -> request.records.flatMap { listOf(it.trashPath, it.originalPath) }
             is OperationRequest.PurgeTrash -> request.records.map { it.trashPath }
+            is OperationRequest.Extract -> listOf(request.archive, request.destination)
+            is OperationRequest.Compress -> request.sources + request.target
         }
         return paths.map { "${it.scheme}://${it.authority}" }.distinct().sorted()
     }
@@ -285,4 +287,6 @@ private fun OperationRequest.firstPath() = when (this) {
     is OperationRequest.Trash -> targets.first()
     is OperationRequest.Restore -> records.first().originalPath
     is OperationRequest.PurgeTrash -> records.first().trashPath
+    is OperationRequest.Extract -> archive
+    is OperationRequest.Compress -> sources.first()
 }

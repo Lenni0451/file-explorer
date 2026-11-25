@@ -157,6 +157,10 @@ sealed interface BrowserDialog {
     data class Rename(val path: String) : BrowserDialog
     data class Delete(val count: Int, val canTrash: Boolean, val trashByDefault: Boolean) : BrowserDialog
     data class OpenAs(val path: String) : BrowserDialog
+
+    /** [archive] is the VfsPath string of the archive file. */
+    data class Extract(val archive: String) : BrowserDialog
+    data object Compress : BrowserDialog
 }
 
 @Composable
@@ -171,6 +175,8 @@ private val BrowserDialogSaver = androidx.compose.runtime.saveable.Saver<Browser
             is BrowserDialog.Rename -> "rename:${d.path}"
             is BrowserDialog.Delete -> "delete:${d.count}:${d.canTrash}:${d.trashByDefault}"
             is BrowserDialog.OpenAs -> "openas:${d.path}"
+            is BrowserDialog.Extract -> "extract:${d.archive}"
+            BrowserDialog.Compress -> "compress"
         }
     },
     restore = { s ->
@@ -182,6 +188,8 @@ private val BrowserDialogSaver = androidx.compose.runtime.saveable.Saver<Browser
                 BrowserDialog.Delete(it[0].toInt(), it[1].toBoolean(), it[2].toBoolean())
             }
             s.startsWith("openas:") -> BrowserDialog.OpenAs(s.removePrefix("openas:"))
+            s.startsWith("extract:") -> BrowserDialog.Extract(s.removePrefix("extract:"))
+            s == "compress" -> BrowserDialog.Compress
             else -> null
         }
     },

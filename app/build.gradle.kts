@@ -40,6 +40,7 @@ dependencies {
     implementation(project(":vfs:api"))
     implementation(project(":vfs:local"))
     implementation(project(":vfs:media"))
+    implementation(project(":vfs:archive"))
     implementation(project(":ops"))
 
     implementation(libs.androidx.activity.compose)

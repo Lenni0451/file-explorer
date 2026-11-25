@@ -14,12 +14,17 @@ object JobText {
         is OperationRequest.Trash -> request.targets.size
         is OperationRequest.Restore -> request.records.size
         is OperationRequest.PurgeTrash -> request.records.size
+        is OperationRequest.Extract -> 1
+        is OperationRequest.Compress -> request.sources.size
     }
 
     /** "Copying 3 items" while running, "Copied 3 items" when done. */
     fun title(context: Context, job: JobInfo): String {
         val n = itemCount(job.request)
         val done = job.status == JobStatus.COMPLETED
+        (job.request as? OperationRequest.Extract)?.let {
+            return context.getString(if (done) R.string.ops_extract_done else R.string.ops_extract, it.archive.name)
+        }
         val res = when (job.request) {
             is OperationRequest.Copy -> if (done) R.plurals.ops_copy_done else R.plurals.ops_copy
             is OperationRequest.Move -> if (done) R.plurals.ops_move_done else R.plurals.ops_move
@@ -27,6 +32,8 @@ object JobText {
             is OperationRequest.Trash -> if (done) R.plurals.ops_trash_done else R.plurals.ops_trash
             is OperationRequest.Restore -> if (done) R.plurals.ops_restore_done else R.plurals.ops_restore
             is OperationRequest.PurgeTrash -> if (done) R.plurals.ops_purge_done else R.plurals.ops_purge
+            is OperationRequest.Compress -> if (done) R.plurals.ops_compress_done else R.plurals.ops_compress
+            is OperationRequest.Extract -> error("handled above")
         }
         return context.resources.getQuantityString(res, n, n)
     }
@@ -35,6 +42,8 @@ object JobText {
     fun destination(job: JobInfo): String? = when (val r = job.request) {
         is OperationRequest.Copy -> r.destination.name.ifEmpty { r.destination.path }
         is OperationRequest.Move -> r.destination.name.ifEmpty { r.destination.path }
+        is OperationRequest.Extract -> r.destination.name.ifEmpty { r.destination.path }
+        is OperationRequest.Compress -> r.target.name
         else -> null
     }
 

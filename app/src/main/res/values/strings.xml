@@ -304,6 +304,40 @@
     <string name="library_archives">Archives</string>
     <string name="library_recent">Recent</string>
 
+    <!-- Archives -->
+    <string name="action_extract">Extract</string>
+    <string name="action_extract_dots">Extract…</string>
+    <string name="action_extract_all">Extract all…</string>
+    <string name="action_compress">Compress</string>
+    <string name="action_compress_dots">Compress…</string>
+    <string name="action_browse_archive">Browse contents</string>
+    <string name="archive_extract_title">Extract archive</string>
+    <string name="archive_extract_destination">Destination: %1$s</string>
+    <string name="archive_extract_into_folder">Into a new folder \"%1$s\"</string>
+    <string name="archive_extract_here">Directly, without a new folder</string>
+    <string name="archive_compress_title">Compress to zip</string>
+    <string name="archive_compress_encrypt">Protect with a password</string>
+    <string name="archive_compress_encrypt_hint">AES-256. File names stay readable.</string>
+    <string name="archive_password_title">Password needed</string>
+    <string name="archive_password">Password</string>
+    <string name="archive_password_show">Show password</string>
+    <string name="archive_password_hide">Hide password</string>
+    <string name="archive_password_wrong">Wrong password</string>
+    <string name="archive_unlock">Unlock</string>
+    <string name="archive_locked">This archive is protected with a password.</string>
+    <string name="archive_enter_password">Enter password</string>
+    <string name="archive_unsupported">This archive can\'t be opened. RAR5 archives aren\'t supported yet.</string>
+    <string name="ops_extract">Extracting %1$s</string>
+    <string name="ops_extract_done">Extracted %1$s</string>
+    <plurals name="ops_compress">
+        <item quantity="one">Compressing %d item</item>
+        <item quantity="other">Compressing %d items</item>
+    </plurals>
+    <plurals name="ops_compress_done">
+        <item quantity="one">Compressed %d item</item>
+        <item quantity="other">Compressed %d items</item>
+    </plurals>
+
     <!-- Player -->
     <string name="player_play">Play</string>
     <string name="player_pause">Pause</string>

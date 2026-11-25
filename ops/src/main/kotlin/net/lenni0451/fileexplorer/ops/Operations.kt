@@ -7,6 +7,11 @@ import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileSystem
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
+import net.lenni0451.fileexplorer.vfs.archive.ArchivePaths
+import net.lingala.zip4j.io.outputstream.ZipOutputStream
+import net.lingala.zip4j.model.ZipParameters
+import net.lingala.zip4j.model.enums.AesKeyStrength
+import net.lingala.zip4j.model.enums.EncryptionMethod
 import java.io.IOException
 import java.util.UUID
 
@@ -30,6 +35,8 @@ internal object Operations {
             is OperationRequest.Trash -> trash(ctx, request.targets)
             is OperationRequest.Restore -> restore(ctx, request.records)
             is OperationRequest.PurgeTrash -> purge(ctx, request.records)
+            is OperationRequest.Extract -> extract(ctx, request.archive, request.destination, request.intoFolder)
+            is OperationRequest.Compress -> compress(ctx, request.sources, request.target, request.password)
         }
         ctx.finishProgress()
     }
@@ -388,6 +395,112 @@ internal object Operations {
             ctx.trash.remove(listOf(record.id))
             ctx.fileDone()
         }
+    }
+
+    // --- Archives ---
+
+    /** Extracting is copying out of the read-only archive file system, with all the usual progress and conflicts. */
+    private suspend fun extract(ctx: JobContext, archive: VfsPath, destination: VfsPath, intoFolder: Boolean) {
+        val root = ArchivePaths.root(archive)
+        ctx.current(archive.name)
+        val entries = try {
+            ctx.registry.fileSystemFor(root).list(root)
+        } catch (e: VfsException) {
+            ctx.error(archive, e.message ?: "Could not open the archive")
+            return
+        }
+        var target = destination
+        if (intoFolder) {
+            val dstFs = ctx.registry.fileSystemFor(destination)
+            val name = ArchivePaths.baseName(archive.name)
+            target = destination.child(name).let { if (dstFs.stat(it) == null) it else uniqueTarget(dstFs, destination, name) }
+            dstFs.createDirectory(target)
+            ctx.changed(destination)
+        }
+        transfer(ctx, entries.map { it.path }, target, move = false)
+    }
+
+    private suspend fun compress(ctx: JobContext, sources: List<VfsPath>, requestedTarget: VfsPath, password: String?) {
+        val nodes = mutableListOf<Pair<FileSystem, Node>>()
+        for (source in sources) {
+            val fs = ctx.registry.fileSystemFor(source)
+            val entry = fs.stat(source)
+            if (entry == null) {
+                ctx.error(source, "Not found")
+                continue
+            }
+            ctx.current(entry.name)
+            nodes += fs to scan(ctx, fs, entry)
+        }
+        if (nodes.isEmpty()) return
+        ctx.setTotals(nodes.sumOf { it.second.count }, nodes.sumOf { it.second.bytes })
+
+        val dir = requireNotNull(requestedTarget.parent)
+        val dstFs = ctx.registry.fileSystemFor(requestedTarget)
+        var target = requestedTarget
+        var overwrite = false
+        if (dstFs.stat(target) != null) {
+            when (ctx.resolve(Conflict(sources.first(), target, targetIsDirectory = false))) {
+                ConflictAction.SKIP -> {
+                    ctx.skip(nodes.sumOf { it.second.count }, nodes.sumOf { it.second.bytes })
+                    return
+                }
+                ConflictAction.OVERWRITE -> overwrite = true
+                ConflictAction.KEEP_BOTH -> target = uniqueTarget(dstFs, dir, target.name)
+            }
+        }
+
+        val temp = target.sibling("." + target.name + TEMP_SUFFIX)
+        try {
+            if (dstFs.stat(temp) != null) dstFs.delete(temp)
+            dstFs.openWrite(temp).use { out ->
+                ZipOutputStream(out, password?.toCharArray()).use { zip ->
+                    for ((fs, node) in nodes) addToZip(ctx, fs, zip, node, prefix = "", password != null)
+                }
+            }
+            if (overwrite) dstFs.delete(target)
+            dstFs.rename(temp, target.name)
+        } catch (e: Throwable) {
+            withContext(NonCancellable) { runCatching { dstFs.delete(temp) } }
+            if (e is IOException) {
+                ctx.error(target, e.message ?: "Could not write the archive")
+                return
+            }
+            throw e
+        } finally {
+            ctx.changed(dir)
+        }
+    }
+
+    private suspend fun addToZip(ctx: JobContext, fs: FileSystem, zip: ZipOutputStream, node: Node, prefix: String, encrypt: Boolean) {
+        ctx.checkpoint()
+        val entry = node.entry
+        ctx.current(entry.name)
+        val params = ZipParameters().apply {
+            fileNameInZip = prefix + entry.name + if (entry.isDirectory) "/" else ""
+            if (entry.lastModified > 0) lastModifiedFileTime = entry.lastModified
+            if (encrypt && !entry.isDirectory) {
+                isEncryptFiles = true
+                encryptionMethod = EncryptionMethod.AES
+                aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256
+            }
+        }
+        zip.putNextEntry(params)
+        if (!entry.isDirectory) {
+            fs.openRead(entry.path).use { input ->
+                val buffer = ByteArray(BUFFER_SIZE)
+                while (true) {
+                    ctx.checkpoint()
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    zip.write(buffer, 0, read)
+                    ctx.addBytes(read.toLong())
+                }
+            }
+        }
+        zip.closeEntry()
+        ctx.fileDone()
+        for (child in node.children.orEmpty()) addToZip(ctx, fs, zip, child, prefix + entry.name + "/", encrypt)
     }
 
     // --- Helpers ---

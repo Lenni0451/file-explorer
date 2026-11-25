@@ -56,6 +56,9 @@ import net.lenni0451.fileexplorer.vfs.local.StorageVolumes
 import net.lenni0451.fileexplorer.vfs.local.VolumeInfo
 import net.lenni0451.fileexplorer.vfs.media.LibraryFileSystem
 import net.lenni0451.fileexplorer.vfs.media.MediaIndex
+import net.lenni0451.fileexplorer.ui.archive.ArchivePasswords
+import net.lenni0451.fileexplorer.vfs.archive.ArchiveFileSystem
+import net.lenni0451.fileexplorer.vfs.archive.ArchivePaths
 import javax.inject.Inject
 
 data class Crumb(val label: String, val path: VfsPath)
@@ -63,6 +66,10 @@ data class Crumb(val label: String, val path: VfsPath)
 sealed interface BrowserError {
     data object NotFound : BrowserError
     data class AccessDenied(val restrictedByAndroid: Boolean) : BrowserError
+
+    /** An encrypted archive; [archive] is the archive file. */
+    data class PasswordRequired(val archive: VfsPath, val wrong: Boolean) : BrowserError
+    data object Unsupported : BrowserError
     data class Other(val message: String) : BrowserError
 }
 
@@ -85,6 +92,8 @@ data class BrowserUiState(
     val error: BrowserError?,
     val viewOptions: ResolvedViewOptions,
     val selection: Set<VfsPath>,
+    /** Whether the selected items can be moved, renamed and deleted (not inside archives). */
+    val selectionWritable: Boolean = true,
     val canHandleBack: Boolean,
     /** False for read-only locations like library categories: no new files, no pasting. */
     val canWrite: Boolean = true,
@@ -118,6 +127,8 @@ class BrowserViewModel @Inject constructor(
     private val opener: FileOpener,
     private val labels: LocationLabels,
     private val mediaIndex: MediaIndex,
+    private val passwords: ArchivePasswords,
+    private val archives: ArchiveFileSystem,
 ) : ViewModel() {
     private val startPath = VfsPath.parse(savedStateHandle.toRoute<BrowserRoute>().path)
 
@@ -151,6 +162,9 @@ class BrowserViewModel @Inject constructor(
         viewOptionsRepository.global.stateIn(viewModelScope, SharingStarted.Eagerly, ViewOptions())
 
     val clipboardContent: StateFlow<ClipboardContent?> = clipboard.content
+
+    /** Changes when an archive password was entered, so previews that failed reload. */
+    val contentGeneration: StateFlow<Int> = passwords.generation
     val operationSettings: StateFlow<OperationSettings> = operations.operationSettings
 
     val isBookmarked: StateFlow<Boolean> = combine(current, bookmarks.bookmarks) { path, list -> list.any { it.path == path } }
@@ -201,6 +215,14 @@ class BrowserViewModel @Inject constructor(
                 if (current.value in changed || isLibrary(current.value)) reloadRequests.emit(false)
             }
         }
+        // An archive got its password: show its content now.
+        viewModelScope.launch {
+            passwords.unlocked.collect { archive ->
+                listingCache.keys.removeAll { it.scheme == ArchivePaths.SCHEME && ArchivePaths.archiveOf(it) == archive }
+                val path = current.value
+                if (path.scheme == ArchivePaths.SCHEME && ArchivePaths.archiveOf(path) == archive) reloadRequests.emit(false)
+            }
+        }
         viewModelScope.launch {
             mediaIndex.updates.collect { if (isLibrary(current.value)) reloadRequests.emit(false) }
         }
@@ -212,6 +234,7 @@ class BrowserViewModel @Inject constructor(
             else Listing(path, entries = listingCache[path], refreshing = false, error = null)
         }
         val started = System.currentTimeMillis()
+        if (path.scheme == ArchivePaths.SCHEME) viewModelScope.launch { runCatching { passwords.askIfLocked(ArchivePaths.archiveOf(path)) } }
         val result = try {
             val entries = registry.fileSystemFor(path).list(path)
             listingCache[path] = entries
@@ -249,6 +272,7 @@ class BrowserViewModel @Inject constructor(
             error = if (sameFolder) list.error else null,
             viewOptions = options,
             selection = selected,
+            selectionWritable = selected.all { writable(it) },
             canWrite = runCatching { Capability.WRITE in registry.fileSystemFor(path).capabilities }.getOrDefault(false),
             canHandleBack = selected.isNotEmpty() || when (back) {
                 BackBehavior.HISTORY -> hist.size > 1
@@ -261,6 +285,8 @@ class BrowserViewModel @Inject constructor(
     private fun VfsException.toBrowserError(path: VfsPath): BrowserError = when (this) {
         is VfsException.NotFound -> BrowserError.NotFound
         is VfsException.AccessDenied -> BrowserError.AccessDenied(restrictedByAndroid = isAndroidRestricted(path))
+        is VfsException.PasswordRequired -> BrowserError.PasswordRequired(this.path, wrong)
+        is VfsException.Unsupported -> BrowserError.Unsupported
         else -> BrowserError.Other(message ?: javaClass.simpleName)
     }
 
@@ -272,7 +298,17 @@ class BrowserViewModel @Inject constructor(
 
     private fun isLibrary(path: VfsPath) = path.scheme == LibraryFileSystem.SCHEME
 
+    private fun writable(path: VfsPath) =
+        runCatching { Capability.WRITE in registry.fileSystemFor(path).capabilities }.getOrDefault(false)
+
     private fun crumbsFor(path: VfsPath, vols: List<VolumeInfo>): List<Crumb> {
+        if (path.scheme == ArchivePaths.SCHEME) {
+            // The archive's own location, then the archive (standing for its root), then the folders inside.
+            val archive = ArchivePaths.archiveOf(path)
+            val outside = crumbsFor(archive, vols).dropLast(1)
+            val inside = path.lineage().map { Crumb(if (it.isRoot) archive.name else it.name, it) }
+            return outside + inside
+        }
         labels.labelFor(path)?.let { label ->
             // Virtual locations: their own label, below the (unlisted) root.
             return path.lineage().drop(1).map { Crumb(labels.labelFor(it) ?: it.name, it) }.ifEmpty { listOf(Crumb(label, path)) }
@@ -465,12 +501,47 @@ class BrowserViewModel @Inject constructor(
 
     /** Tap on a file: built-in viewer or default app. */
     fun openFile(entry: FileEntry) {
-        viewModelScope.launch { opener.open(entry, current.value, uiState.value.entries) }
+        viewModelScope.launch { opener.open(entry, current.value, uiState.value.entries, browse = ::navigateTo) }
     }
 
     /** "Open with" from the menu: always asks which app. */
     fun openWithChooser(entry: FileEntry) {
         viewModelScope.launch { openWith.open(entry, forceChooser = true) }
+    }
+
+    // --- Archives ---
+
+    /** The archive whose content is shown, if the current folder is inside one. */
+    val currentArchive: VfsPath? get() = current.value.takeIf { it.scheme == ArchivePaths.SCHEME }?.let(ArchivePaths::archiveOf)
+
+    /** Extracts [archive] next to itself (into a new folder named after it if [intoFolder]), asking for a password first if needed. */
+    fun extract(archive: VfsPath, intoFolder: Boolean) {
+        val destination = archive.parent ?: return
+        selection.value = emptySet()
+        viewModelScope.launch {
+            val start: () -> Unit = { operations.start(OperationRequest.Extract(archive, destination, intoFolder)) }
+            if (archives.needsPassword(archive)) passwords.ask(archive, then = start) else start()
+        }
+    }
+
+    fun askArchivePassword(archive: VfsPath, wrong: Boolean) = passwords.ask(archive, wrong)
+
+    /** Shows the content of a zip-based file that doesn't open as an archive on tap (e.g. an APK). */
+    fun browseArchive(entry: FileEntry) = navigateTo(ArchivePaths.root(entry.path))
+
+    /** Packs the selection into [name] (a zip) in the current folder. */
+    fun compressSelection(name: String, password: String?) {
+        val sources = selection.value.toList()
+        if (sources.isEmpty()) return
+        selection.value = emptySet()
+        operations.start(OperationRequest.Compress(sources, current.value.child(name), password))
+    }
+
+    /** Suggested zip name: the single selected item's name, or the current folder's. */
+    fun suggestedArchiveName(): String {
+        val single = selection.value.singleOrNull()
+        val base = single?.let { if (uiState.value.entries?.firstOrNull { e -> e.path == it }?.isDirectory == true) it.name else it.name.substringBeforeLast('.') }
+        return base ?: labelFor(current.value)
     }
 
     fun openAs(entry: FileEntry, mime: String) {

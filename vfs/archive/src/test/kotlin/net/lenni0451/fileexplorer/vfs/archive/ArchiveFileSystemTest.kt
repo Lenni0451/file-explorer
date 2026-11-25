@@ -1,0 +1,146 @@
+package net.lenni0451.fileexplorer.vfs.archive
+
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.runBlocking
+import net.lenni0451.fileexplorer.vfs.VfsException
+import net.lenni0451.fileexplorer.vfs.VfsPath
+import net.lingala.zip4j.io.outputstream.ZipOutputStream
+import net.lingala.zip4j.model.ZipParameters
+import net.lingala.zip4j.model.enums.AesKeyStrength
+import net.lingala.zip4j.model.enums.EncryptionMethod
+import org.apache.commons.compress.archivers.sevenz.SevenZOutputFile
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry
+import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
+import org.apache.commons.compress.compressors.gzip.GzipCompressorOutputStream
+import org.junit.Assert.assertThrows
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+class ArchiveFileSystemTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    private val files = mapOf(
+        "readme.txt" to "hello",
+        "docs/a.txt" to "content a",
+        "docs/deep/b.txt" to "content b".repeat(1000),
+    )
+
+    private fun fs() = ArchiveFileSystem(localFile = { File(it.path) }, tempDir = tmp.newFolder("temp"))
+
+    private fun local(file: File) = VfsPath.local(file.absolutePath)
+
+    private fun writeZip(name: String, password: String? = null, extra: Map<String, String> = emptyMap()): File {
+        val file = tmp.root.resolve(name)
+        ZipOutputStream(file.outputStream(), password?.toCharArray()).use { zip ->
+            for ((path, text) in files + extra) {
+                val params = ZipParameters().apply {
+                    fileNameInZip = path
+                    if (password != null) {
+                        isEncryptFiles = true
+                        encryptionMethod = EncryptionMethod.AES
+                        aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256
+                    }
+                }
+                zip.putNextEntry(params)
+                zip.write(text.toByteArray())
+                zip.closeEntry()
+            }
+        }
+        return file
+    }
+
+    private suspend fun ArchiveFileSystem.readText(path: VfsPath) = openRead(path).use { it.readBytes().decodeToString() }
+
+    private fun assertContent(fs: ArchiveFileSystem, archive: File) = runBlocking {
+        val root = ArchivePaths.root(local(archive))
+        assertThat(fs.list(root).map { it.name to it.isDirectory }).containsExactly("readme.txt" to false, "docs" to true)
+        val docs = root.child("docs")
+        assertThat(fs.list(docs).map { it.name }).containsExactly("a.txt", "deep")
+        assertThat(fs.readText(docs.child("deep").child("b.txt"))).isEqualTo(files["docs/deep/b.txt"])
+        assertThat(fs.readText(root.child("readme.txt"))).isEqualTo("hello")
+        assertThat(fs.stat(docs.child("a.txt"))?.size).isEqualTo(9)
+    }
+
+    @Test
+    fun zip() = assertContent(fs(), writeZip("test.zip"))
+
+    @Test
+    fun sevenZip() {
+        val file = tmp.root.resolve("test.7z")
+        SevenZOutputFile(file).use { out ->
+            for ((path, text) in files) {
+                val entry = out.createArchiveEntry(File(path), path)
+                out.putArchiveEntry(entry)
+                out.write(text.toByteArray())
+                out.closeArchiveEntry()
+            }
+        }
+        assertContent(fs(), file)
+    }
+
+    @Test
+    fun tarGz() {
+        val file = tmp.root.resolve("test.tar.gz")
+        TarArchiveOutputStream(GzipCompressorOutputStream(file.outputStream())).use { tar ->
+            for ((path, text) in files) {
+                val bytes = text.toByteArray()
+                tar.putArchiveEntry(TarArchiveEntry(path).apply { size = bytes.size.toLong() })
+                tar.write(bytes)
+                tar.closeArchiveEntry()
+            }
+        }
+        val fs = fs()
+        assertContent(fs, file)
+        // Out of order reads restart the stream instead of failing.
+        val root = ArchivePaths.root(local(file))
+        runBlocking { assertThat(fs.readText(root.child("readme.txt"))).isEqualTo("hello") }
+    }
+
+    @Test
+    fun encryptedZipNeedsPassword() = runBlocking {
+        val file = writeZip("secret.zip", password = "pw")
+        val fs = fs()
+        val archive = local(file)
+        val readme = ArchivePaths.root(archive).child("readme.txt")
+        assertThat(fs.needsPassword(archive)).isTrue()
+        assertThrows(VfsException.PasswordRequired::class.java) { runBlocking { fs.readText(readme) } }
+
+        fs.setPassword(archive, "wrong")
+        val wrong = assertThrows(VfsException.PasswordRequired::class.java) { runBlocking { fs.readText(readme) } }
+        assertThat(wrong.wrong).isTrue()
+
+        fs.setPassword(archive, "pw")
+        assertThat(fs.needsPassword(archive)).isFalse()
+        assertThat(fs.readText(readme)).isEqualTo("hello")
+    }
+
+    @Test
+    fun entriesEscapingTheArchiveAreIgnored() = runBlocking {
+        val file = writeZip("evil.zip", extra = mapOf("../../escape.txt" to "x", "/abs/ok.txt" to "y"))
+        val fs = fs()
+        val root = ArchivePaths.root(local(file))
+        assertThat(fs.list(root).map { it.name }).containsExactly("readme.txt", "docs", "abs")
+        assertThat(fs.readText(root.child("abs").child("ok.txt"))).isEqualTo("y")
+    }
+
+    @Test
+    fun pathsRoundTrip() {
+        val archive = VfsPath.local("/storage/emulated/0/Download/a b#c%.zip")
+        val inner = ArchivePaths.root(archive).child("x").child("y.txt")
+        val parsed = VfsPath.parse(inner.toString())
+        assertThat(ArchivePaths.archiveOf(parsed)).isEqualTo(archive)
+        assertThat(parsed.segments).containsExactly("x", "y.txt").inOrder()
+    }
+
+    @Test
+    fun formatDetection() {
+        assertThat(ArchiveFormat.of("a.tar.gz")).isEqualTo(ArchiveFormat.TAR_GZ)
+        assertThat(ArchiveFormat.of("a.TGZ")).isEqualTo(ArchiveFormat.TAR_GZ)
+        assertThat(ArchiveFormat.of("a.gz")).isEqualTo(ArchiveFormat.GZ)
+        assertThat(ArchiveFormat.of("app.apk")).isEqualTo(ArchiveFormat.ZIP)
+        assertThat(ArchiveFormat.of("notes.txt")).isNull()
+    }
+}

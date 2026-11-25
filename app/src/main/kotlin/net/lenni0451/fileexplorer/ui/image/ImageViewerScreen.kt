@@ -32,6 +32,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -60,6 +61,7 @@ import net.lenni0451.fileexplorer.vfs.VfsPath
 @Composable
 fun ImageViewerScreen(onBack: () -> Unit, viewModel: ImageViewerViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val generation by viewModel.generation.collectAsStateWithLifecycle()
     val images = state.images
     var chrome by rememberSaveable { mutableStateOf(true) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -78,13 +80,15 @@ fun ImageViewerScreen(onBack: () -> Unit, viewModel: ImageViewerViewModel = hilt
         LaunchedEffect(pager.currentPage, images) { images.getOrNull(pager.currentPage)?.let { viewModel.onPageShown(it.path) } }
         HorizontalPager(state = pager, beyondViewportPageCount = 1, key = { images[it].path.toString() }, modifier = Modifier.fillMaxSize()) { page ->
             val entry = images[page]
-            ZoomableAsyncImage(
-                model = imageModel(entry.path),
-                contentDescription = entry.name,
-                state = rememberZoomableImageState(),
-                onClick = { chrome = !chrome },
-                modifier = Modifier.fillMaxSize(),
-            )
+            key(generation) {
+                ZoomableAsyncImage(
+                    model = imageModel(entry.path),
+                    contentDescription = entry.name,
+                    state = rememberZoomableImageState(),
+                    onClick = { chrome = !chrome },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
         val current = images.getOrNull(pager.currentPage)
 
