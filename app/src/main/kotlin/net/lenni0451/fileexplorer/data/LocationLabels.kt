@@ -13,13 +13,16 @@ import javax.inject.Singleton
 
 /** Display names for virtual locations whose path segments aren't meant to be shown. */
 @Singleton
-class LocationLabels @Inject constructor(@ApplicationContext private val context: Context) {
+class LocationLabels @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val connections: ConnectionRepository,
+) {
     /** Name for [path], or null if its own name is fine. */
     fun labelFor(path: VfsPath): String? = when (path.scheme) {
         LibraryFileSystem.SCHEME -> LibraryCategory.of(path)?.let { context.getString(it.label) }
             ?: context.getString(R.string.home_section_library)
         ArchivePaths.SCHEME -> if (path.isRoot) ArchivePaths.archiveOf(path).name else null
-        else -> null
+        else -> if (path.isRoot) connections.cached(path)?.displayName else null
     }
 }
 

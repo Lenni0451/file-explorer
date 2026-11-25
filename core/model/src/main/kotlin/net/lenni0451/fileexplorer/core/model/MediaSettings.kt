@@ -8,6 +8,8 @@ data class ViewerSettings(
     val browseArchives: Boolean = true,
     /** Tapping an APK goes straight to the system installer instead of the "Open with" chooser. */
     val apkDirectInstall: Boolean = true,
+    /** Image previews in folders on network shares (each one downloads the image). */
+    val networkThumbnails: Boolean = true,
 )
 
 /** What happens when the current item ends. Shuffle is separate and combines with every mode. */

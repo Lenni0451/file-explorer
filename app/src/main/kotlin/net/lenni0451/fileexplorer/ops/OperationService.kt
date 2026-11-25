@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.PowerManager
+import android.net.wifi.WifiManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
@@ -35,6 +36,7 @@ class OperationService : LifecycleService() {
 
     private var observing = false
     private var wakeLock: PowerManager.WakeLock? = null
+    private var wifiLock: WifiManager.WifiLock? = null
     private val notifiedFinished = mutableSetOf<Long>()
     private val seenActive = mutableSetOf<Long>()
 
@@ -92,6 +94,7 @@ class OperationService : LifecycleService() {
 
     override fun onDestroy() {
         wakeLock?.takeIf { it.isHeld }?.release()
+        wifiLock?.takeIf { it.isHeld }?.release()
         super.onDestroy()
     }
 
@@ -159,6 +162,11 @@ class OperationService : LifecycleService() {
         // Keeps the CPU running with the screen off; released when the service stops.
         wakeLock = getSystemService<PowerManager>()?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "FileExplorer:operations")
             ?.apply { acquire(WAKE_LOCK_TIMEOUT_MS) }
+        // Transfers from and to network shares must not stall when Wi-Fi would doze with the screen off.
+        @Suppress("DEPRECATION") // LOW_LATENCY is meant for foreground apps; HIGH_PERF still works for this.
+        wifiLock = applicationContext.getSystemService<WifiManager>()
+            ?.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "FileExplorer:operations")
+            ?.apply { setReferenceCounted(false); acquire() }
     }
 
     companion object {

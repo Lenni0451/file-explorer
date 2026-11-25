@@ -20,6 +20,7 @@ import net.lenni0451.fileexplorer.vfs.FileListing
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.vfs.VfsRegistry
+import net.lenni0451.fileexplorer.vfs.remote.RemotePaths
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -67,7 +68,8 @@ class FileOpener @Inject constructor(
                 return
             }
             FileKind.AUDIO, FileKind.VIDEO -> if (viewers.builtInPlayer) {
-                if (entry.path.scheme == VfsPath.SCHEME_FILE) {
+                if (entry.path.scheme == VfsPath.SCHEME_FILE || RemotePaths.isRemote(entry.path)) {
+                    // Network shares stream directly.
                     player.playFrom(entry, visible ?: contents.list(container))
                 } else {
                     // Not streamable yet (archives): play a local copy on its own.

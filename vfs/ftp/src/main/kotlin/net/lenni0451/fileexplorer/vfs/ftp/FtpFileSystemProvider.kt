@@ -1,0 +1,399 @@
+package net.lenni0451.fileexplorer.vfs.ftp
+
+import kotlinx.coroutines.sync.Semaphore
+import net.lenni0451.fileexplorer.core.model.FtpSecurity
+import net.lenni0451.fileexplorer.core.model.RemoteConnection
+import net.lenni0451.fileexplorer.core.model.RemoteProtocol
+import net.lenni0451.fileexplorer.vfs.Capability
+import net.lenni0451.fileexplorer.vfs.FileEntry
+import net.lenni0451.fileexplorer.vfs.FileSystem
+import net.lenni0451.fileexplorer.vfs.VfsException
+import net.lenni0451.fileexplorer.vfs.VfsPath
+import net.lenni0451.fileexplorer.vfs.remote.ConnectionSource
+import net.lenni0451.fileexplorer.vfs.remote.RemoteFileSystemProvider
+import net.lenni0451.fileexplorer.vfs.remote.remoteIo
+import net.lenni0451.fileexplorer.vfs.remote.toVfsException
+import org.apache.commons.net.ftp.FTP
+import org.apache.commons.net.ftp.FTPClient
+import org.apache.commons.net.ftp.FTPFile
+import org.apache.commons.net.ftp.FTPReply
+import org.apache.commons.net.ftp.FTPSClient
+import java.io.ByteArrayInputStream
+import java.io.FilterInputStream
+import java.io.FilterOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.security.KeyStore
+import java.security.MessageDigest
+import java.security.cert.CertificateException
+import java.security.cert.X509Certificate
+import java.time.Duration
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedDeque
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509TrustManager
+
+/**
+ * FTP and FTPS via commons-net. A control connection can only do one thing at a time, so each connection
+ * has a small pool of logged-in clients; open streams keep theirs until closed.
+ */
+class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemProvider(connections) {
+    override val protocol = RemoteProtocol.FTP
+
+    private class Pool(val connection: RemoteConnection) {
+        val idle = ConcurrentLinkedDeque<Pair<FTPClient, Long>>()
+        val permits = Semaphore(MAX_CLIENTS)
+        @Volatile var features: Features? = null
+    }
+
+    private class Features(val mlst: Boolean, val mlsd: Boolean)
+
+    private val pools = ConcurrentHashMap<Long, Pool>()
+
+    init {
+        reaper.scheduleWithFixedDelay(::closeIdle, IDLE_MILLIS, IDLE_MILLIS / 2, java.util.concurrent.TimeUnit.MILLISECONDS)
+    }
+
+    override fun createFileSystem(id: Long): FileSystem = FtpFileSystem(id)
+
+    override fun invalidate(id: Long) {
+        pools.remove(id)?.idle?.forEach { disconnect(it.first) }
+    }
+
+    override suspend fun startPath(connection: RemoteConnection): VfsPath {
+        if (connection.pathSegments.isNotEmpty()) return pathOf(connection, connection.pathSegments.joinToString("/", "/"))
+        val pwd = remoteIo { withClient(connection) { it.printWorkingDirectory() } }
+        return pathOf(connection, pwd ?: "/")
+    }
+
+    override suspend fun test(connection: RemoteConnection) = remoteIo {
+        val client = connect(connection)
+        try {
+            val dir = connection.pathSegments.joinToString("/", "/").takeIf { connection.pathSegments.isNotEmpty() }
+            if (dir != null && !client.changeWorkingDirectory(dir)) throw VfsException.NotFound(pathOf(connection, dir))
+            client.listFiles() ?: throw VfsException.Io(client.replyString.trim())
+            Unit
+        } finally {
+            disconnect(client)
+        }
+    }
+
+    private fun closeIdle() {
+        val now = System.currentTimeMillis()
+        for (pool in pools.values) {
+            pool.idle.removeIf { (client, since) -> (now - since > IDLE_MILLIS).also { if (it) disconnect(client) } }
+        }
+    }
+
+    private fun pool(connection: RemoteConnection): Pool {
+        val current = pools[connection.id]
+        if (current != null && current.connection == connection) return current
+        val fresh = Pool(connection)
+        pools[connection.id] = fresh
+        current?.idle?.forEach { disconnect(it.first) }
+        return fresh
+    }
+
+    private class Borrowed(val client: FTPClient, val pool: Pool, val provider: FtpFileSystemProvider) {
+        private var done = false
+
+        /** [reusable] if the control connection is in a clean state again. */
+        fun giveBack(reusable: Boolean) {
+            if (done) return
+            done = true
+            if (reusable && client.isConnected) pool.idle.push(client to System.currentTimeMillis()) else provider.disconnect(client)
+            pool.permits.release()
+        }
+    }
+
+    private suspend fun borrow(connection: RemoteConnection): Borrowed {
+        val pool = pool(connection)
+        pool.permits.acquire()
+        try {
+            while (true) {
+                val (client, _) = pool.idle.pollFirst() ?: break
+                // Drop clients the server has closed meanwhile (idle timeout on its side).
+                if (runCatching { client.sendNoOp() }.getOrDefault(false)) return Borrowed(client, pool, this)
+                disconnect(client)
+            }
+            val client = connect(connection)
+            if (pool.features == null) {
+                pool.features = Features(mlst = client.hasFeature("MLST"), mlsd = client.hasFeature("MLSD"))
+            }
+            return Borrowed(client, pool, this)
+        } catch (e: Throwable) {
+            pool.permits.release()
+            throw e
+        }
+    }
+
+    private suspend fun <T> withClient(connection: RemoteConnection, block: (FTPClient) -> T): T {
+        repeat(2) { attempt ->
+            val borrowed = borrow(connection)
+            var reusable = false
+            try {
+                return block(borrowed.client).also { reusable = true }
+            } catch (e: VfsException) {
+                reusable = true
+                throw e
+            } catch (e: IOException) {
+                // A stale control connection: try once more on a fresh one.
+                if (attempt == 1 || borrowed.client.isConnected) throw e.toVfsException()
+            } finally {
+                borrowed.giveBack(reusable)
+            }
+        }
+        error("unreachable")
+    }
+
+    internal fun connect(connection: RemoteConnection): FTPClient {
+        var presented: String? = null
+        val client = when (connection.ftpSecurity) {
+            FtpSecurity.NONE -> FTPClient()
+            FtpSecurity.EXPLICIT, FtpSecurity.IMPLICIT -> FTPSClient(connection.ftpSecurity == FtpSecurity.IMPLICIT).apply {
+                trustManager = PinningTrustManager(connection.trustedFingerprint) { presented = it }
+                hostnameVerifier = null
+            }
+        }
+        client.controlEncoding = connection.ftpEncoding.ifBlank { "UTF-8" }
+        client.connectTimeout = 15_000
+        client.defaultTimeout = 30_000
+        client.setDataTimeout(Duration.ofSeconds(60))
+        client.bufferSize = 1 shl 20
+        client.listHiddenFiles = true
+        try {
+            try {
+                client.connect(connection.host, connection.effectivePort)
+            } catch (e: IOException) {
+                val seen = presented
+                if (seen != null && seen != connection.trustedFingerprint) {
+                    throw VfsException.Untrusted(connection.id.toString(), seen, changed = connection.trustedFingerprint.isNotEmpty())
+                }
+                throw e
+            }
+            if (!FTPReply.isPositiveCompletion(client.replyCode)) throw VfsException.Unreachable(client.replyString.trim())
+            val user = if (connection.anonymous) connection.username.ifBlank { "anonymous" } else connection.username
+            val password = if (connection.anonymous) connection.password.ifBlank { "anonymous@" } else connection.password
+            if (!client.login(user, password)) {
+                throw VfsException.AuthFailed(connection.id.toString())
+            }
+            if (client is FTPSClient) {
+                client.execPBSZ(0)
+                client.execPROT("P")
+            }
+            // Servers that announce UTF8 may still need it switched on.
+            if (connection.ftpEncoding.isBlank() && client.hasFeature("UTF8")) client.sendCommand("OPTS UTF8 ON")
+            client.setFileType(FTP.BINARY_FILE_TYPE)
+            if (connection.ftpPassive) client.enterLocalPassiveMode() else client.enterLocalActiveMode()
+            return client
+        } catch (e: Exception) {
+            disconnect(client)
+            if (e is VfsException) throw e
+            throw e.toVfsException()
+        }
+    }
+
+    internal fun disconnect(client: FTPClient) {
+        runCatching { if (client.isConnected) client.logout() }
+        runCatching { client.disconnect() }
+    }
+
+    private inner class FtpFileSystem(private val id: Long) : FileSystem {
+        override val capabilities = setOf(Capability.WRITE, Capability.SEEKABLE_READ, Capability.MOVE_WITHIN)
+
+        private suspend fun <T> withFtp(path: VfsPath, block: (FTPClient, Features) -> T): T = remoteIo {
+            val connection = connection(id, path)
+            withClient(connection) { block(it, pools[id]?.features ?: Features(mlst = false, mlsd = false)) }
+        }
+
+        override suspend fun list(dir: VfsPath): List<FileEntry> = withFtp(dir) { ftp, features ->
+            val files = if (features.mlsd) {
+                ftp.mlistDir(dir.path)
+            } else {
+                // LIST arguments are ambiguous (spaces, options); listing the working folder isn't.
+                if (!ftp.changeWorkingDirectory(dir.path)) throw failure(ftp, dir)
+                ftp.listFiles()
+            }
+            if (files == null || !FTPReply.isPositiveCompletion(ftp.replyCode)) throw failure(ftp, dir)
+            files.filterNotNull().filter { it.name != "." && it.name != ".." && it.name.isNotEmpty() && '/' !in it.name }
+                .map { entry(dir.child(it.name), it) }
+        }
+
+        override suspend fun stat(path: VfsPath): FileEntry? = withFtp(path) { ftp, features -> statWith(ftp, features, path) }
+
+        private fun statWith(ftp: FTPClient, features: Features, path: VfsPath): FileEntry? {
+            if (path.isRoot) return FileEntry(path, isDirectory = true)
+            if (features.mlst) {
+                val file = ftp.mlistFile(path.path)
+                if (file != null) return entry(path, file)
+                if (ftp.replyCode == 550 || ftp.replyCode == 501) return null
+            }
+            // Without MLST: a folder if we can enter it, otherwise look the name up in the parent.
+            if (ftp.changeWorkingDirectory(path.path)) return FileEntry(path, isDirectory = true)
+            val parent = path.parent ?: return null
+            if (!ftp.changeWorkingDirectory(parent.path)) return null
+            return ftp.listFiles()?.firstOrNull { it?.name == path.name }?.let { entry(path, it) }
+        }
+
+        override suspend fun createDirectory(path: VfsPath) = withFtp(path) { ftp, features ->
+            if (!ftp.makeDirectory(path.path)) {
+                if (statWith(ftp, features, path) != null) throw VfsException.AlreadyExists(path)
+                throw failure(ftp, path)
+            }
+        }
+
+        override suspend fun createFile(path: VfsPath) = withFtp(path) { ftp, features ->
+            if (statWith(ftp, features, path) != null) throw VfsException.AlreadyExists(path)
+            if (!ftp.storeFile(path.path, ByteArrayInputStream(ByteArray(0)))) throw failure(ftp, path)
+        }
+
+        override suspend fun rename(path: VfsPath, newName: String): VfsPath {
+            val target = path.sibling(newName)
+            move(path, target)
+            return target
+        }
+
+        override suspend fun move(source: VfsPath, target: VfsPath) = withFtp(source) { ftp, features ->
+            if (statWith(ftp, features, target) != null) throw VfsException.AlreadyExists(target)
+            if (!ftp.rename(source.path, target.path)) throw failure(ftp, source)
+        }
+
+        override suspend fun delete(path: VfsPath) = withFtp(path) { ftp, features ->
+            val entry = statWith(ftp, features, path) ?: throw VfsException.NotFound(path)
+            deleteRecursively(ftp, features, entry)
+        }
+
+        private fun deleteRecursively(ftp: FTPClient, features: Features, entry: FileEntry) {
+            if (entry.isDirectory) {
+                val children = if (features.mlsd) ftp.mlistDir(entry.path.path) else {
+                    if (!ftp.changeWorkingDirectory(entry.path.path)) throw failure(ftp, entry.path)
+                    ftp.listFiles()
+                }
+                for (child in children.orEmpty().filterNotNull()) {
+                    if (child.name == "." || child.name == ".." || child.name.isEmpty()) continue
+                    deleteRecursively(ftp, features, entry(entry.path.child(child.name), child))
+                }
+                ftp.changeWorkingDirectory("/")
+                if (!ftp.removeDirectory(entry.path.path)) throw failure(ftp, entry.path)
+            } else if (!ftp.deleteFile(entry.path.path)) {
+                throw failure(ftp, entry.path)
+            }
+        }
+
+        override suspend fun openRead(path: VfsPath, offset: Long): InputStream = remoteIo {
+            val borrowed = borrow(connection(id, path))
+            try {
+                val ftp = borrowed.client
+                ftp.restartOffset = offset.coerceAtLeast(0)
+                val input = ftp.retrieveFileStream(path.path) ?: throw failure(ftp, path)
+                object : FilterInputStream(input) {
+                    private var eof = false
+                    override fun read(): Int = super.read().also { if (it < 0) eof = true }
+                    override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { if (it < 0) eof = true }
+                    override fun close() {
+                        var clean = false
+                        try {
+                            super.close()
+                            // Closed before the end: the server aborts the transfer, the connection isn't reusable.
+                            clean = eof && ftp.completePendingCommand()
+                        } catch (_: IOException) {
+                        } finally {
+                            borrowed.giveBack(clean)
+                        }
+                    }
+                }
+            } catch (e: Throwable) {
+                borrowed.giveBack(reusable = false)
+                if (e is VfsException) throw e
+                throw e.toVfsException()
+            }
+        }
+
+        override suspend fun openWrite(path: VfsPath, append: Boolean): OutputStream = remoteIo {
+            val borrowed = borrow(connection(id, path))
+            try {
+                val ftp = borrowed.client
+                val output = (if (append) ftp.appendFileStream(path.path) else ftp.storeFileStream(path.path))
+                    ?: throw failure(ftp, path)
+                object : FilterOutputStream(output) {
+                    override fun write(b: ByteArray, off: Int, len: Int) = out.write(b, off, len)
+                    override fun close() {
+                        var clean = false
+                        try {
+                            super.close()
+                            clean = ftp.completePendingCommand()
+                            if (!clean) throw IOException(ftp.replyString.trim().ifEmpty { "Upload failed" })
+                        } finally {
+                            borrowed.giveBack(clean)
+                        }
+                    }
+                }
+            } catch (e: Throwable) {
+                borrowed.giveBack(reusable = false)
+                if (e is VfsException) throw e
+                throw e.toVfsException()
+            }
+        }
+    }
+
+    /** Trusts certificates the system trusts, plus the one pinned for this connection (self-signed servers). */
+    private class PinningTrustManager(private val pinned: String, private val onPresented: (String) -> Unit) : X509TrustManager {
+        private val system: X509TrustManager? = runCatching {
+            TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(null as KeyStore?) }
+                .trustManagers.filterIsInstance<X509TrustManager>().firstOrNull()
+        }.getOrNull()
+
+        override fun checkClientTrusted(chain: Array<out X509Certificate>, authType: String) = throw CertificateException()
+        override fun getAcceptedIssuers(): Array<X509Certificate> = system?.acceptedIssuers ?: emptyArray()
+
+        override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String) {
+            val fingerprint = fingerprint(chain.first())
+            if (fingerprint == pinned) return
+            try {
+                system?.checkServerTrusted(chain, authType) ?: throw CertificateException("No system trust store")
+            } catch (e: CertificateException) {
+                onPresented(fingerprint)
+                throw e
+            }
+        }
+    }
+
+    companion object {
+        private const val MAX_CLIENTS = 3
+        private const val IDLE_MILLIS = 60_000L
+
+        private val reaper = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
+            Thread(r, "ftp-pool-reaper").apply { isDaemon = true }
+        }
+
+        /** `SHA256:` + colon separated hex of the certificate, like browsers show it. */
+        fun fingerprint(cert: X509Certificate): String =
+            "SHA256:" + MessageDigest.getInstance("SHA-256").digest(cert.encoded).joinToString(":") { "%02X".format(it) }
+
+        private fun entry(path: VfsPath, file: FTPFile): FileEntry {
+            val isDir = file.isDirectory
+            return FileEntry(
+                path = path,
+                isDirectory = isDir,
+                size = if (isDir) -1 else file.size,
+                lastModified = file.timestamp?.timeInMillis ?: 0,
+                isSymlink = file.isSymbolicLink,
+            )
+        }
+
+        private fun failure(ftp: FTPClient, path: VfsPath): VfsException {
+            val reply = ftp.replyString?.trim().orEmpty()
+            return when (ftp.replyCode) {
+                550 -> if (reply.contains("denied", ignoreCase = true) || reply.contains("permission", ignoreCase = true)) {
+                    VfsException.AccessDenied(path)
+                } else {
+                    VfsException.NotFound(path)
+                }
+                553, 532, 450 -> VfsException.AccessDenied(path)
+                530 -> VfsException.AuthFailed(path.authority)
+                else -> VfsException.Io(reply.ifEmpty { "FTP error" })
+            }
+        }
+    }
+}

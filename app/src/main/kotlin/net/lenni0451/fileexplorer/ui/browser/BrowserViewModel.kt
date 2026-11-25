@@ -62,6 +62,9 @@ import net.lenni0451.fileexplorer.ui.archive.ArchivePasswords
 import net.lenni0451.fileexplorer.vfs.archive.ArchiveFileSystem
 import net.lenni0451.fileexplorer.vfs.archive.ArchivePaths
 import javax.inject.Inject
+import net.lenni0451.fileexplorer.data.ConnectionRepository
+import net.lenni0451.fileexplorer.data.LocalCopies
+import net.lenni0451.fileexplorer.vfs.remote.RemotePaths
 
 data class Crumb(val label: String, val path: VfsPath)
 
@@ -73,6 +76,9 @@ sealed interface BrowserError {
     data class PasswordRequired(val archive: VfsPath, val wrong: Boolean) : BrowserError
     data object Unsupported : BrowserError
     data class Other(val message: String) : BrowserError
+
+    /** Login, server identity or connectivity problem of a remote connection. */
+    data class Remote(val error: VfsException, val connectionId: Long?) : BrowserError
 }
 
 sealed interface BrowserEvent {
@@ -132,6 +138,8 @@ class BrowserViewModel @Inject constructor(
     private val passwords: ArchivePasswords,
     private val archives: ArchiveFileSystem,
     private val player: PlayerController,
+    private val connections: ConnectionRepository,
+    private val copies: LocalCopies,
 ) : ViewModel() {
     private val startPath = VfsPath.parse(savedStateHandle.toRoute<BrowserRoute>().path)
 
@@ -165,6 +173,11 @@ class BrowserViewModel @Inject constructor(
         viewOptionsRepository.global.stateIn(viewModelScope, SharingStarted.Eagerly, ViewOptions())
 
     val clipboardContent: StateFlow<ClipboardContent?> = clipboard.content
+
+    /** Whether previews may load in the current folder (network shares can turn them off). */
+    val thumbnailsAllowed: StateFlow<Boolean> = combine(current, settings.viewers) { path, viewers ->
+        viewers.networkThumbnails || !RemotePaths.isRemote(path)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     /** Changes when an archive password was entered, so previews that failed reload. */
     val contentGeneration: StateFlow<Int> = passwords.generation
@@ -293,8 +306,11 @@ class BrowserViewModel @Inject constructor(
         is VfsException.NotFound -> BrowserError.NotFound
         is VfsException.AccessDenied -> BrowserError.AccessDenied(restrictedByAndroid = isAndroidRestricted(path))
         is VfsException.PasswordRequired -> BrowserError.PasswordRequired(this.path, wrong)
-        is VfsException.Unsupported -> BrowserError.Unsupported
-        else -> BrowserError.Other(message ?: javaClass.simpleName)
+        is VfsException.AuthFailed, is VfsException.Untrusted, is VfsException.Unreachable ->
+            BrowserError.Remote(this, RemotePaths.connectionId(path))
+        is VfsException.Unsupported -> if (RemotePaths.isRemote(path)) BrowserError.Other(message.orEmpty()) else BrowserError.Unsupported
+        else -> if (RemotePaths.isRemote(path)) BrowserError.Remote(this, RemotePaths.connectionId(path))
+        else BrowserError.Other(message ?: javaClass.simpleName)
     }
 
     private fun isAndroidRestricted(path: VfsPath): Boolean {
@@ -315,6 +331,9 @@ class BrowserViewModel @Inject constructor(
             val outside = crumbsFor(archive, vols).dropLast(1)
             val inside = path.lineage().map { Crumb(if (it.isRoot) archive.name else it.name, it) }
             return outside + inside
+        }
+        connections.cached(path)?.let { connection ->
+            return path.lineage().map { Crumb(if (it.isRoot) connection.displayName else it.name, it) }
         }
         labels.labelFor(path)?.let { label ->
             // Virtual locations: their own label, below the (unlisted) root.
@@ -552,6 +571,24 @@ class BrowserViewModel @Inject constructor(
 
     fun askArchivePassword(archive: VfsPath, wrong: Boolean) = passwords.ask(archive, wrong)
 
+    /** Shares files; those on network shares (or in archives) are fetched to local copies first. */
+    fun share(entries: List<FileEntry>, launch: (List<FileEntry>) -> Unit) {
+        viewModelScope.launch {
+            val local = entries.filter { !it.isDirectory }.mapNotNull { runCatching { copies.localEntry(it) }.getOrNull() }
+            if (local.isNotEmpty()) launch(local)
+        }
+    }
+
+    /** Accepts the identity a server presented and loads the folder again. */
+    fun trustServer(connectionId: Long, fingerprint: String) {
+        viewModelScope.launch {
+            connections.trust(connectionId, fingerprint)
+            reloadRequests.emit(true)
+        }
+    }
+
+    fun hostOf(connectionId: Long): String = connections.byId.value[connectionId]?.host.orEmpty()
+
     /** Shows the content of a zip-based file that doesn't open as an archive on tap (e.g. an APK). */
     fun browseArchive(entry: FileEntry) = navigateTo(ArchivePaths.root(entry.path))
 
@@ -630,4 +667,5 @@ class BrowserViewModel @Inject constructor(
 
 /** Audio and video files the player can queue (streaming from other locations isn't supported yet). */
 fun isQueueable(entry: FileEntry): Boolean =
-    !entry.isDirectory && (entry.kind == FileKind.AUDIO || entry.kind == FileKind.VIDEO) && entry.path.scheme == VfsPath.SCHEME_FILE
+    !entry.isDirectory && (entry.kind == FileKind.AUDIO || entry.kind == FileKind.VIDEO) &&
+        (entry.path.scheme == VfsPath.SCHEME_FILE || RemotePaths.isRemote(entry.path))

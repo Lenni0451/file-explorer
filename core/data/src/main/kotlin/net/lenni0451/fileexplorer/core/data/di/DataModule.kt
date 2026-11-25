@@ -16,6 +16,7 @@ import net.lenni0451.fileexplorer.core.data.db.BookmarkDao
 import net.lenni0451.fileexplorer.core.data.db.FolderViewOverrideDao
 import net.lenni0451.fileexplorer.core.data.db.MediaPositionDao
 import net.lenni0451.fileexplorer.core.data.db.OpenWithDao
+import net.lenni0451.fileexplorer.core.data.db.RemoteConnectionDao
 import net.lenni0451.fileexplorer.core.data.db.TrashDao
 import javax.inject.Singleton
 
@@ -46,4 +47,7 @@ object DataModule {
 
     @Provides
     fun provideMediaPositionDao(db: AppDatabase): MediaPositionDao = db.mediaPositions()
+
+    @Provides
+    fun provideRemoteConnectionDao(db: AppDatabase): RemoteConnectionDao = db.remoteConnections()
 }

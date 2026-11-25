@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer.ui.external
 
+import net.lenni0451.fileexplorer.ui.open.DownloadHost
 import android.content.ClipData
 import android.content.Intent
 import android.graphics.Color
@@ -51,6 +52,7 @@ private fun ComponentActivity.setThemedContent(viewModel: MainViewModel, content
         FileExplorerTheme(appearance = current) {
             content()
             ArchivePasswordHost()
+            DownloadHost()
         }
     }
 }

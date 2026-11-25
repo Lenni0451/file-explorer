@@ -96,24 +96,26 @@ private fun PasswordDialog(archiveName: String, wrong: Boolean, onConfirm: (Stri
 }
 
 @Composable
-private fun PasswordField(
+fun PasswordField(
     value: String,
     onValueChange: (String) -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
     isError: Boolean = false,
     supportingText: String? = null,
+    label: String = stringResource(R.string.archive_password),
+    imeAction: ImeAction = ImeAction.Done,
 ) {
     var visible by rememberSaveable { mutableStateOf(false) }
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(stringResource(R.string.archive_password)) },
+        label = { Text(label) },
         singleLine = true,
         isError = isError,
         supportingText = supportingText?.let { { Text(it) } },
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction, autoCorrectEnabled = false),
         keyboardActions = KeyboardActions(onDone = { onDone() }),
         trailingIcon = {
             IconButton(onClick = { visible = !visible }) {

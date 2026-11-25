@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer
 
+import net.lenni0451.fileexplorer.ui.open.DownloadHost
 import android.app.UiModeManager
 import android.content.Intent
 import android.graphics.Color
@@ -86,6 +87,7 @@ class MainActivity : ComponentActivity() {
                 OperationsHost()
                 OpenWithHost()
                 ArchivePasswordHost()
+                DownloadHost()
             }
         }
     }

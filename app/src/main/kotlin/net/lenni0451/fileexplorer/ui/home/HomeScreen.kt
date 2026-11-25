@@ -72,6 +72,19 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Close
 import net.lenni0451.fileexplorer.ui.external.ExternalMode
 import net.lenni0451.fileexplorer.ui.external.LocalExternalMode
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Lan
+import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.LaunchedEffect
+import net.lenni0451.fileexplorer.core.model.RemoteConnection
+import net.lenni0451.fileexplorer.core.model.RemoteProtocol
+import net.lenni0451.fileexplorer.ui.connections.label
+import net.lenni0451.fileexplorer.ui.connections.rememberLocalNetworkAccess
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,8 +94,16 @@ fun HomeScreen(
     onOpenTrash: () -> Unit,
     /** Set when running for another app (picker, "Save to"): shows a close button instead of settings. */
     onClose: (() -> Unit)? = null,
+    /** Opens the connection editor (0 for a new connection); null hides adding and editing. */
+    onEditConnection: ((Long) -> Unit)? = null,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
+    val connections by viewModel.connections.collectAsStateWithLifecycle()
+    val opening by viewModel.opening.collectAsStateWithLifecycle()
+    var connectionMenu by remember { mutableStateOf<RemoteConnection?>(null) }
+    var deleteConnection by remember { mutableStateOf<RemoteConnection?>(null) }
+    LaunchedEffect(viewModel) { viewModel.openFolder.collect(onOpenFolder) }
+    val openConnection = rememberLocalNetworkAccess(viewModel::openConnection)
     val external = LocalExternalMode.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
@@ -159,6 +180,29 @@ fun HomeScreen(
                 )
             }
 
+            if (connections.isNotEmpty() || onEditConnection != null) {
+                item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.home_section_network)) }
+                items(connections, key = { "conn:" + it.id }) { connection ->
+                    FolderTile(
+                        connection.displayName,
+                        icon = connection.protocol.icon,
+                        tint = MaterialTheme.colorScheme.tertiary,
+                        subtitle = stringResource(connection.protocol.label),
+                        busy = opening == connection.id,
+                        onClick = { openConnection(connection) },
+                        onLongClick = if (onEditConnection != null) { { connectionMenu = connection } } else null,
+                    )
+                }
+                if (onEditConnection != null) item(key = "conn:add") {
+                    FolderTile(
+                        stringResource(R.string.home_add_connection),
+                        icon = Icons.Outlined.Add,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        onClick = { onEditConnection(0) },
+                    )
+                }
+            }
+
             if (bookmarks.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.home_section_bookmarks)) }
                 items(bookmarks, key = { "bm:" + it.path }) { bookmark ->
@@ -171,6 +215,32 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    connectionMenu?.let { connection ->
+        AlertDialog(
+            onDismissRequest = { connectionMenu = null },
+            title = { Text(connection.displayName) },
+            text = {
+                Column {
+                    MenuRow(stringResource(R.string.action_edit), Icons.Outlined.Edit) { connectionMenu = null; onEditConnection?.invoke(connection.id) }
+                    MenuRow(stringResource(R.string.action_duplicate), Icons.Outlined.ContentCopy) { connectionMenu = null; viewModel.duplicateConnection(connection) }
+                    MenuRow(stringResource(R.string.action_delete), Icons.Outlined.Delete) { connectionMenu = null; deleteConnection = connection }
+                }
+            },
+            confirmButton = { TextButton(onClick = { connectionMenu = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+    deleteConnection?.let { connection ->
+        AlertDialog(
+            onDismissRequest = { deleteConnection = null },
+            title = { Text(stringResource(R.string.connection_delete_title, connection.displayName)) },
+            text = { Text(stringResource(R.string.connection_delete_text)) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.deleteConnection(connection); deleteConnection = null }) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = { TextButton(onClick = { deleteConnection = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
     }
 
     removeBookmark?.let { bookmark ->
@@ -296,6 +366,8 @@ private fun FolderTile(
     icon: ImageVector = Icons.Filled.Folder,
     tint: Color = FileKind.FOLDER.tint(),
     onLongClick: (() -> Unit)? = null,
+    subtitle: String? = null,
+    busy: Boolean = false,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -305,9 +377,38 @@ private fun FolderTile(
                 .padding(vertical = 16.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(36.dp))
+            if (busy) {
+                CircularProgressIndicator(Modifier.size(36.dp).padding(4.dp), strokeWidth = 3.dp)
+            } else {
+                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(36.dp))
+            }
             Spacer(Modifier.height(8.dp))
             Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
         }
     }
 }
+
+@Composable
+private fun MenuRow(label: String, icon: ImageVector, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null)
+        Spacer(Modifier.width(16.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+private val RemoteProtocol.icon: ImageVector
+    get() = when (this) {
+        RemoteProtocol.SMB -> Icons.Outlined.Lan
+        RemoteProtocol.FTP -> Icons.Outlined.Dns
+        RemoteProtocol.SFTP -> Icons.Outlined.Terminal
+    }

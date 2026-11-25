@@ -135,3 +135,47 @@ interface MediaPositionDao {
     @Query("DELETE FROM media_position")
     suspend fun clear()
 }
+
+// --- Remote connections ---
+
+@Entity(tableName = "remote_connection")
+data class RemoteConnectionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val protocol: String,
+    val label: String,
+    val host: String,
+    val port: Int,
+    val path: String,
+    val anonymous: Boolean,
+    val username: String,
+    /** Password, private key and passphrase, encrypted with a key from the Android Keystore. */
+    val secrets: String,
+    val domain: String,
+    val smbDialect: String,
+    val ftpSecurity: String,
+    val ftpPassive: Boolean,
+    val ftpEncoding: String,
+    val trustedFingerprint: String,
+    val createdAt: Long,
+)
+
+@Dao
+interface RemoteConnectionDao {
+    @Query("SELECT * FROM remote_connection ORDER BY createdAt")
+    fun observeAll(): Flow<List<RemoteConnectionEntity>>
+
+    @Query("SELECT * FROM remote_connection WHERE id = :id")
+    suspend fun get(id: Long): RemoteConnectionEntity?
+
+    @Insert
+    suspend fun insert(entity: RemoteConnectionEntity): Long
+
+    @androidx.room.Update
+    suspend fun update(entity: RemoteConnectionEntity)
+
+    @Query("UPDATE remote_connection SET trustedFingerprint = :fingerprint WHERE id = :id")
+    suspend fun setTrustedFingerprint(id: Long, fingerprint: String)
+
+    @Query("DELETE FROM remote_connection WHERE id = :id")
+    suspend fun delete(id: Long)
+}

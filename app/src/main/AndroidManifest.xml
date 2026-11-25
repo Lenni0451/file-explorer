@@ -25,6 +25,13 @@
     <!-- Tapping an APK hands it to the system installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Remote file systems (SMB, FTP, SFTP). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Android 17+: talking to devices in the local network (NAS, PCs) is a runtime permission. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
     <!-- "Open with" and sharing need to see which apps handle files. -->
     <queries>
         <intent>

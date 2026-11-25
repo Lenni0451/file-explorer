@@ -2,7 +2,6 @@ package net.lenni0451.fileexplorer.player
 
 import android.net.Uri
 import android.os.Bundle
-import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
@@ -47,7 +46,7 @@ object MediaItems {
         return builder.build()
     }
 
-    fun uriFor(path: VfsPath): Uri = if (path.scheme == VfsPath.SCHEME_FILE) Uri.fromFile(path.toFile()) else path.toString().toUri()
+    fun uriFor(path: VfsPath): Uri = if (path.scheme == VfsPath.SCHEME_FILE) Uri.fromFile(path.toFile()) else VfsDataSource.uriFor(path)
 
     fun pathOf(item: MediaItem?): VfsPath? = item?.mediaId?.let { runCatching { VfsPath.parse(it) }.getOrNull() }
 

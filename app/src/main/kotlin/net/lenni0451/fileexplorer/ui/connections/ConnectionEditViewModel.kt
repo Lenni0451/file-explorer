@@ -1,0 +1,177 @@
+package net.lenni0451.fileexplorer.ui.connections
+
+import android.content.Context
+import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import net.lenni0451.fileexplorer.core.model.RemoteConnection
+import net.lenni0451.fileexplorer.core.model.RemoteProtocol
+import net.lenni0451.fileexplorer.data.ConnectionRepository
+import net.lenni0451.fileexplorer.data.RemoteProviders
+import net.lenni0451.fileexplorer.navigation.ConnectionEditRoute
+import net.lenni0451.fileexplorer.vfs.VfsException
+import javax.inject.Inject
+
+sealed interface TestState {
+    data object Idle : TestState
+    data object Running : TestState
+    data object Success : TestState
+    data class Failed(val error: VfsException) : TestState
+}
+
+data class ConnectionEditState(
+    val loaded: Boolean = false,
+    val isNew: Boolean = true,
+    val form: RemoteConnection = RemoteConnection(protocol = RemoteProtocol.SMB, host = ""),
+    val test: TestState = TestState.Idle,
+    /** The server presented an identity that has to be confirmed before connecting. */
+    val trustPrompt: VfsException.Untrusted? = null,
+    val keyError: Boolean = false,
+) {
+    val canSave: Boolean get() = normalized(form).host.isNotBlank()
+}
+
+@HiltViewModel
+class ConnectionEditViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    @ApplicationContext private val context: Context,
+    private val repository: ConnectionRepository,
+    private val providers: RemoteProviders,
+) : ViewModel() {
+    private val route = savedStateHandle.toRoute<ConnectionEditRoute>()
+
+    private val _state = MutableStateFlow(ConnectionEditState())
+    val state: StateFlow<ConnectionEditState> = _state.asStateFlow()
+
+    private val _saved = Channel<Unit>(Channel.CONFLATED)
+    val saved = _saved.receiveAsFlow()
+
+    private var testJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            val existing = if (route.id != 0L) repository.connection(route.id) else null
+            _state.value = if (existing != null) {
+                ConnectionEditState(loaded = true, isNew = false, form = existing)
+            } else {
+                val protocol = route.protocol?.let { runCatching { RemoteProtocol.valueOf(it) }.getOrNull() } ?: RemoteProtocol.SMB
+                ConnectionEditState(loaded = true, form = RemoteConnection(protocol = protocol, host = ""))
+            }
+        }
+    }
+
+    fun edit(change: (RemoteConnection) -> RemoteConnection) {
+        testJob?.cancel()
+        _state.update { s ->
+            val next = change(s.form)
+            // A different server (or protocol) has a different identity.
+            val keepTrust = next.host == s.form.host && next.protocol == s.form.protocol && next.effectivePort == s.form.effectivePort
+            s.copy(form = if (keepTrust) next else next.copy(trustedFingerprint = ""), test = TestState.Idle)
+        }
+    }
+
+    fun importKey(uri: Uri) {
+        viewModelScope.launch {
+            val text = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        // Key files are small; anything big isn't a key.
+                        val buffer = java.io.ByteArrayOutputStream()
+                        val chunk = ByteArray(8192)
+                        while (buffer.size() <= MAX_KEY_BYTES) {
+                            val n = input.read(chunk)
+                            if (n < 0) break
+                            buffer.write(chunk, 0, n)
+                        }
+                        buffer.takeIf { it.size() <= MAX_KEY_BYTES }?.toByteArray()?.decodeToString()
+                    }
+                }.getOrNull()
+            }
+            val valid = text != null && "PRIVATE KEY" in text
+            if (valid) edit { it.copy(privateKey = text) }
+            _state.update { it.copy(keyError = !valid) }
+        }
+    }
+
+    fun test() {
+        testJob?.cancel()
+        val connection = normalized(_state.value.form)
+        _state.update { it.copy(test = TestState.Running) }
+        testJob = viewModelScope.launch {
+            val result = try {
+                providers.test(connection)
+                TestState.Success
+            } catch (e: VfsException.Untrusted) {
+                _state.update { it.copy(trustPrompt = e) }
+                TestState.Idle
+            } catch (e: VfsException) {
+                TestState.Failed(e)
+            }
+            _state.update { it.copy(test = result) }
+        }
+    }
+
+    fun trust(fingerprint: String) {
+        _state.update { it.copy(form = it.form.copy(trustedFingerprint = fingerprint), trustPrompt = null) }
+        test()
+    }
+
+    fun dismissTrust() = _state.update { it.copy(trustPrompt = null) }
+
+    fun save() {
+        val connection = normalized(_state.value.form)
+        if (connection.host.isBlank()) return
+        viewModelScope.launch {
+            repository.save(connection)
+            _saved.send(Unit)
+        }
+    }
+
+    fun delete() {
+        viewModelScope.launch {
+            if (route.id != 0L) repository.delete(route.id)
+            _saved.send(Unit)
+        }
+    }
+
+    private companion object {
+        const val MAX_KEY_BYTES = 64 * 1024
+    }
+}
+
+/**
+ * Accepts what people paste into the host field: `smb://host/share/dir`, `host/share`, `host:2121`. The
+ * extra parts move into the port and path fields.
+ */
+internal fun normalized(form: RemoteConnection): RemoteConnection {
+    var host = form.host.trim().substringAfter("://").replace('\\', '/').trimStart('/')
+    var path = form.path.trim()
+    var port = form.port
+    val slash = host.indexOf('/')
+    if (slash >= 0) {
+        if (path.isEmpty()) path = host.substring(slash + 1)
+        host = host.substring(0, slash)
+    }
+    host = host.substringAfter('@') // user@host
+    val colon = host.lastIndexOf(':')
+    // host:port, but not a bare IPv6 address
+    if (colon > 0 && host.count { it == ':' } == 1) {
+        host.substring(colon + 1).toIntOrNull()?.let { if (port == 0) port = it }
+        host = host.substring(0, colon)
+    }
+    return form.copy(host = host.removePrefix("[").removeSuffix("]"), path = path.trim('/'), port = port)
+}

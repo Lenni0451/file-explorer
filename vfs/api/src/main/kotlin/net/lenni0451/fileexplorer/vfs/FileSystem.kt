@@ -64,4 +64,18 @@ sealed class VfsException(message: String, cause: Throwable? = null) : Exception
     /** [path] is protected by a password (e.g. an encrypted archive); [wrong] if the one given didn't fit. */
     class PasswordRequired(val path: VfsPath, val wrong: Boolean = false) :
         VfsException(if (wrong) "Wrong password: $path" else "Password required: $path")
+
+    /** A remote server rejected the login of connection [connectionId]; [detail] is empty for plain wrong credentials. */
+    class AuthFailed(val connectionId: String, val detail: String = "") :
+        VfsException(if (detail.isEmpty()) "Login failed" else "Login failed: $detail")
+
+    /**
+     * The server of connection [connectionId] presented a key (SFTP) or certificate (FTPS) that isn't trusted
+     * yet. [fingerprint] is what the server sent; [changed] if a different one was trusted before.
+     */
+    class Untrusted(val connectionId: String, val fingerprint: String, val changed: Boolean) :
+        VfsException(if (changed) "Server identity changed" else "Unknown server identity")
+
+    /** The server can't be reached (offline, wrong host or port, timeout). */
+    class Unreachable(message: String, cause: Throwable? = null) : VfsException(message, cause)
 }

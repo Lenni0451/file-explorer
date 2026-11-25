@@ -230,6 +230,14 @@ fun SettingsScreen(
                     onCheckedChange = viewModel::setApkDirectInstall,
                 )
             }
+            item {
+                SettingsSwitchItem(
+                    title = stringResource(R.string.settings_viewer_network_thumbnails),
+                    summary = stringResource(R.string.settings_viewer_network_thumbnails_summary),
+                    checked = viewers.networkThumbnails,
+                    onCheckedChange = viewModel::setNetworkThumbnails,
+                )
+            }
 
             item { SettingsSectionHeader(stringResource(R.string.settings_section_open_with)) }
             item {

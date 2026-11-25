@@ -22,3 +22,4 @@ Cx Datei Explorer*.apk
 *.keystore
 *.jks
 captures/
+tools/test-servers/data/

@@ -1,5 +1,12 @@
 package net.lenni0451.fileexplorer.ui.browser
 
+import net.lenni0451.fileexplorer.ui.connections.TrustDialog
+import net.lenni0451.fileexplorer.ui.connections.remoteErrorText
+import net.lenni0451.fileexplorer.vfs.VfsException
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.Row
+
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.SeekableTransitionState
@@ -135,6 +142,7 @@ import androidx.compose.material.icons.outlined.Unarchive
 fun BrowserScreen(
     onExit: () -> Unit,
     onSearch: (VfsPath) -> Unit,
+    onEditConnection: ((Long) -> Unit)? = null,
     viewModel: BrowserViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -324,7 +332,7 @@ fun BrowserScreen(
                             onExtract = { single?.let { dialog = BrowserDialog.Extract(it.path.toString()) } },
                             onBrowseArchive = { single?.let { viewModel.browseArchive(it) }; viewModel.clearSelection() },
                             onCompress = { dialog = BrowserDialog.Compress },
-                            onShare = { FileShare.share(context, selected); viewModel.clearSelection() },
+                            onShare = { viewModel.share(selected) { FileShare.share(context, it) }; viewModel.clearSelection() },
                             onOpenWith = { single?.let { viewModel.openWithChooser(it) }; viewModel.clearSelection() },
                             onOpenAs = { single?.let { dialog = BrowserDialog.OpenAs(it.path.toString()) } },
                             onProperties = { propertiesFor = selected.map { it.path.toString() } },
@@ -383,7 +391,14 @@ fun BrowserScreen(
                     }
                     val bottomPadding = padding.calculateBottomPadding()
                     when {
-                        folderState?.error != null -> ErrorState(folderState.error) { viewModel.askArchivePassword(it.archive, it.wrong) }
+                        folderState?.error != null -> ErrorState(
+                            folderState.error,
+                            onEnterPassword = { viewModel.askArchivePassword(it.archive, it.wrong) },
+                            onRetry = viewModel::refresh,
+                            onEditConnection = onEditConnection,
+                            onTrust = { id, fingerprint -> viewModel.trustServer(id, fingerprint) },
+                            hostOf = viewModel::hostOf,
+                        )
                         folderState == null || entries == null -> DelayedProgress()
                         entries.isEmpty() -> CenterMessage(
                             stringResource(if (folderState.entries.isNullOrEmpty()) R.string.browser_empty else R.string.external_no_matching),
@@ -493,6 +508,7 @@ private fun FileList(
     viewModel: BrowserViewModel,
 ) {
     val options = state.viewOptions.options
+    val thumbnailsAllowed by viewModel.thumbnailsAllowed.collectAsStateWithLifecycle()
     val external = LocalExternalMode.current
     val callbacks = remember(viewModel, external) {
         when (external) {
@@ -538,7 +554,7 @@ private fun FileList(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 items(entries, key = { it.path.toString() }) { entry ->
-                    GridFileItem(entry, options.showThumbnails, entry.path in state.selection, callbacks)
+                    GridFileItem(entry, (options.showThumbnails && thumbnailsAllowed), entry.path in state.selection, callbacks)
                 }
             }
         } else {
@@ -556,9 +572,9 @@ private fun FileList(
                 items(entries, key = { it.path.toString() }) { entry ->
                     val selected = entry.path in state.selection
                     if (options.viewMode == ViewMode.DETAILED) {
-                        DetailedFileItem(entry, options.showThumbnails, selected, state.selectionMode, callbacks)
+                        DetailedFileItem(entry, (options.showThumbnails && thumbnailsAllowed), selected, state.selectionMode, callbacks)
                     } else {
-                        ListFileItem(entry, options.showThumbnails, selected, state.selectionMode, callbacks)
+                        ListFileItem(entry, (options.showThumbnails && thumbnailsAllowed), selected, state.selectionMode, callbacks)
                     }
                 }
             }
@@ -797,7 +813,18 @@ private fun MenuItem(label: Int, icon: ImageVector, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ErrorState(error: BrowserError, onEnterPassword: (BrowserError.PasswordRequired) -> Unit) {
+private fun ErrorState(
+    error: BrowserError,
+    onEnterPassword: (BrowserError.PasswordRequired) -> Unit,
+    onRetry: () -> Unit,
+    onEditConnection: ((Long) -> Unit)?,
+    onTrust: (Long, String) -> Unit,
+    hostOf: (Long) -> String,
+) {
+    if (error is BrowserError.Remote) {
+        RemoteErrorState(error, onRetry, onEditConnection, onTrust, hostOf)
+        return
+    }
     val text = when (error) {
         BrowserError.NotFound -> stringResource(R.string.browser_error_not_found)
         is BrowserError.AccessDenied -> stringResource(R.string.browser_error_access_denied) +
@@ -805,6 +832,7 @@ private fun ErrorState(error: BrowserError, onEnterPassword: (BrowserError.Passw
         is BrowserError.PasswordRequired -> stringResource(if (error.wrong) R.string.archive_password_wrong else R.string.archive_locked)
         BrowserError.Unsupported -> stringResource(R.string.archive_unsupported)
         is BrowserError.Other -> stringResource(R.string.browser_error_generic, error.message)
+        is BrowserError.Remote -> ""
     }
     if (error is BrowserError.PasswordRequired) {
         CenterMessage(text, icon = Icons.Outlined.Lock) {
@@ -812,6 +840,39 @@ private fun ErrorState(error: BrowserError, onEnterPassword: (BrowserError.Passw
         }
     } else {
         CenterMessage(text, icon = Icons.Outlined.FolderOff)
+    }
+}
+
+@Composable
+private fun RemoteErrorState(
+    error: BrowserError.Remote,
+    onRetry: () -> Unit,
+    onEditConnection: ((Long) -> Unit)?,
+    onTrust: (Long, String) -> Unit,
+    hostOf: (Long) -> String,
+) {
+    val e = error.error
+    val id = error.connectionId
+    var showTrust by rememberSaveable(e) { mutableStateOf(e is VfsException.Untrusted) }
+    CenterMessage(remoteErrorText(e), icon = if (e is VfsException.Unreachable) Icons.Outlined.CloudOff else Icons.Outlined.Lock) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            when {
+                e is VfsException.Untrusted && id != null ->
+                    FilledTonalButton(onClick = { showTrust = true }) { Text(stringResource(R.string.connection_trust_accept)) }
+                else -> FilledTonalButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+            }
+            if (id != null && onEditConnection != null && e !is VfsException.Untrusted) {
+                OutlinedButton(onClick = { onEditConnection(id) }) { Text(stringResource(R.string.connection_edit)) }
+            }
+        }
+    }
+    if (showTrust && e is VfsException.Untrusted && id != null) {
+        TrustDialog(
+            host = hostOf(id),
+            prompt = e,
+            onTrust = { showTrust = false; onTrust(id, e.fingerprint) },
+            onDismiss = { showTrust = false },
+        )
     }
 }
 

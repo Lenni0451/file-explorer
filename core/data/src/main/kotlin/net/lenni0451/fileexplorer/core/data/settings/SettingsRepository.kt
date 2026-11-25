@@ -108,6 +108,7 @@ class SettingsRepository @Inject constructor(
             builtInPlayer = p[Keys.BUILT_IN_PLAYER] ?: d.builtInPlayer,
             browseArchives = p[Keys.BROWSE_ARCHIVES] ?: d.browseArchives,
             apkDirectInstall = p[Keys.APK_DIRECT_INSTALL] ?: d.apkDirectInstall,
+            networkThumbnails = p[Keys.NETWORK_THUMBNAILS] ?: d.networkThumbnails,
         )
     }.distinctUntilChanged()
 
@@ -115,6 +116,7 @@ class SettingsRepository @Inject constructor(
     suspend fun setBuiltInPlayer(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_PLAYER] = value }
     suspend fun setBrowseArchives(value: Boolean) = dataStore.edit { it[Keys.BROWSE_ARCHIVES] = value }
     suspend fun setApkDirectInstall(value: Boolean) = dataStore.edit { it[Keys.APK_DIRECT_INSTALL] = value }
+    suspend fun setNetworkThumbnails(value: Boolean) = dataStore.edit { it[Keys.NETWORK_THUMBNAILS] = value }
 
     // --- Player ---
 
@@ -202,6 +204,7 @@ class SettingsRepository @Inject constructor(
         val BUILT_IN_PLAYER = booleanPreferencesKey("viewer.player")
         val BROWSE_ARCHIVES = booleanPreferencesKey("viewer.archives")
         val APK_DIRECT_INSTALL = booleanPreferencesKey("viewer.apk_direct_install")
+        val NETWORK_THUMBNAILS = booleanPreferencesKey("viewer.network_thumbnails")
 
         val PLAY_MODE = stringPreferencesKey("player.play_mode")
         val SHUFFLE = booleanPreferencesKey("player.shuffle")

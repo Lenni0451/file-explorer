@@ -16,6 +16,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import kotlinx.serialization.Serializable
 import net.lenni0451.fileexplorer.ui.browser.BrowserScreen
+import net.lenni0451.fileexplorer.ui.connections.ConnectionEditScreen
 import net.lenni0451.fileexplorer.ui.home.HomeScreen
 import net.lenni0451.fileexplorer.ui.image.ImageViewerScreen
 import net.lenni0451.fileexplorer.ui.open.FileOpener
@@ -56,6 +57,10 @@ data object DefaultAppsRoute
 
 @Serializable
 data object PlayerSettingsRoute
+
+/** [id] 0 creates a new connection, preset to [protocol] (a RemoteProtocol name). */
+@Serializable
+data class ConnectionEditRoute(val id: Long = 0, val protocol: String? = null)
 
 /** [container] is the folder (or library category) to page through, [path] the image shown first. */
 @Serializable
@@ -109,12 +114,17 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
                 onOpenSettings = { navController.navigate(SettingsRoute) },
                 onOpenFolder = { navController.navigate(BrowserRoute(it.toString())) },
                 onOpenTrash = { navController.navigate(TrashRoute) },
+                onEditConnection = { navController.navigate(ConnectionEditRoute(it)) },
             )
+        }
+        composable<ConnectionEditRoute> {
+            ConnectionEditScreen(onDone = { navController.popBackStack() })
         }
         composable<BrowserRoute> {
             BrowserScreen(
                 onExit = { navController.popBackStack() },
                 onSearch = { navController.navigate(SearchRoute(it.toString())) },
+                onEditConnection = { navController.navigate(ConnectionEditRoute(it)) },
             )
         }
         composable<SettingsRoute> {

@@ -6,6 +6,18 @@ plugins {
 }
 
 android {
+    packaging {
+        resources {
+            // License/manifest metadata of the protocol libraries (Bouncy Castle, sshj, smbj) clash; none is needed at runtime.
+            excludes += setOf(
+                "META-INF/LICENSE*",
+                "META-INF/NOTICE*",
+                "META-INF/DEPENDENCIES",
+                "META-INF/versions/*/OSGI-INF/MANIFEST.MF",
+                "META-INF/INDEX.LIST",
+            )
+        }
+    }
     namespace = "net.lenni0451.fileexplorer"
 
     defaultConfig {
@@ -41,6 +53,10 @@ dependencies {
     implementation(project(":vfs:local"))
     implementation(project(":vfs:media"))
     implementation(project(":vfs:archive"))
+    implementation(project(":vfs:remote"))
+    implementation(project(":vfs:smb"))
+    implementation(project(":vfs:ftp"))
+    implementation(project(":vfs:sftp"))
     implementation(project(":ops"))
 
     implementation(libs.androidx.activity.compose)

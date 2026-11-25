@@ -53,6 +53,7 @@ class SettingsViewModel @Inject constructor(
     fun setBuiltInPlayer(value: Boolean) = viewModelScope.launch { settings.setBuiltInPlayer(value) }
     fun setBrowseArchives(value: Boolean) = viewModelScope.launch { settings.setBrowseArchives(value) }
     fun setApkDirectInstall(value: Boolean) = viewModelScope.launch { settings.setApkDirectInstall(value) }
+    fun setNetworkThumbnails(value: Boolean) = viewModelScope.launch { settings.setNetworkThumbnails(value) }
 
     val appearance: StateFlow<AppearanceSettings> = settings.appearance
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppearanceSettings())

@@ -17,6 +17,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import net.lenni0451.fileexplorer.R
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
+import net.lenni0451.fileexplorer.core.model.RemoteConnection
+import net.lenni0451.fileexplorer.data.ConnectionRepository
+import net.lenni0451.fileexplorer.data.RemoteProviders
+import net.lenni0451.fileexplorer.vfs.VfsException
+import net.lenni0451.fileexplorer.vfs.remote.RemotePaths
 import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.vfs.local.StorageAccess
 import net.lenni0451.fileexplorer.vfs.local.StorageVolumes
@@ -37,7 +44,42 @@ class HomeViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val storageVolumes: StorageVolumes,
     private val bookmarkRepository: BookmarkRepository,
+    private val connectionRepository: ConnectionRepository,
+    private val remoteProviders: RemoteProviders,
 ) : ViewModel() {
+    val connections: StateFlow<List<RemoteConnection>> =
+        connectionRepository.connections.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _openFolder = Channel<VfsPath>(Channel.BUFFERED)
+    val openFolder = _openFolder.receiveAsFlow()
+
+    /** Connections whose start folder is being looked up (needs the server for "the login folder"). */
+    private val _opening = MutableStateFlow<Long?>(null)
+    val opening: StateFlow<Long?> = _opening.asStateFlow()
+
+    fun openConnection(connection: RemoteConnection) {
+        if (_opening.value != null) return
+        _opening.value = connection.id
+        viewModelScope.launch {
+            // If the server can't be asked, the browser opens the root and shows the problem (login, trust...).
+            val start = try {
+                remoteProviders.startPath(connection)
+            } catch (_: VfsException) {
+                RemotePaths.root(connection)
+            }
+            _opening.value = null
+            _openFolder.send(start)
+        }
+    }
+
+    fun duplicateConnection(connection: RemoteConnection) {
+        viewModelScope.launch { connectionRepository.duplicate(connection) }
+    }
+
+    fun deleteConnection(connection: RemoteConnection) {
+        viewModelScope.launch { connectionRepository.delete(connection.id) }
+    }
+
     private val _state = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
 

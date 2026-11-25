@@ -13,10 +13,11 @@ import androidx.room.TypeConverters
         OpenWithUsageEntity::class,
         OpenWithDefaultEntity::class,
         MediaPositionEntity::class,
+        RemoteConnectionEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -25,4 +26,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun bookmarks(): BookmarkDao
     abstract fun openWith(): OpenWithDao
     abstract fun mediaPositions(): MediaPositionDao
+    abstract fun remoteConnections(): RemoteConnectionDao
 }

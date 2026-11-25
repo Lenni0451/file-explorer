@@ -12,6 +12,9 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import net.lenni0451.fileexplorer.vfs.VfsRegistry
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -41,6 +44,7 @@ class PlaybackService : MediaSessionService() {
     @Inject lateinit var settingsRepository: SettingsRepository
     @Inject lateinit var positions: MediaPositionDao
     @Inject lateinit var sleepTimer: SleepTimer
+    @Inject lateinit var registry: VfsRegistry
 
     private lateinit var player: ExoPlayer
     private var session: MediaSession? = null
@@ -59,7 +63,9 @@ class PlaybackService : MediaSessionService() {
                 /* handleAudioFocus = */ true,
             )
             .setHandleAudioBecomingNoisy(true)
-            // Keeps CPU (and Wi-Fi, for network shares later) awake with the screen off.
+            // Local files and content URIs as usual; files on network shares stream through the VFS.
+            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, VfsDataSource.Factory(registry))))
+            // Keeps CPU and Wi-Fi (network shares) awake with the screen off.
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
         player.addListener(listener)
