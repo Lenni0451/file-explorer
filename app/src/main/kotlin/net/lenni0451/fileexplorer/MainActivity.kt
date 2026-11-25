@@ -10,7 +10,15 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.getValue
 import androidx.core.content.getSystemService
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -22,6 +30,9 @@ import net.lenni0451.fileexplorer.navigation.AppNavHost
 import net.lenni0451.fileexplorer.navigation.PendingNavigation
 import net.lenni0451.fileexplorer.ops.OperationService
 import net.lenni0451.fileexplorer.ops.OperationsController
+import net.lenni0451.fileexplorer.player.PlayerController
+import net.lenni0451.fileexplorer.ui.open.FileOpener
+import net.lenni0451.fileexplorer.ui.player.MiniPlayer
 import net.lenni0451.fileexplorer.ui.common.Shortcuts
 import net.lenni0451.fileexplorer.ui.openwith.OpenWithHost
 import net.lenni0451.fileexplorer.ui.ops.OperationsHost
@@ -33,11 +44,14 @@ class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
     @Inject lateinit var operations: OperationsController
     @Inject lateinit var pendingNavigation: PendingNavigation
+    @Inject lateinit var fileOpener: FileOpener
+    @Inject lateinit var player: PlayerController
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) handleIntent(intent)
+        player.connect()
 
         setContent {
             val appearance by viewModel.appearance.collectAsStateWithLifecycle()
@@ -54,7 +68,19 @@ class MainActivity : ComponentActivity() {
             }
 
             FileExplorerTheme(appearance = current) {
-                AppNavHost(pendingNavigation)
+                val nowPlaying by player.nowPlaying.collectAsStateWithLifecycle()
+                Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    // While the mini player is shown it owns the navigation bar inset.
+                    val insets = if (nowPlaying != null) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier
+                    AppNavHost(pendingNavigation, fileOpener, Modifier.weight(1f).then(insets))
+                    MiniPlayer(
+                        nowPlaying = nowPlaying,
+                        onOpen = player::openPlayer,
+                        onPlayPause = player::togglePlayPause,
+                        onNext = player::next,
+                        onClose = player::close,
+                    )
+                }
                 OperationsHost()
                 OpenWithHost()
             }

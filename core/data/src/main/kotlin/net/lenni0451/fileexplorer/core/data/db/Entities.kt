@@ -105,3 +105,33 @@ interface OpenWithDao {
     @Query("DELETE FROM open_with_default WHERE `key` = :key")
     suspend fun clearDefault(key: String)
 }
+
+// --- Media resume positions ---
+
+@Entity(tableName = "media_position", indices = [Index("updatedAt")])
+data class MediaPositionEntity(
+    /** VfsPath string of the media file. */
+    @PrimaryKey val path: String,
+    val positionMs: Long,
+    val durationMs: Long,
+    val updatedAt: Long,
+)
+
+@Dao
+interface MediaPositionDao {
+    @Query("SELECT * FROM media_position WHERE path = :path")
+    suspend fun get(path: String): MediaPositionEntity?
+
+    @Upsert
+    suspend fun upsert(position: MediaPositionEntity)
+
+    @Query("DELETE FROM media_position WHERE path = :path")
+    suspend fun delete(path: String)
+
+    /** Keeps the table small: only the most recent [keep] positions survive. */
+    @Query("DELETE FROM media_position WHERE path NOT IN (SELECT path FROM media_position ORDER BY updatedAt DESC LIMIT :keep)")
+    suspend fun trim(keep: Int)
+
+    @Query("DELETE FROM media_position")
+    suspend fun clear()
+}

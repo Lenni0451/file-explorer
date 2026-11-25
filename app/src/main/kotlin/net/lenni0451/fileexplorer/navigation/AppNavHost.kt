@@ -6,17 +6,22 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import kotlinx.serialization.Serializable
 import net.lenni0451.fileexplorer.ui.browser.BrowserScreen
 import net.lenni0451.fileexplorer.ui.home.HomeScreen
+import net.lenni0451.fileexplorer.ui.image.ImageViewerScreen
+import net.lenni0451.fileexplorer.ui.open.FileOpener
+import net.lenni0451.fileexplorer.ui.open.OpenAction
 import net.lenni0451.fileexplorer.ui.search.SearchScreen
 import net.lenni0451.fileexplorer.ui.settings.DefaultAppsScreen
 import net.lenni0451.fileexplorer.ui.settings.DefaultViewOptionsScreen
 import net.lenni0451.fileexplorer.ui.trash.TrashScreen
 import net.lenni0451.fileexplorer.ui.settings.FolderOverridesScreen
+import net.lenni0451.fileexplorer.ui.settings.PlayerSettingsScreen
 import net.lenni0451.fileexplorer.ui.settings.SettingsScreen
 
 @Serializable
@@ -45,21 +50,38 @@ data object TrashRoute
 @Serializable
 data object DefaultAppsRoute
 
+@Serializable
+data object PlayerSettingsRoute
+
+/** [container] is the folder (or library category) to page through, [path] the image shown first. */
+@Serializable
+data class ImageViewerRoute(val container: String, val path: String)
+
 private const val DURATION = 320
 private val EASING = FastOutSlowInEasing
 
 @Composable
-fun AppNavHost(pendingNavigation: PendingNavigation) {
+fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, modifier: Modifier = Modifier) {
     val navController = rememberNavController()
     // Home screen shortcuts and other outside requests to open a folder.
     LaunchedEffect(pendingNavigation) {
         pendingNavigation.folders.collect { navController.navigate(BrowserRoute(it.toString())) }
+    }
+    // Files opened anywhere that need a screen of their own.
+    LaunchedEffect(fileOpener) {
+        fileOpener.actions.collect { action ->
+            when (action) {
+                is OpenAction.ShowImage -> navController.navigate(ImageViewerRoute(action.container.toString(), action.file.toString()))
+                is OpenAction.Browse -> navController.navigate(BrowserRoute(action.path.toString()))
+            }
+        }
     }
     // Full slide: a new screen slides in completely over the current one, which drifts slightly left;
     // back is the exact reverse (NavHost draws the popped screen on top). No crossfade.
     NavHost(
         navController = navController,
         startDestination = HomeRoute,
+        modifier = modifier,
         enterTransition = { slideInHorizontally(tween(DURATION, easing = EASING)) { it } },
         exitTransition = { slideOutHorizontally(tween(DURATION, easing = EASING)) { -it / 4 } },
         popEnterTransition = { slideInHorizontally(tween(DURATION, easing = EASING)) { -it / 4 } },
@@ -88,6 +110,7 @@ fun AppNavHost(pendingNavigation: PendingNavigation) {
                 onOpenFolderOverrides = { navController.navigate(FolderOverridesRoute) },
                 onOpenDefaultViewOptions = { navController.navigate(DefaultViewOptionsRoute) },
                 onOpenDefaultApps = { navController.navigate(DefaultAppsRoute) },
+                onOpenPlayerSettings = { navController.navigate(PlayerSettingsRoute) },
             )
         }
         composable<FolderOverridesRoute> {
@@ -110,6 +133,12 @@ fun AppNavHost(pendingNavigation: PendingNavigation) {
         }
         composable<DefaultAppsRoute> {
             DefaultAppsScreen(onBack = { navController.popBackStack() })
+        }
+        composable<PlayerSettingsRoute> {
+            PlayerSettingsScreen(onBack = { navController.popBackStack() })
+        }
+        composable<ImageViewerRoute> {
+            ImageViewerScreen(onBack = { navController.popBackStack() })
         }
     }
 }

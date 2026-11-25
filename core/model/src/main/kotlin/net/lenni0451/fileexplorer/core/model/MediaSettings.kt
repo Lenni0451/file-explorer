@@ -1,0 +1,66 @@
+package net.lenni0451.fileexplorer.core.model
+
+/** Which files the app opens itself instead of handing them to other apps. */
+data class ViewerSettings(
+    val builtInImageViewer: Boolean = true,
+    val builtInPlayer: Boolean = true,
+    /** Tapping a zip/7z/tar/rar shows its content in the browser. */
+    val browseArchives: Boolean = true,
+    /** Tapping an APK goes straight to the system installer instead of the "Open with" chooser. */
+    val apkDirectInstall: Boolean = true,
+)
+
+/** What happens when the current item ends. Shuffle is separate and combines with every mode. */
+enum class PlayMode {
+    /** Play the started item, then stop. */
+    PLAY_ONE,
+
+    /** Play the folder from the started item to the end, then stop. */
+    PLAY_FOLDER,
+    REPEAT_ONE,
+    REPEAT_FOLDER,
+    ;
+
+    fun next(): PlayMode = entries[(ordinal + 1) % entries.size]
+}
+
+/** Which files of the folder end up in the queue. */
+enum class QueueScope {
+    /** Audio queues the folder's audio files, video its videos. */
+    SAME_TYPE,
+    ALL_MEDIA,
+}
+
+enum class ResumeMode { OFF, VIDEOS, ALL }
+
+/** Pressing back in the video player. */
+enum class VideoBackAction {
+    STOP,
+
+    /** Keep playing in a Picture-in-Picture window. */
+    POPUP,
+
+    /** Keep playing the sound only; the mini player brings the video back. */
+    AUDIO,
+}
+
+data class PlayerSettings(
+    val playMode: PlayMode = PlayMode.PLAY_FOLDER,
+    val shuffle: Boolean = false,
+    val speed: Float = 1f,
+    val queueScope: QueueScope = QueueScope.SAME_TYPE,
+    val resume: ResumeMode = ResumeMode.VIDEOS,
+    /** Leaving the app (Home, recents) during a video switches to Picture-in-Picture. */
+    val autoPip: Boolean = true,
+    /** Video keeps playing (sound only) with the screen off or the app in the background. */
+    val backgroundVideo: Boolean = true,
+    val videoBackAction: VideoBackAction = VideoBackAction.STOP,
+    /** Opening an audio file also opens the full player (otherwise only the mini player appears). */
+    val openPlayerForAudio: Boolean = true,
+    val pauseOnDisconnect: Boolean = true,
+    val seekStepSeconds: Int = 10,
+    /** Swipe gestures in the video player: brightness (left half), volume (right half), seeking (horizontal). */
+    val gestures: Boolean = true,
+    /** Last chosen sleep timer duration, preselected next time. */
+    val sleepTimerMinutes: Int = 30,
+)

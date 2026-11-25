@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
 import android.net.Uri
 import android.os.Build
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -54,9 +55,10 @@ class OpenWithController @Inject constructor(
     /** Emitted when no app can open a file. */
     val noAppFound: SharedFlow<Unit> = _errors.asSharedFlow()
 
-    suspend fun open(entry: FileEntry) {
+    /** Opens [entry] with its default app, or asks. [forceChooser] skips the default ("Open with" menu). */
+    suspend fun open(entry: FileEntry, forceChooser: Boolean = false) {
         val request = OpenRequest(entry, mimeOverride = null)
-        repository.defaultFor(request.key)?.let { default ->
+        if (!forceChooser) repository.defaultFor(request.key)?.let { default ->
             val component = ComponentName.unflattenFromString(default.component)
             if (component != null && launch(request, component)) return
             repository.clearDefault(request.key) // app was uninstalled
@@ -79,6 +81,15 @@ class OpenWithController @Inject constructor(
         }
     }
 
+    /** Hands an APK to the system package installer. Returns false if there is none. */
+    fun install(entry: FileEntry): Boolean {
+        val request = OpenRequest(entry, mimeOverride = APK_MIME)
+        val installer = query(viewIntent(request)).firstOrNull {
+            it.activityInfo.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0
+        } ?: return false
+        return launch(request, ComponentName(installer.activityInfo.packageName, installer.activityInfo.name))
+    }
+
     fun dismiss() {
         _request.value = null
     }
@@ -86,14 +97,7 @@ class OpenWithController @Inject constructor(
     /** Apps able to open [request], ranked by the user's setting. Excludes this app. */
     suspend fun appsFor(request: OpenRequest): List<AppChoice> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
-        val intent = viewIntent(request)
-        val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()))
-        } else {
-            @Suppress("DEPRECATION")
-            pm.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
-        }
-        val apps = resolved
+        val apps = query(viewIntent(request))
             .filter { it.activityInfo.packageName != context.packageName }
             .map {
                 AppChoice(
@@ -121,6 +125,16 @@ class OpenWithController @Inject constructor(
         }
     }
 
+    private fun query(intent: Intent): List<ResolveInfo> {
+        val pm = context.packageManager
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+        }
+    }
+
     private fun launch(request: OpenRequest, component: ComponentName): Boolean {
         val intent = viewIntent(request).setComponent(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
@@ -138,5 +152,9 @@ class OpenWithController @Inject constructor(
         return Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, request.mime)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+    }
+
+    private companion object {
+        const val APK_MIME = "application/vnd.android.package-archive"
     }
 }

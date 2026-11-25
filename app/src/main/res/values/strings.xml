@@ -280,4 +280,101 @@
     <string name="settings_default_apps">Default apps</string>
     <plurals name="settings_default_apps_summary"><item quantity="one">%d file type opens without asking</item><item quantity="other">%d file types open without asking</item></plurals>
     <string name="default_apps_empty">No defaults. Turn on \"Always use\" in the Open with list to add one.</string>
+
+    <!-- Viewers (M4) -->
+    <string name="action_close">Close</string>
+    <string name="image_position">%1$d of %2$d</string>
+    <string name="settings_section_viewers">Viewers</string>
+    <string name="settings_viewer_images">Built-in image viewer</string>
+    <string name="settings_viewer_images_summary">Swipe through the images of a folder</string>
+    <string name="settings_viewer_player">Built-in media player</string>
+    <string name="settings_viewer_player_summary">Play audio and video with File Explorer</string>
+    <string name="settings_viewer_archives">Browse archives</string>
+    <string name="settings_viewer_archives_summary">Open zip, 7z, tar and rar files like folders</string>
+    <string name="settings_viewer_apk">Install APKs directly</string>
+    <string name="settings_viewer_apk_summary">Tapping an APK opens the system installer</string>
+
+    <!-- Player -->
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_next">Next</string>
+    <string name="player_previous">Previous</string>
+    <plurals name="player_rewind">
+        <item quantity="one">Back %d second</item>
+        <item quantity="other">Back %d seconds</item>
+    </plurals>
+    <plurals name="player_forward">
+        <item quantity="one">Forward %d second</item>
+        <item quantity="other">Forward %d seconds</item>
+    </plurals>
+    <string name="player_close">Stop playback</string>
+    <string name="player_queue">Queue</string>
+    <string name="player_tracks">Audio and subtitles</string>
+    <string name="player_tracks_audio">Audio</string>
+    <string name="player_tracks_subtitles">Subtitles</string>
+    <string name="player_tracks_off">Off</string>
+    <string name="player_track_mono">Mono</string>
+    <string name="player_track_stereo">Stereo</string>
+    <string name="player_track_number">Track %1$d</string>
+    <string name="player_popup">Popup player</string>
+    <string name="player_mode">Play mode: %1$s</string>
+    <string name="player_shuffle_on">Shuffle is on</string>
+    <string name="player_shuffle_off">Shuffle is off</string>
+    <string name="player_speed">Playback speed</string>
+    <string name="player_speed_value">%1$s×</string>
+    <string name="player_sleep_timer">Sleep timer</string>
+    <plurals name="player_sleep_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <string name="player_sleep_end_of_item">End of current</string>
+    <string name="player_sleep_remaining">Pauses in %1$s</string>
+    <string name="player_sleep_end_active">Pauses when the current item ends</string>
+    <string name="player_sleep_cancel">Turn off timer</string>
+    <string name="player_brightness">Brightness</string>
+    <string name="player_volume">Volume</string>
+    <string name="player_error">Can\'t play this file</string>
+    <string name="player_skip">Skip to next</string>
+    <string name="play_mode_one">Play one, then stop</string>
+    <string name="play_mode_folder">Play folder, then stop</string>
+    <string name="play_mode_repeat_one">Repeat one</string>
+    <string name="play_mode_repeat_folder">Repeat folder</string>
+
+    <!-- Player settings -->
+    <string name="settings_player">Player</string>
+    <string name="settings_player_summary">Play mode, background playback, popup, gestures</string>
+    <string name="settings_player_section_playback">Playback</string>
+    <string name="settings_player_section_video">Video</string>
+    <string name="settings_player_section_data">Saved data</string>
+    <string name="settings_player_mode">Play mode</string>
+    <string name="settings_player_shuffle">Shuffle</string>
+    <string name="settings_player_queue">Queue</string>
+    <string name="settings_player_queue_same">Files of the same type in the folder</string>
+    <string name="settings_player_queue_all">All audio and video in the folder</string>
+    <string name="settings_player_resume">Continue where you left off</string>
+    <string name="settings_player_resume_off">Never</string>
+    <string name="settings_player_resume_videos">Videos</string>
+    <string name="settings_player_resume_all">Videos and audio</string>
+    <string name="settings_player_seek_step">Skip step</string>
+    <plurals name="settings_player_seconds">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
+    <string name="settings_player_open_for_audio">Open the player for audio</string>
+    <string name="settings_player_open_for_audio_summary">Otherwise audio plays with just the mini player</string>
+    <string name="settings_player_pause_disconnect">Pause when headphones disconnect</string>
+    <string name="settings_player_pause_disconnect_summary">Also when a Bluetooth device disconnects</string>
+    <string name="settings_player_background_video">Background playback for video</string>
+    <string name="settings_player_background_video_summary">Keep the sound playing with the screen off or the app in the background</string>
+    <string name="settings_player_auto_pip">Popup when leaving the app</string>
+    <string name="settings_player_auto_pip_summary">A playing video continues in a small window when you go home</string>
+    <string name="settings_player_back_action">Back button in the video player</string>
+    <string name="settings_player_back_stop">Stop the video</string>
+    <string name="settings_player_back_popup">Continue in a popup</string>
+    <string name="settings_player_back_audio">Continue as audio</string>
+    <string name="settings_player_gestures">Swipe gestures</string>
+    <string name="settings_player_gestures_summary">Brightness on the left, volume on the right, seek horizontally</string>
+    <string name="settings_player_clear_positions">Forget playback positions</string>
+    <string name="settings_player_clear_positions_summary">Every file starts from the beginning again</string>
+    <string name="settings_player_positions_cleared">Playback positions cleared</string>
 </resources>

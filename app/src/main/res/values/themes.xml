@@ -4,4 +4,9 @@
     <style name="Theme.FileExplorer" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>
+
+    <!-- The player is always black, in light and dark mode. -->
+    <style name="Theme.FileExplorer.Player" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
 </resources>

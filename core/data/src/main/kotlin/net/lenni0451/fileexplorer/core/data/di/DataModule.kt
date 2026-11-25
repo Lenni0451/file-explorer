@@ -14,6 +14,7 @@ import dagger.hilt.components.SingletonComponent
 import net.lenni0451.fileexplorer.core.data.db.AppDatabase
 import net.lenni0451.fileexplorer.core.data.db.BookmarkDao
 import net.lenni0451.fileexplorer.core.data.db.FolderViewOverrideDao
+import net.lenni0451.fileexplorer.core.data.db.MediaPositionDao
 import net.lenni0451.fileexplorer.core.data.db.OpenWithDao
 import net.lenni0451.fileexplorer.core.data.db.TrashDao
 import javax.inject.Singleton
@@ -42,4 +43,7 @@ object DataModule {
 
     @Provides
     fun provideOpenWithDao(db: AppDatabase): OpenWithDao = db.openWith()
+
+    @Provides
+    fun provideMediaPositionDao(db: AppDatabase): MediaPositionDao = db.mediaPositions()
 }

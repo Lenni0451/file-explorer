@@ -117,3 +117,6 @@ private fun KindIcon(kind: FileKind, size: Dp) {
         )
     }
 }
+
+/** What Coil loads for a file: local files directly, everything else through the VFS. */
+fun imageModel(path: VfsPath): Any = if (path.scheme == VfsPath.SCHEME_FILE) path.toFile() else path

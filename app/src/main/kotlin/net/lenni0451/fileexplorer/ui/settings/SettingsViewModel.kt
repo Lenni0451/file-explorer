@@ -22,6 +22,7 @@ import net.lenni0451.fileexplorer.core.model.ProgressDisplay
 import net.lenni0451.fileexplorer.data.OpenWithRepository
 import net.lenni0451.fileexplorer.core.model.ViewOptions
 import net.lenni0451.fileexplorer.core.model.ViewSheetTab
+import net.lenni0451.fileexplorer.core.model.ViewerSettings
 import javax.inject.Inject
 
 @HiltViewModel
@@ -44,6 +45,14 @@ class SettingsViewModel @Inject constructor(
     fun setOpenWithRanking(value: OpenWithRanking) = viewModelScope.launch { settings.setOpenWithRanking(value) }
     fun setUseSystemChooser(value: Boolean) = viewModelScope.launch { settings.setUseSystemChooser(value) }
     fun clearDefaultApp(key: String) = viewModelScope.launch { openWithRepository.clearDefault(key) }
+
+    val viewers: StateFlow<ViewerSettings> = settings.viewers
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ViewerSettings())
+
+    fun setBuiltInImageViewer(value: Boolean) = viewModelScope.launch { settings.setBuiltInImageViewer(value) }
+    fun setBuiltInPlayer(value: Boolean) = viewModelScope.launch { settings.setBuiltInPlayer(value) }
+    fun setBrowseArchives(value: Boolean) = viewModelScope.launch { settings.setBrowseArchives(value) }
+    fun setApkDirectInstall(value: Boolean) = viewModelScope.launch { settings.setApkDirectInstall(value) }
 
     val appearance: StateFlow<AppearanceSettings> = settings.appearance
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppearanceSettings())

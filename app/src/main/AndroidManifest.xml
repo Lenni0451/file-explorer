@@ -19,6 +19,12 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Audio/video playback in the background -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+
+    <!-- Tapping an APK hands it to the system installer. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- "Open with" and sharing need to see which apps handle files. -->
     <queries>
         <intent>
@@ -54,6 +60,30 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Own task, so a video in Picture-in-Picture floats over the browser instead of taking it along. -->
+        <activity
+            android:name=".ui.player.PlayerActivity"
+            android:autoRemoveFromRecents="true"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden|uiMode"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true"
+            android:taskAffinity="${applicationId}.player"
+            android:theme="@style/Theme.FileExplorer.Player"
+            tools:ignore="PictureInPictureIssue" /> <!-- Both are set at runtime, see PlayerActivity.pipParams. -->
+
+        <!-- Exported so system media controls, Bluetooth and Android Auto can connect. -->
+        <service
+            android:name=".player.PlaybackService"
+            android:exported="true"
+            tools:ignore="ExportedService"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
 
         <service
             android:name=".ops.OperationService"

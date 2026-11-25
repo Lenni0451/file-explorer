@@ -269,7 +269,7 @@ fun BrowserScreen(
                         SelectionMoreMenu(
                             selected = selected,
                             onShare = { FileShare.share(context, selected); viewModel.clearSelection() },
-                            onOpenWith = { single?.let { viewModel.openFile(it) }; viewModel.clearSelection() },
+                            onOpenWith = { single?.let { viewModel.openWithChooser(it) }; viewModel.clearSelection() },
                             onOpenAs = { single?.let { dialog = BrowserDialog.OpenAs(it.path.toString()) } },
                             onProperties = { propertiesFor = selected.map { it.path.toString() } },
                             onBookmark = { single?.let { viewModel.toggleBookmark(it.path) }; viewModel.clearSelection() },

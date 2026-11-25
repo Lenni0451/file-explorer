@@ -63,7 +63,7 @@ import net.lenni0451.fileexplorer.R
 import net.lenni0451.fileexplorer.navigation.SearchRoute
 import net.lenni0451.fileexplorer.ui.browser.ItemCallbacks
 import net.lenni0451.fileexplorer.ui.browser.ListFileItem
-import net.lenni0451.fileexplorer.ui.openwith.OpenWithController
+import net.lenni0451.fileexplorer.ui.open.FileOpener
 import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileKind
 import net.lenni0451.fileexplorer.vfs.NaturalOrder
@@ -98,7 +98,7 @@ data class SearchState(
 class SearchViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val registry: VfsRegistry,
-    private val openWith: OpenWithController,
+    private val opener: FileOpener,
 ) : ViewModel() {
     val root: VfsPath = VfsPath.parse(savedStateHandle.toRoute<SearchRoute>().root)
 
@@ -131,7 +131,9 @@ class SearchViewModel @Inject constructor(
     }
 
     fun open(entry: FileEntry) {
-        viewModelScope.launch { openWith.open(entry) }
+        // Viewers page through the file's own folder.
+        val folder = entry.path.parent ?: return
+        viewModelScope.launch { opener.open(entry, folder) }
     }
 
     /** Breadth-first walk below [root]; results are published in batches so the list fills while searching. */

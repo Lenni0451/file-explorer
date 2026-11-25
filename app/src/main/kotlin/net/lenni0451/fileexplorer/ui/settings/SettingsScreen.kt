@@ -49,6 +49,7 @@ fun SettingsScreen(
     onOpenFolderOverrides: () -> Unit,
     onOpenDefaultViewOptions: () -> Unit,
     onOpenDefaultApps: () -> Unit,
+    onOpenPlayerSettings: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val operations by viewModel.operations.collectAsStateWithLifecycle()
@@ -58,6 +59,7 @@ fun SettingsScreen(
     val overrideCount by viewModel.overrideCount.collectAsStateWithLifecycle()
     val backBehavior by viewModel.backBehavior.collectAsStateWithLifecycle()
     val sheetTab by viewModel.viewSheetTab.collectAsStateWithLifecycle()
+    val viewers by viewModel.viewers.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
@@ -185,6 +187,47 @@ fun SettingsScreen(
                     ),
                     selected = operations.conflictDefault,
                     onSelect = viewModel::setConflictDefault,
+                )
+            }
+
+            item { SettingsSectionHeader(stringResource(R.string.settings_section_viewers)) }
+            item {
+                SettingsSwitchItem(
+                    title = stringResource(R.string.settings_viewer_images),
+                    summary = stringResource(R.string.settings_viewer_images_summary),
+                    checked = viewers.builtInImageViewer,
+                    onCheckedChange = viewModel::setBuiltInImageViewer,
+                )
+            }
+            item {
+                SettingsSwitchItem(
+                    title = stringResource(R.string.settings_viewer_player),
+                    summary = stringResource(R.string.settings_viewer_player_summary),
+                    checked = viewers.builtInPlayer,
+                    onCheckedChange = viewModel::setBuiltInPlayer,
+                )
+            }
+            item {
+                SettingsClickItem(
+                    title = stringResource(R.string.settings_player),
+                    summary = stringResource(R.string.settings_player_summary),
+                    onClick = onOpenPlayerSettings,
+                )
+            }
+            item {
+                SettingsSwitchItem(
+                    title = stringResource(R.string.settings_viewer_archives),
+                    summary = stringResource(R.string.settings_viewer_archives_summary),
+                    checked = viewers.browseArchives,
+                    onCheckedChange = viewModel::setBrowseArchives,
+                )
+            }
+            item {
+                SettingsSwitchItem(
+                    title = stringResource(R.string.settings_viewer_apk),
+                    summary = stringResource(R.string.settings_viewer_apk_summary),
+                    checked = viewers.apkDirectInstall,
+                    onCheckedChange = viewModel::setApkDirectInstall,
                 )
             }
 

@@ -42,6 +42,7 @@ import net.lenni0451.fileexplorer.data.TrashRepository
 import net.lenni0451.fileexplorer.navigation.BrowserRoute
 import net.lenni0451.fileexplorer.ops.OperationRequest
 import net.lenni0451.fileexplorer.ops.OperationsController
+import net.lenni0451.fileexplorer.ui.open.FileOpener
 import net.lenni0451.fileexplorer.ui.openwith.OpenWithController
 import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileListing
@@ -108,6 +109,7 @@ class BrowserViewModel @Inject constructor(
     private val trash: TrashRepository,
     private val bookmarks: BookmarkRepository,
     private val openWith: OpenWithController,
+    private val opener: FileOpener,
 ) : ViewModel() {
     private val startPath = VfsPath.parse(savedStateHandle.toRoute<BrowserRoute>().path)
 
@@ -441,8 +443,14 @@ class BrowserViewModel @Inject constructor(
 
     // --- Opening & bookmarks ---
 
+    /** Tap on a file: built-in viewer or default app. */
     fun openFile(entry: FileEntry) {
-        viewModelScope.launch { openWith.open(entry) }
+        viewModelScope.launch { opener.open(entry, current.value, uiState.value.entries) }
+    }
+
+    /** "Open with" from the menu: always asks which app. */
+    fun openWithChooser(entry: FileEntry) {
+        viewModelScope.launch { openWith.open(entry, forceChooser = true) }
     }
 
     fun openAs(entry: FileEntry, mime: String) {

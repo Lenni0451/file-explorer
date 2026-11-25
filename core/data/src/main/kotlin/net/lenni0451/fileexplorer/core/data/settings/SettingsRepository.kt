@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -14,6 +16,12 @@ import net.lenni0451.fileexplorer.core.model.ConflictDefault
 import net.lenni0451.fileexplorer.core.model.OpenWithRanking
 import net.lenni0451.fileexplorer.core.model.OpenWithSettings
 import net.lenni0451.fileexplorer.core.model.OperationSettings
+import net.lenni0451.fileexplorer.core.model.PlayMode
+import net.lenni0451.fileexplorer.core.model.PlayerSettings
+import net.lenni0451.fileexplorer.core.model.QueueScope
+import net.lenni0451.fileexplorer.core.model.ResumeMode
+import net.lenni0451.fileexplorer.core.model.VideoBackAction
+import net.lenni0451.fileexplorer.core.model.ViewerSettings
 import net.lenni0451.fileexplorer.core.model.ProgressDisplay
 import net.lenni0451.fileexplorer.core.model.SortBy
 import net.lenni0451.fileexplorer.core.model.ViewMode
@@ -91,6 +99,58 @@ class SettingsRepository @Inject constructor(
     suspend fun setOpenWithRanking(value: OpenWithRanking) = dataStore.edit { it[Keys.OPEN_WITH_RANKING] = value.name }
     suspend fun setUseSystemChooser(value: Boolean) = dataStore.edit { it[Keys.USE_SYSTEM_CHOOSER] = value }
 
+    // --- Viewers ---
+
+    val viewers: Flow<ViewerSettings> = dataStore.data.map { p ->
+        val d = ViewerSettings()
+        ViewerSettings(
+            builtInImageViewer = p[Keys.BUILT_IN_IMAGES] ?: d.builtInImageViewer,
+            builtInPlayer = p[Keys.BUILT_IN_PLAYER] ?: d.builtInPlayer,
+            browseArchives = p[Keys.BROWSE_ARCHIVES] ?: d.browseArchives,
+            apkDirectInstall = p[Keys.APK_DIRECT_INSTALL] ?: d.apkDirectInstall,
+        )
+    }.distinctUntilChanged()
+
+    suspend fun setBuiltInImageViewer(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_IMAGES] = value }
+    suspend fun setBuiltInPlayer(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_PLAYER] = value }
+    suspend fun setBrowseArchives(value: Boolean) = dataStore.edit { it[Keys.BROWSE_ARCHIVES] = value }
+    suspend fun setApkDirectInstall(value: Boolean) = dataStore.edit { it[Keys.APK_DIRECT_INSTALL] = value }
+
+    // --- Player ---
+
+    val player: Flow<PlayerSettings> = dataStore.data.map { p ->
+        val d = PlayerSettings()
+        PlayerSettings(
+            playMode = p[Keys.PLAY_MODE].toEnum(d.playMode),
+            shuffle = p[Keys.SHUFFLE] ?: d.shuffle,
+            speed = p[Keys.SPEED] ?: d.speed,
+            queueScope = p[Keys.QUEUE_SCOPE].toEnum(d.queueScope),
+            resume = p[Keys.RESUME].toEnum(d.resume),
+            autoPip = p[Keys.AUTO_PIP] ?: d.autoPip,
+            backgroundVideo = p[Keys.BACKGROUND_VIDEO] ?: d.backgroundVideo,
+            videoBackAction = p[Keys.VIDEO_BACK_ACTION].toEnum(d.videoBackAction),
+            openPlayerForAudio = p[Keys.OPEN_PLAYER_FOR_AUDIO] ?: d.openPlayerForAudio,
+            pauseOnDisconnect = p[Keys.PAUSE_ON_DISCONNECT] ?: d.pauseOnDisconnect,
+            seekStepSeconds = p[Keys.SEEK_STEP] ?: d.seekStepSeconds,
+            gestures = p[Keys.GESTURES] ?: d.gestures,
+            sleepTimerMinutes = p[Keys.SLEEP_MINUTES] ?: d.sleepTimerMinutes,
+        )
+    }.distinctUntilChanged()
+
+    suspend fun setPlayMode(value: PlayMode) = dataStore.edit { it[Keys.PLAY_MODE] = value.name }
+    suspend fun setShuffle(value: Boolean) = dataStore.edit { it[Keys.SHUFFLE] = value }
+    suspend fun setSpeed(value: Float) = dataStore.edit { it[Keys.SPEED] = value }
+    suspend fun setQueueScope(value: QueueScope) = dataStore.edit { it[Keys.QUEUE_SCOPE] = value.name }
+    suspend fun setResumeMode(value: ResumeMode) = dataStore.edit { it[Keys.RESUME] = value.name }
+    suspend fun setAutoPip(value: Boolean) = dataStore.edit { it[Keys.AUTO_PIP] = value }
+    suspend fun setBackgroundVideo(value: Boolean) = dataStore.edit { it[Keys.BACKGROUND_VIDEO] = value }
+    suspend fun setVideoBackAction(value: VideoBackAction) = dataStore.edit { it[Keys.VIDEO_BACK_ACTION] = value.name }
+    suspend fun setOpenPlayerForAudio(value: Boolean) = dataStore.edit { it[Keys.OPEN_PLAYER_FOR_AUDIO] = value }
+    suspend fun setPauseOnDisconnect(value: Boolean) = dataStore.edit { it[Keys.PAUSE_ON_DISCONNECT] = value }
+    suspend fun setSeekStep(seconds: Int) = dataStore.edit { it[Keys.SEEK_STEP] = seconds }
+    suspend fun setGestures(value: Boolean) = dataStore.edit { it[Keys.GESTURES] = value }
+    suspend fun setSleepTimerMinutes(value: Int) = dataStore.edit { it[Keys.SLEEP_MINUTES] = value }
+
     private fun Preferences.readViewOptions(): ViewOptions {
         val d = ViewOptions()
         return ViewOptions(
@@ -134,6 +194,25 @@ class SettingsRepository @Inject constructor(
 
         val OPEN_WITH_RANKING = stringPreferencesKey("open_with.ranking")
         val USE_SYSTEM_CHOOSER = booleanPreferencesKey("open_with.system_chooser")
+
+        val BUILT_IN_IMAGES = booleanPreferencesKey("viewer.images")
+        val BUILT_IN_PLAYER = booleanPreferencesKey("viewer.player")
+        val BROWSE_ARCHIVES = booleanPreferencesKey("viewer.archives")
+        val APK_DIRECT_INSTALL = booleanPreferencesKey("viewer.apk_direct_install")
+
+        val PLAY_MODE = stringPreferencesKey("player.play_mode")
+        val SHUFFLE = booleanPreferencesKey("player.shuffle")
+        val SPEED = floatPreferencesKey("player.speed")
+        val QUEUE_SCOPE = stringPreferencesKey("player.queue_scope")
+        val RESUME = stringPreferencesKey("player.resume")
+        val AUTO_PIP = booleanPreferencesKey("player.auto_pip")
+        val BACKGROUND_VIDEO = booleanPreferencesKey("player.background_video")
+        val VIDEO_BACK_ACTION = stringPreferencesKey("player.video_back_action")
+        val OPEN_PLAYER_FOR_AUDIO = booleanPreferencesKey("player.open_for_audio")
+        val PAUSE_ON_DISCONNECT = booleanPreferencesKey("player.pause_on_disconnect")
+        val SEEK_STEP = intPreferencesKey("player.seek_step")
+        val GESTURES = booleanPreferencesKey("player.gestures")
+        val SLEEP_MINUTES = intPreferencesKey("player.sleep_minutes")
     }
 }
 
