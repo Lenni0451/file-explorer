@@ -121,7 +121,8 @@ class SettingsRepository @Inject constructor(
     val player: Flow<PlayerSettings> = dataStore.data.map { p ->
         val d = PlayerSettings()
         PlayerSettings(
-            playMode = p[Keys.PLAY_MODE].toEnum(d.playMode),
+            // Before the queue became editable these were called PLAY_FOLDER / REPEAT_FOLDER.
+            playMode = p[Keys.PLAY_MODE]?.replace("_FOLDER", "_QUEUE").toEnum(d.playMode),
             shuffle = p[Keys.SHUFFLE] ?: d.shuffle,
             speed = p[Keys.SPEED] ?: d.speed,
             queueScope = p[Keys.QUEUE_SCOPE].toEnum(d.queueScope),

@@ -666,7 +666,7 @@ private fun SecondaryRow(
             Icon(
                 settings.playMode.icon(),
                 contentDescription = stringResource(R.string.player_mode, labels.getValue(settings.playMode)),
-                tint = if (settings.playMode == PlayMode.PLAY_FOLDER) inactive else active,
+                tint = if (settings.playMode == PlayMode.PLAY_QUEUE) inactive else active,
             )
         }
         IconButton(onClick = onToggleShuffle) {
@@ -723,17 +723,17 @@ private fun forwardIcon(seconds: Int) = when (seconds) {
 
 fun PlayMode.icon() = when (this) {
     PlayMode.PLAY_ONE -> Icons.Outlined.LooksOne
-    PlayMode.PLAY_FOLDER -> Icons.AutoMirrored.Outlined.PlaylistPlay
+    PlayMode.PLAY_QUEUE -> Icons.AutoMirrored.Outlined.PlaylistPlay
     PlayMode.REPEAT_ONE -> Icons.Outlined.RepeatOne
-    PlayMode.REPEAT_FOLDER -> Icons.Outlined.Repeat
+    PlayMode.REPEAT_QUEUE -> Icons.Outlined.Repeat
 }
 
 @Composable
 fun playModeLabels(): Map<PlayMode, String> = mapOf(
     PlayMode.PLAY_ONE to stringResource(R.string.play_mode_one),
-    PlayMode.PLAY_FOLDER to stringResource(R.string.play_mode_folder),
+    PlayMode.PLAY_QUEUE to stringResource(R.string.play_mode_queue),
     PlayMode.REPEAT_ONE to stringResource(R.string.play_mode_repeat_one),
-    PlayMode.REPEAT_FOLDER to stringResource(R.string.play_mode_repeat_folder),
+    PlayMode.REPEAT_QUEUE to stringResource(R.string.play_mode_repeat_queue),
 )
 
 /** Hides the system bars while a video plays without controls. */

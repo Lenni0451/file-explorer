@@ -15,10 +15,10 @@ enum class PlayMode {
     /** Play the started item, then stop. */
     PLAY_ONE,
 
-    /** Play the folder from the started item to the end, then stop. */
-    PLAY_FOLDER,
+    /** Play the queue from the current item to the end, then stop. */
+    PLAY_QUEUE,
     REPEAT_ONE,
-    REPEAT_FOLDER,
+    REPEAT_QUEUE,
     ;
 
     fun next(): PlayMode = entries[(ordinal + 1) % entries.size]
@@ -45,7 +45,7 @@ enum class VideoBackAction {
 }
 
 data class PlayerSettings(
-    val playMode: PlayMode = PlayMode.PLAY_FOLDER,
+    val playMode: PlayMode = PlayMode.PLAY_QUEUE,
     val shuffle: Boolean = false,
     val speed: Float = 1f,
     val queueScope: QueueScope = QueueScope.SAME_TYPE,

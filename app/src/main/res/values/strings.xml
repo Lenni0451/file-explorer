@@ -412,9 +412,9 @@
     <string name="player_error">Can\'t play this file</string>
     <string name="player_skip">Skip to next</string>
     <string name="play_mode_one">Play one, then stop</string>
-    <string name="play_mode_folder">Play folder, then stop</string>
+    <string name="play_mode_queue">Play queue, then stop</string>
     <string name="play_mode_repeat_one">Repeat one</string>
-    <string name="play_mode_repeat_folder">Repeat folder</string>
+    <string name="play_mode_repeat_queue">Repeat queue</string>
 
     <!-- Player settings -->
     <string name="settings_player">Player</string>

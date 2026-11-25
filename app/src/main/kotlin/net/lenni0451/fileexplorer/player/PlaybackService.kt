@@ -98,9 +98,9 @@ class PlaybackService : MediaSessionService() {
     private fun apply(new: PlayerSettings) {
         settings = new
         player.repeatMode = when (new.playMode) {
-            PlayMode.PLAY_ONE, PlayMode.PLAY_FOLDER -> Player.REPEAT_MODE_OFF
+            PlayMode.PLAY_ONE, PlayMode.PLAY_QUEUE -> Player.REPEAT_MODE_OFF
             PlayMode.REPEAT_ONE -> Player.REPEAT_MODE_ONE
-            PlayMode.REPEAT_FOLDER -> Player.REPEAT_MODE_ALL
+            PlayMode.REPEAT_QUEUE -> Player.REPEAT_MODE_ALL
         }
         player.shuffleModeEnabled = new.shuffle
         player.setPlaybackSpeed(new.speed)
@@ -177,8 +177,8 @@ class PlaybackService : MediaSessionService() {
         override fun onRepeatModeChanged(repeatMode: Int) {
             val mode = when (repeatMode) {
                 Player.REPEAT_MODE_ONE -> PlayMode.REPEAT_ONE
-                Player.REPEAT_MODE_ALL -> PlayMode.REPEAT_FOLDER
-                else -> if (settings.playMode == PlayMode.PLAY_ONE) PlayMode.PLAY_ONE else PlayMode.PLAY_FOLDER
+                Player.REPEAT_MODE_ALL -> PlayMode.REPEAT_QUEUE
+                else -> if (settings.playMode == PlayMode.PLAY_ONE) PlayMode.PLAY_ONE else PlayMode.PLAY_QUEUE
             }
             if (mode != settings.playMode) lifecycleScope.launch { settingsRepository.setPlayMode(mode) }
         }
