@@ -47,6 +47,8 @@ class LocalFileSystem @Inject constructor() : FileSystem, FileSystemProvider {
         if (file.exists()) file.usableSpace.takeIf { it > 0 || file.totalSpace > 0 } else null
     }
 
+    override suspend fun maxFileSize(path: VfsPath): Long? = io { FileSizeLimits.maxFileSize(path.toFile().absolutePath) }
+
     override suspend fun stat(path: VfsPath): FileEntry? = io {
         val file = path.toFile()
         if (file.exists()) file.toEntry(path) else null

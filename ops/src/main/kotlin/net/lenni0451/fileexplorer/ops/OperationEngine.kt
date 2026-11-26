@@ -115,11 +115,13 @@ class OperationEngine(
                     status = JobStatus.FAILED,
                     finishedAt = clock(),
                     conflict = null,
-                    errors = it.errors + JobError(
-                        path = (e as? VfsException.NotEnoughSpace)?.path ?: it.request.firstPath(),
-                        message = e.message ?: e.javaClass.simpleName,
-                        space = (e as? VfsException.NotEnoughSpace)?.let { s -> SpaceShortage(s.needed, s.available) },
-                    ),
+                    errors = it.errors + when (e) {
+                        is VfsException.NotEnoughSpace ->
+                            JobError(e.path, e.message.orEmpty(), JobErrorReason.NotEnoughSpace(e.needed, e.available))
+                        is VfsException.FileTooLarge ->
+                            JobError(e.path, e.message.orEmpty(), JobErrorReason.FileTooLarge(e.size, e.limit))
+                        else -> JobError(it.request.firstPath(), e.message ?: e.javaClass.simpleName)
+                    },
                 )
             }
         } finally {

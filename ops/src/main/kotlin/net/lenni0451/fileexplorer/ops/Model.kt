@@ -54,10 +54,15 @@ enum class ConflictPolicy { ASK, SKIP, OVERWRITE, KEEP_BOTH }
 
 data class Conflict(val source: VfsPath, val target: VfsPath, val targetIsDirectory: Boolean)
 
-data class JobError(val path: VfsPath, val message: String, val space: SpaceShortage? = null)
+data class JobError(val path: VfsPath, val message: String, val reason: JobErrorReason? = null)
 
-/** The destination was too small for the job, which stopped before writing anything. */
-data class SpaceShortage(val needed: Long, val available: Long)
+/** Errors the UI explains in its own words; the job stopped before writing anything. */
+sealed interface JobErrorReason {
+    data class NotEnoughSpace(val needed: Long, val available: Long) : JobErrorReason
+
+    /** [JobError.path] is bigger than the destination can store per file (FAT32). */
+    data class FileTooLarge(val size: Long, val limit: Long) : JobErrorReason
+}
 
 /** Immutable snapshot of one job, published through [OperationEngine.jobs]. */
 data class JobInfo(

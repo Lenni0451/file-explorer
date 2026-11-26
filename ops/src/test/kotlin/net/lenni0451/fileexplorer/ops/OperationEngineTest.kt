@@ -92,11 +92,29 @@ class OperationEngineTest {
         engine = OperationEngine(VfsRegistry(listOf(SmallDisk(LocalFileSystem(), free = 1200))), trash, scope)
         val job = runJob(OperationRequest.Copy(listOf(path("src/big.bin"), path("src/folder")), path("dst")))
         assertThat(job.status).isEqualTo(JobStatus.FAILED)
-        assertThat(job.errors.single().space).isEqualTo(SpaceShortage(needed = 1500, available = 1200))
+        assertThat(job.errors.single().reason).isEqualTo(JobErrorReason.NotEnoughSpace(needed = 1500, available = 1200))
         assertThat(tree("dst")).isEmpty()
         // A copy that fits goes through.
         val fits = runJob(OperationRequest.Copy(listOf(path("src/big.bin")), path("dst")))
         assertThat(fits.status).isEqualTo(JobStatus.COMPLETED)
+    }
+
+    @Test
+    fun fileTooLargeForTheDestinationFailsBeforeWriting() {
+        file("src/small.bin", "x".repeat(10))
+        file("src/folder/big.bin", "y".repeat(100))
+        dir("dst")
+        val fat = object : FileSystem by LocalFileSystem(), FileSystemProvider {
+            override val scheme = VfsPath.SCHEME_FILE
+            override fun fileSystemFor(path: VfsPath): FileSystem = this
+            override suspend fun maxFileSize(path: VfsPath): Long = 50
+        }
+        engine = OperationEngine(VfsRegistry(listOf(fat)), trash, scope)
+        val job = runJob(OperationRequest.Copy(listOf(path("src/small.bin"), path("src/folder")), path("dst")))
+        assertThat(job.status).isEqualTo(JobStatus.FAILED)
+        assertThat(job.errors.single().path).isEqualTo(path("src/folder/big.bin"))
+        assertThat(job.errors.single().reason).isEqualTo(JobErrorReason.FileTooLarge(size = 100, limit = 50))
+        assertThat(tree("dst")).isEmpty()
     }
 
     @Test

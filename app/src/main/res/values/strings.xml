@@ -165,6 +165,7 @@
     <string name="ops_status_cancelled">Cancelled</string>
     <string name="ops_status_done">Done</string>
     <string name="ops_error_no_space">Not enough space: needs %1$s, %2$s free</string>
+    <string name="ops_error_file_too_large">%1$s is too large for this drive: FAT32 can\'t store files of 4 GB or more. Format the drive as exFAT to store bigger files.</string>
     <plurals name="ops_status_errors"><item quantity="one">Finished with %d error</item><item quantity="other">Finished with %d errors</item></plurals>
     <plurals name="ops_status_skipped"><item quantity="one">Done, %d skipped</item><item quantity="other">Done, %d skipped</item></plurals>
     <string name="ops_progress_bytes">%1$s of %2$s</string>

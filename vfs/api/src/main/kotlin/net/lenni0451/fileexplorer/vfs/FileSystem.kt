@@ -42,6 +42,9 @@ interface FileSystem {
 
     /** Bytes that can still be written at [path] (a folder), or null if this file system can't tell. */
     suspend fun freeSpace(path: VfsPath): Long? = null
+
+    /** The largest single file that can be stored at [path] (4 GB on FAT32), or null if there is no known limit. */
+    suspend fun maxFileSize(path: VfsPath): Long? = null
 }
 
 /** Supplies the [FileSystem] for all paths with one [scheme]. */
@@ -82,6 +85,10 @@ sealed class VfsException(message: String, cause: Throwable? = null) : Exception
     /** The destination can't hold what is about to be written into it. */
     class NotEnoughSpace(val path: VfsPath, val needed: Long, val available: Long) :
         VfsException("Not enough space: $needed bytes needed, $available bytes free")
+
+    /** [path] is larger than the destination's file system can store in one file (FAT32: 4 GB). */
+    class FileTooLarge(val path: VfsPath, val size: Long, val limit: Long) :
+        VfsException("File too large for the destination: $size bytes, at most $limit bytes per file")
 
     /** The server can't be reached (offline, wrong host or port, timeout). */
     class Unreachable(message: String, cause: Throwable? = null) : VfsException(message, cause)

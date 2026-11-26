@@ -20,6 +20,9 @@ internal class Node(val entry: FileEntry, val children: List<Node>?) {
     /** Number of items (files and folders) including this one. */
     val count: Int = 1 + (children?.sumOf { it.count } ?: 0)
     val bytes: Long = if (entry.isDirectory) children?.sumOf { it.bytes } ?: 0 else entry.size.coerceAtLeast(0)
+
+    /** All files in this tree. */
+    fun files(): List<FileEntry> = if (entry.isDirectory) children.orEmpty().flatMap { it.files() } else listOf(entry)
 }
 
 internal object Operations {
@@ -92,6 +95,7 @@ internal object Operations {
         val alreadyDone = items.size - toCopy.size
         ctx.setTotals(alreadyDone + toCopy.sumOf { it.node!!.count }, toCopy.sumOf { it.node!!.bytes })
         ensureSpace(dstFs, destination, toCopy.sumOf { it.node!!.bytes })
+        ensureFileSizes(dstFs, destination, toCopy.flatMap { it.node!!.files() })
         for (item in toCopy) {
             copyNode(ctx, item.fs, dstFs, item.node!!, destination, move)
             ctx.changed(destination, if (move) item.entry.path.parent else null)
@@ -106,6 +110,13 @@ internal object Operations {
         if (needed <= 0) return
         val free = fs.freeSpace(dir) ?: return
         if (needed > free) throw VfsException.NotEnoughSpace(dir, needed, free)
+    }
+
+    /** Fails before anything is written if one of [files] is bigger than [dir] can store per file (FAT32). */
+    private suspend fun ensureFileSizes(fs: FileSystem, dir: VfsPath, files: List<FileEntry>) {
+        val limit = fs.maxFileSize(dir) ?: return
+        val tooLarge = files.maxByOrNull { it.size }?.takeIf { it.size > limit } ?: return
+        throw VfsException.FileTooLarge(tooLarge.path, tooLarge.size, limit)
     }
 
     private enum class MoveResult { DONE, SKIPPED, NEEDS_COPY }
@@ -431,7 +442,10 @@ internal object Operations {
             }
         }
         ctx.setTotals(sources.size, sources.sumOf { it.entry.size.coerceAtLeast(0) })
-        ensureSpace(ctx.registry.fileSystemFor(destination), destination, sources.sumOf { it.entry.size.coerceAtLeast(0) })
+        ctx.registry.fileSystemFor(destination).let { fs ->
+            ensureSpace(fs, destination, sources.sumOf { it.entry.size.coerceAtLeast(0) })
+            ensureFileSizes(fs, destination, sources.map { it.entry })
+        }
         for (source in sources) {
             ctx.checkpoint()
             ctx.current(source.name)

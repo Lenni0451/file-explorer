@@ -326,12 +326,14 @@ class BrowserViewModel @Inject constructor(
         else BrowserError.Other(message ?: javaClass.simpleName)
     }
 
-    // Removable volumes are mounted at /storage/<id>; internal storage at /storage/emulated/<user>.
+    // Removable volumes are mounted at /storage/<id>, or at /mnt/media_rw/<id> when Android doesn't mark them
+    // visible (some USB drives); internal storage is /storage/emulated/<user>.
     private fun isOnRemovedVolume(path: VfsPath): Boolean {
         if (path.scheme != VfsPath.SCHEME_FILE) return false
-        val segments = path.segments
-        if (segments.size < 2 || segments[0] != "storage" || segments[1] == "emulated" || segments[1] == "self") return false
-        return storageVolumes.volumeOf(path, volumes.value) == null
+        val s = path.segments
+        val removable = (s.size >= 2 && s[0] == "storage" && s[1] != "emulated" && s[1] != "self") ||
+            (s.size >= 3 && s[0] == "mnt" && s[1] == "media_rw")
+        return removable && storageVolumes.volumeOf(path, volumes.value) == null
     }
 
     private fun isAndroidRestricted(path: VfsPath): Boolean {
