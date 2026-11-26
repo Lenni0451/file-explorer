@@ -34,6 +34,7 @@
     <string name="browser_new_file">New file</string>
     <string name="browser_empty">This folder is empty</string>
     <string name="browser_error_not_found">This folder does not exist anymore</string>
+    <string name="browser_error_volume_removed">The storage device was removed. This folder opens again once it is connected.</string>
     <string name="browser_error_access_denied">This folder can\'t be opened</string>
     <string name="browser_error_restricted_hint">Android restricts access to the data folders of other apps.</string>
     <string name="browser_error_generic">Could not load this folder: %1$s</string>

@@ -71,6 +71,9 @@ data class Crumb(val label: String, val path: VfsPath)
 
 sealed interface BrowserError {
     data object NotFound : BrowserError
+
+    /** The folder was on a USB drive or SD card that isn't mounted (anymore). */
+    data object VolumeRemoved : BrowserError
     data class AccessDenied(val restrictedByAndroid: Boolean) : BrowserError
 
     /** An encrypted archive; [archive] is the archive file. */
@@ -227,7 +230,15 @@ class BrowserViewModel @Inject constructor(
         viewModelScope.launch {
             history.collect { savedStateHandle[KEY_HISTORY] = ArrayList(it.map(VfsPath::toString)) }
         }
-        viewModelScope.launch { volumes.value = storageVolumes.mounted() }
+        // USB drives and SD cards come and go while the app is open.
+        viewModelScope.launch {
+            var first = true
+            storageVolumes.observe().collect { vols ->
+                volumes.value = vols
+                if (!first && current.value.scheme == VfsPath.SCHEME_FILE) reloadRequests.emit(false)
+                first = false
+            }
+        }
         viewModelScope.launch {
             combine(current, reloadRequests.onStart { emit(false) }, ::Pair).collectLatest { (path, userInitiated) ->
                 load(path, userInitiated)
@@ -305,7 +316,7 @@ class BrowserViewModel @Inject constructor(
     }
 
     private fun VfsException.toBrowserError(path: VfsPath): BrowserError = when (this) {
-        is VfsException.NotFound -> BrowserError.NotFound
+        is VfsException.NotFound -> if (isOnRemovedVolume(path)) BrowserError.VolumeRemoved else BrowserError.NotFound
         is VfsException.AccessDenied -> BrowserError.AccessDenied(restrictedByAndroid = isAndroidRestricted(path))
         is VfsException.PasswordRequired -> BrowserError.PasswordRequired(this.path, wrong)
         is VfsException.AuthFailed, is VfsException.Untrusted, is VfsException.Unreachable ->
@@ -313,6 +324,14 @@ class BrowserViewModel @Inject constructor(
         is VfsException.Unsupported -> if (RemotePaths.isRemote(path)) BrowserError.Other(message.orEmpty()) else BrowserError.Unsupported
         else -> if (RemotePaths.isRemote(path)) BrowserError.Remote(this, RemotePaths.connectionId(path))
         else BrowserError.Other(message ?: javaClass.simpleName)
+    }
+
+    // Removable volumes are mounted at /storage/<id>; internal storage at /storage/emulated/<user>.
+    private fun isOnRemovedVolume(path: VfsPath): Boolean {
+        if (path.scheme != VfsPath.SCHEME_FILE) return false
+        val segments = path.segments
+        if (segments.size < 2 || segments[0] != "storage" || segments[1] == "emulated" || segments[1] == "self") return false
+        return storageVolumes.volumeOf(path, volumes.value) == null
     }
 
     private fun isAndroidRestricted(path: VfsPath): Boolean {

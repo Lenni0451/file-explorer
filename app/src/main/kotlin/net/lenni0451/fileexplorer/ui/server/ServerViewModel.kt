@@ -48,7 +48,7 @@ class ServerViewModel @Inject constructor(
             // "Share on network" from a folder's menu.
             savedStateHandle.toRoute<ServerRoute>().share?.let { settings.setServerRoot(it) }
         }
-        viewModelScope.launch { _volumes.value = storageVolumes.mounted() }
+        viewModelScope.launch { storageVolumes.observe().collect { _volumes.value = it } }
     }
 
     fun start() = controller.start()

@@ -72,6 +72,7 @@ import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DriveFileRenameOutline
 import androidx.compose.material.icons.outlined.FolderOff
+import androidx.compose.material.icons.outlined.UsbOff
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.automirrored.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.Refresh
@@ -839,6 +840,7 @@ private fun ErrorState(
     }
     val text = when (error) {
         BrowserError.NotFound -> stringResource(R.string.browser_error_not_found)
+        BrowserError.VolumeRemoved -> stringResource(R.string.browser_error_volume_removed)
         is BrowserError.AccessDenied -> stringResource(R.string.browser_error_access_denied) +
             if (error.restrictedByAndroid) "\n\n" + stringResource(R.string.browser_error_restricted_hint) else ""
         is BrowserError.PasswordRequired -> stringResource(if (error.wrong) R.string.archive_password_wrong else R.string.archive_locked)
@@ -851,7 +853,7 @@ private fun ErrorState(
             FilledTonalButton(onClick = { onEnterPassword(error) }) { Text(stringResource(R.string.archive_enter_password)) }
         }
     } else {
-        CenterMessage(text, icon = Icons.Outlined.FolderOff)
+        CenterMessage(text, icon = if (error == BrowserError.VolumeRemoved) Icons.Outlined.UsbOff else Icons.Outlined.FolderOff)
     }
 }
 

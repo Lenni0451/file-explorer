@@ -98,6 +98,11 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { bookmarkRepository.remove(bookmark.path) }
     }
 
+    init {
+        // USB drives and SD cards plugged in or removed while the home screen is showing.
+        viewModelScope.launch { storageVolumes.observe().collect { vols -> _state.update { it.copy(volumes = vols) } } }
+    }
+
     /** Called on every resume: permission, mounted volumes and free space may have changed. */
     fun refresh() {
         viewModelScope.launch {
