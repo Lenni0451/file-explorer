@@ -1,7 +1,7 @@
 # TODO
 
 ## Bugs
-- [ ] Opening a large zip/tar freezes the app
+- [x] Opening a large zip/tar freezes the app
 - [ ] Plugging in USB while the app is open doesn't refresh the UI
 - [ ] Copying to a storage device should check the available space first
 

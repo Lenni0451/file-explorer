@@ -6,6 +6,11 @@ import net.lenni0451.fileexplorer.vfs.FileSystem
 import net.lenni0451.fileexplorer.vfs.FileSystemProvider
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
+import net.lenni0451.fileexplorer.vfs.cancellableIo
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -61,9 +66,20 @@ class ArchiveFileSystem(
         true
     }
 
+    /** One lock per archive, so parallel callers (listing, password check, thumbnails) index it only once. */
+    private val indexLocks = ConcurrentHashMap<VfsPath, Mutex>()
+
+    // Indexing reads the whole archive (all of it for tar.gz): never on the caller's thread, which may be the UI.
     private suspend fun index(archive: VfsPath): Opened {
         val format = ArchiveFormat.of(archive.name) ?: throw VfsException.Unsupported("archive type of ${archive.name}")
         val file = localFile(archive)
+        return cancellableIo(onAbandoned = {}) {
+            val job = coroutineContext.job
+            indexLocks.computeIfAbsent(archive) { Mutex() }.withLock { indexBlocking(archive, format, file) { job.ensureActive() } }
+        }
+    }
+
+    private fun indexBlocking(archive: VfsPath, format: ArchiveFormat, file: File, check: () -> Unit): Opened {
         val password = passwords[archive]
         synchronized(open) {
             open[archive]?.let { cached ->
@@ -75,7 +91,7 @@ class ArchiveFileSystem(
             }
         }
         val reader = try {
-            openReader(format, file, password, tempDir)
+            openReader(format, file, password, tempDir, check)
         } catch (e: IOException) {
             throw e.toVfs(archive)
         }
@@ -128,23 +144,27 @@ class ArchiveFileSystem(
         val opened = index(archive)
         val entry = opened.byPath[innerPath(path)] ?: throw VfsException.NotFound(path)
         if (entry.isDirectory) throw VfsException.Io("Is a directory: $path")
-        val input = try {
-            opened.reader.open(entry)
-        } catch (e: IOException) {
-            throw e.toVfs(archive)
-        }
-        // InputStream.skipNBytes needs Android 13; skip() may skip less than asked.
-        var remaining = offset
-        while (remaining > 0) {
-            val skipped = input.skip(remaining)
-            if (skipped <= 0) {
-                if (input.read() < 0) break
-                remaining--
-            } else {
-                remaining -= skipped
+        // Some formats extract the entry into a temp file here.
+        return cancellableIo {
+            val job = coroutineContext.job
+            val input = try {
+                opened.reader.open(entry) { job.ensureActive() }
+            } catch (e: IOException) {
+                throw e.toVfs(archive)
             }
+            // InputStream.skipNBytes needs Android 13; skip() may skip less than asked.
+            var remaining = offset
+            while (remaining > 0) {
+                val skipped = input.skip(remaining)
+                if (skipped <= 0) {
+                    if (input.read() < 0) break
+                    remaining--
+                } else {
+                    remaining -= skipped
+                }
+            }
+            input
         }
-        return input
     }
 
     private fun IOException.toVfs(archive: VfsPath): VfsException = when (this) {

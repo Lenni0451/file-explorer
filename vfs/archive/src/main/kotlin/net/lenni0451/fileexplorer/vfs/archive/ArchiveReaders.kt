@@ -11,7 +11,9 @@ import net.lingala.zip4j.model.FileHeader as ZipHeader
 import org.apache.commons.compress.PasswordRequiredException
 import org.apache.commons.compress.archivers.sevenz.SevenZArchiveEntry
 import org.apache.commons.compress.archivers.sevenz.SevenZFile
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
+import org.apache.commons.compress.archivers.tar.TarFile
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream
 import org.tukaani.xz.XZInputStream
@@ -19,6 +21,7 @@ import java.io.BufferedInputStream
 import java.io.Closeable
 import java.io.File
 import java.io.FileInputStream
+import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 
@@ -42,16 +45,40 @@ internal class UnsupportedArchive(message: String) : IOException(message)
 internal interface ArchiveReader : Closeable {
     val entries: List<ArcEntry>
 
-    /** Opens a file entry. Safe to call from several threads. */
-    fun open(entry: ArcEntry): InputStream
+    /**
+     * Opens a file entry. Safe to call from several threads. [check] throws once the caller gave up; it is called
+     * while formats that can't seek read their way to the entry.
+     */
+    fun open(entry: ArcEntry, check: () -> Unit = {}): InputStream
 }
 
-internal fun openReader(format: ArchiveFormat, file: File, password: String?, tempDir: File): ArchiveReader = when (format) {
-    ArchiveFormat.ZIP -> ZipReader(file, password)
-    ArchiveFormat.SEVEN_Z -> SevenZReader(file, password, tempDir)
-    ArchiveFormat.RAR -> RarReader(file, password, tempDir)
-    ArchiveFormat.TAR, ArchiveFormat.TAR_GZ, ArchiveFormat.TAR_BZ2, ArchiveFormat.TAR_XZ -> TarReader(file, format, tempDir)
-    ArchiveFormat.GZ, ArchiveFormat.BZ2, ArchiveFormat.XZ -> SingleFileReader(file, format)
+/** [check] throws once the caller gave up; it is called regularly while the archive is indexed. */
+internal fun openReader(format: ArchiveFormat, file: File, password: String?, tempDir: File, check: () -> Unit = {}): ArchiveReader =
+    when (format) {
+        ArchiveFormat.ZIP -> ZipReader(file, password)
+        ArchiveFormat.SEVEN_Z -> SevenZReader(file, password, tempDir)
+        ArchiveFormat.RAR -> RarReader(file, password, tempDir)
+        ArchiveFormat.TAR -> PlainTarReader(file)
+        ArchiveFormat.TAR_GZ, ArchiveFormat.TAR_BZ2, ArchiveFormat.TAR_XZ -> TarReader(file, format, tempDir, check)
+        ArchiveFormat.GZ, ArchiveFormat.BZ2, ArchiveFormat.XZ -> SingleFileReader(file, format)
+    }
+
+/** Calls [check] before every read, so long sequential reads stop soon after their caller gave up. */
+private class CheckedInputStream(input: InputStream, private val check: () -> Unit) : FilterInputStream(input) {
+    override fun read(): Int {
+        check()
+        return super.read()
+    }
+
+    override fun read(b: ByteArray, off: Int, len: Int): Int {
+        check()
+        return super.read(b, off, len)
+    }
+
+    override fun skip(n: Long): Long {
+        check()
+        return super.skip(n)
+    }
 }
 
 /**
@@ -75,11 +102,11 @@ private fun decompress(format: ArchiveFormat, input: InputStream): InputStream {
 }
 
 /** Copies [input] into a temporary file that is deleted when the returned stream is closed. */
-private fun spool(input: InputStream, tempDir: File): InputStream {
+private fun spool(input: InputStream, tempDir: File, check: () -> Unit): InputStream {
     tempDir.mkdirs()
     val temp = File.createTempFile("entry", ".tmp", tempDir)
     try {
-        temp.outputStream().use { input.copyTo(it, 1 shl 16) }
+        temp.outputStream().use { CheckedInputStream(input, check).copyTo(it, 1 shl 16) }
     } catch (e: Throwable) {
         temp.delete()
         throw e
@@ -106,7 +133,7 @@ private class ZipReader(file: File, private val password: String?) : ArchiveRead
         throw IOException(e.message, e)
     }
 
-    override fun open(entry: ArcEntry): InputStream {
+    override fun open(entry: ArcEntry, check: () -> Unit): InputStream {
         if (entry.encrypted && password == null) throw NeedsPassword(wrong = false)
         return try {
             zip.getInputStream(entry.ref as ZipHeader)
@@ -138,9 +165,9 @@ private class SevenZReader(file: File, password: String?, private val tempDir: F
         ArcEntry(name, e.isDirectory, if (e.isDirectory) -1 else e.size, modified, encrypted = false, ordinal = i, ref = e)
     }
 
-    override fun open(entry: ArcEntry): InputStream = synchronized(this) {
+    override fun open(entry: ArcEntry, check: () -> Unit): InputStream = synchronized(this) {
         try {
-            sevenZ.getInputStream(entry.ref as SevenZArchiveEntry).use { spool(it, tempDir) }
+            sevenZ.getInputStream(entry.ref as SevenZArchiveEntry).use { spool(it, tempDir, check) }
         } catch (_: PasswordRequiredException) {
             throw NeedsPassword(wrong = false)
         } catch (e: IOException) {
@@ -171,7 +198,7 @@ private class RarReader(file: File, private val password: String?, private val t
         ArcEntry(name, h.isDirectory, h.fullUnpackSize, h.mTime?.time ?: 0L, h.isEncrypted, i, h)
     }
 
-    override fun open(entry: ArcEntry): InputStream = synchronized(this) {
+    override fun open(entry: ArcEntry, check: () -> Unit): InputStream = synchronized(this) {
         if (entry.encrypted && password == null) throw NeedsPassword(wrong = false)
         tempDir.mkdirs()
         val temp = File.createTempFile("entry", ".tmp", tempDir)
@@ -195,13 +222,47 @@ private class RarReader(file: File, private val password: String?, private val t
     override fun close() = archive.close()
 }
 
-// --- tar (optionally compressed): sequential only, so a cursor is kept for in-order reads ---
+// --- plain tar: random access, so listing only reads the headers and entries open without extracting ---
 
-private class TarReader(private val file: File, private val format: ArchiveFormat, private val tempDir: File) : ArchiveReader {
+private class PlainTarReader(file: File) : ArchiveReader {
+    private val tar = TarFile(file)
+
+    override val entries: List<ArcEntry> = tar.entries.mapIndexedNotNull { i, e ->
+        val name = normalizeEntryName(e.name) ?: return@mapIndexedNotNull null
+        if (!e.isFile && !e.isDirectory) return@mapIndexedNotNull null
+        ArcEntry(name, e.isDirectory, if (e.isDirectory) -1 else e.size, e.modTime.time, false, i, e)
+    }
+
+    // TarFile's entry streams move one shared file position without locking.
+    override fun open(entry: ArcEntry, check: () -> Unit): InputStream {
+        val input = synchronized(this) { tar.getInputStream(entry.ref as TarArchiveEntry) }
+        val lock = this
+        return object : FilterInputStream(input) {
+            override fun read(): Int = synchronized(lock) { super.read() }
+            override fun read(b: ByteArray, off: Int, len: Int): Int = synchronized(lock) { super.read(b, off, len) }
+            override fun skip(n: Long): Long = synchronized(lock) { super.skip(n) }
+        }
+    }
+
+    override fun close() = tar.close()
+}
+
+// --- compressed tar: sequential only, so a cursor is kept for in-order reads ---
+
+private class TarReader(
+    private val file: File,
+    private val format: ArchiveFormat,
+    private val tempDir: File,
+    indexCheck: () -> Unit,
+) : ArchiveReader {
     private var cursor: TarArchiveInputStream? = null
     private var cursorOrdinal = -1
 
+    /** The check of whoever reads right now; the cursor outlives single callers. */
+    @Volatile private var activeCheck: () -> Unit = indexCheck
+
     override val entries: List<ArcEntry> = buildList {
+        // Listing a compressed tar means decompressing all of it, which can take a while for big ones.
         newStream().use { tar ->
             var ordinal = 0
             while (true) {
@@ -213,12 +274,14 @@ private class TarReader(private val file: File, private val format: ArchiveForma
                 ordinal++
             }
         }
+        activeCheck = {}
     }
 
-    private fun newStream() = TarArchiveInputStream(decompress(format, FileInputStream(file)))
+    private fun newStream() = TarArchiveInputStream(decompress(format, CheckedInputStream(FileInputStream(file)) { activeCheck() }))
 
     /** Reading in archive order (as an extraction does) only ever moves forward through the file. */
-    override fun open(entry: ArcEntry): InputStream = synchronized(this) {
+    override fun open(entry: ArcEntry, check: () -> Unit): InputStream = synchronized(this) {
+        activeCheck = check
         var tar = cursor
         if (tar == null || cursorOrdinal >= entry.ordinal) {
             tar?.close()
@@ -230,7 +293,14 @@ private class TarReader(private val file: File, private val format: ArchiveForma
             tar.nextEntry ?: throw IOException("Entry vanished: ${entry.path}")
             cursorOrdinal++
         }
-        spool(tar, tempDir)
+        try {
+            spool(tar, tempDir, check)
+        } catch (e: Throwable) {
+            // Stopped in the middle of an entry: start over next time.
+            tar.close()
+            cursor = null
+            throw e
+        }
     }
 
     override fun close() {
@@ -253,7 +323,7 @@ private class SingleFileReader(private val file: File, private val format: Archi
         ),
     )
 
-    override fun open(entry: ArcEntry): InputStream = decompress(format, FileInputStream(file))
+    override fun open(entry: ArcEntry, check: () -> Unit): InputStream = decompress(format, FileInputStream(file))
 
     override fun close() = Unit
 }

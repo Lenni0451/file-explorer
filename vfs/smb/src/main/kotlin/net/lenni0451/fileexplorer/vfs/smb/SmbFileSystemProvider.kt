@@ -67,7 +67,8 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
     }
 
     private val sessions = SessionCache(
-        open = { remoteIo { connect(it) } },
+        // A session that connects after its caller gave up is closed right away.
+        open = { remoteIo(onAbandoned = { it.close() }) { connect(it) } },
         isAlive = { it.alive },
         close = { it.close() },
     )

@@ -1,0 +1,65 @@
+package net.lenni0451.fileexplorer.vfs
+
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+class CancellableIoTest {
+    private class Resource : AutoCloseable {
+        val closed = CompletableDeferred<Unit>()
+        override fun close() {
+            closed.complete(Unit)
+        }
+    }
+
+    @Test
+    fun returnsResultAndPropagatesErrors() = runBlocking {
+        assertThat(cancellableIo { 42 }).isEqualTo(42)
+        val error = runCatching { cancellableIo<Int> { throw IllegalStateException("boom") } }.exceptionOrNull()
+        assertThat(error).isInstanceOf(IllegalStateException::class.java)
+    }
+
+    @Test
+    fun cancelledCallerReturnsWhileBlockedAndLateResultIsClosed() = runBlocking {
+        val release = CountDownLatch(1)
+        val resource = Resource()
+        val caller = async(Dispatchers.Default) {
+            // Blocking like a connect that waits for its timeout: no suspension point to cancel at.
+            cancellableIo { release.await(10, TimeUnit.SECONDS); resource }
+        }
+        delay(100)
+        caller.cancel()
+        // The caller is done right away, although the work still blocks.
+        withTimeout(1000) { runCatching { caller.await() } }
+        assertThat(caller.isCancelled).isTrue()
+        assertThat(resource.closed.isCompleted).isFalse()
+        release.countDown()
+        withTimeout(5000) { resource.closed.await() }
+    }
+
+    @Test
+    fun workIsCancelledCooperatively() = runBlocking {
+        val stopped = CompletableDeferred<Throwable>()
+        val caller = async(Dispatchers.Default) {
+            cancellableIo {
+                try {
+                    delay(10_000)
+                } catch (e: CancellationException) {
+                    stopped.complete(e)
+                    throw e
+                }
+            }
+        }
+        delay(100)
+        caller.cancel()
+        assertThat(withTimeout(1000) { stopped.await() }).isInstanceOf(CancellationException::class.java)
+    }
+}

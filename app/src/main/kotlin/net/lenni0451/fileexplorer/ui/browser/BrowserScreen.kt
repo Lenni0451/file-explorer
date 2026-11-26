@@ -28,6 +28,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -403,7 +404,10 @@ fun BrowserScreen(
                             onTrust = { id, fingerprint -> viewModel.trustServer(id, fingerprint) },
                             hostOf = viewModel::hostOf,
                         )
-                        folderState == null || entries == null -> DelayedProgress()
+                        folderState == null || entries == null -> DelayedProgress(
+                            // Leaving the folder cancels its loading, e.g. a share that waits for its timeout.
+                            onCancel = { if (!viewModel.onBack()) onExit() },
+                        )
                         entries.isEmpty() -> CenterMessage(
                             stringResource(if (folderState.entries.isNullOrEmpty()) R.string.browser_empty else R.string.external_no_matching),
                         )
@@ -952,15 +956,29 @@ private fun locationChain(path: VfsPath): List<VfsPath> =
 private fun finishSpec(remaining: Float) =
     tween<Float>((FOLDER_ANIM_MILLIS * remaining.coerceIn(0f, 1f)).toInt(), easing = LinearOutSlowInEasing)
 
-/** Avoids a spinner flash for fast local listings. */
+/** Avoids a spinner flash for fast local listings; offers to give up when loading takes long. */
 @Composable
-private fun DelayedProgress() {
+private fun DelayedProgress(onCancel: () -> Unit) {
     var visible by remember { mutableStateOf(false) }
+    var slow by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(250)
         visible = true
+        delay(SLOW_LOAD_MILLIS - 250)
+        slow = true
     }
     if (visible) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator()
+            if (slow) {
+                Spacer(Modifier.height(16.dp))
+                TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) }
+            } else {
+                // Keeps the spinner in place when the button appears.
+                Spacer(Modifier.height(16.dp + ButtonDefaults.MinHeight))
+            }
+        }
     }
 }
+
+private const val SLOW_LOAD_MILLIS = 1500L

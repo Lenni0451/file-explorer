@@ -1,6 +1,7 @@
 package net.lenni0451.fileexplorer.vfs.archive
 
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
@@ -97,6 +98,51 @@ class ArchiveFileSystemTest {
         // Out of order reads restart the stream instead of failing.
         val root = ArchivePaths.root(local(file))
         runBlocking { assertThat(fs.readText(root.child("readme.txt"))).isEqualTo("hello") }
+    }
+
+    @Test
+    fun plainTar() {
+        val file = tmp.root.resolve("test.tar")
+        TarArchiveOutputStream(file.outputStream()).use { tar ->
+            for ((path, text) in files) {
+                val bytes = text.toByteArray()
+                tar.putArchiveEntry(TarArchiveEntry(path).apply { size = bytes.size.toLong() })
+                tar.write(bytes)
+                tar.closeArchiveEntry()
+            }
+        }
+        val fs = fs()
+        assertContent(fs, file)
+        // Random access: reading from an offset and reading entries in any order.
+        val b = ArchivePaths.root(local(file)).child("docs").child("deep").child("b.txt")
+        runBlocking {
+            assertThat(fs.openRead(b, offset = 9).use { it.readBytes().decodeToString() }).isEqualTo(files["docs/deep/b.txt"]!!.drop(9))
+        }
+    }
+
+    @Test
+    fun indexingCanBeCancelled() = runBlocking<Unit> {
+        // Big enough that decompressing all of it takes far longer than the cancellation may.
+        val file = tmp.root.resolve("big.tar.gz")
+        val random = java.util.Random(1)
+        TarArchiveOutputStream(GzipCompressorOutputStream(file.outputStream())).use { tar ->
+            val chunk = ByteArray(1 shl 20)
+            repeat(4) { i ->
+                tar.putArchiveEntry(TarArchiveEntry("blob$i").apply { size = 64L shl 20 })
+                repeat(64) { random.nextBytes(chunk); tar.write(chunk) }
+                tar.closeArchiveEntry()
+            }
+        }
+        val fs = fs()
+        val root = ArchivePaths.root(local(file))
+        val listing = async(kotlinx.coroutines.Dispatchers.Default) { fs.list(root) }
+        kotlinx.coroutines.delay(50)
+        val started = System.nanoTime()
+        listing.cancel()
+        runCatching { listing.await() }
+        assertThat((System.nanoTime() - started) / 1_000_000).isLessThan(200L)
+        // The archive can still be opened afterwards.
+        assertThat(fs.list(root).map { it.name }).containsExactly("blob0", "blob1", "blob2", "blob3")
     }
 
     @Test

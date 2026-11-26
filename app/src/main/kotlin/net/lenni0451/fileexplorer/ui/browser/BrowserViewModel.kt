@@ -7,6 +7,7 @@ import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -253,13 +254,14 @@ class BrowserViewModel @Inject constructor(
         }
     }
 
-    private suspend fun load(path: VfsPath, userInitiated: Boolean) {
+    // Navigating away cancels this (collectLatest), also while a slow share or a big archive is still opening.
+    private suspend fun load(path: VfsPath, userInitiated: Boolean) = coroutineScope {
         listing.update {
             if (it.path == path) it.copy(refreshing = userInitiated)
             else Listing(path, entries = listingCache[path], refreshing = false, error = null)
         }
         val started = System.currentTimeMillis()
-        if (path.scheme == ArchivePaths.SCHEME) viewModelScope.launch { runCatching { passwords.askIfLocked(ArchivePaths.archiveOf(path)) } }
+        if (path.scheme == ArchivePaths.SCHEME) launch { runCatching { passwords.askIfLocked(ArchivePaths.archiveOf(path)) } }
         val result = try {
             val entries = registry.fileSystemFor(path).list(path)
             listingCache[path] = entries

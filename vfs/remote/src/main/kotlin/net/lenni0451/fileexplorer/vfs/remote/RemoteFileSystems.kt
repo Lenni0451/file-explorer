@@ -1,13 +1,12 @@
 package net.lenni0451.fileexplorer.vfs.remote
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import net.lenni0451.fileexplorer.core.model.RemoteConnection
 import net.lenni0451.fileexplorer.core.model.RemoteProtocol
 import net.lenni0451.fileexplorer.vfs.FileSystem
 import net.lenni0451.fileexplorer.vfs.FileSystemProvider
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
+import net.lenni0451.fileexplorer.vfs.cancellableIo
 import java.io.IOException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
@@ -66,8 +65,14 @@ abstract class RemoteFileSystemProvider(protected val connections: ConnectionSou
         VfsPath.of(connection.protocol.scheme, connection.id.toString(), serverPath)
 }
 
-/** Runs [block] on the IO dispatcher, translating network errors into [VfsException]s. */
-suspend fun <T> remoteIo(block: suspend () -> T): T = withContext(Dispatchers.IO) {
+/**
+ * Runs [block] on the IO dispatcher, translating network errors into [VfsException]s. The caller can be cancelled
+ * at any time, even while a connect waits for its timeout; see [cancellableIo].
+ */
+suspend fun <T> remoteIo(
+    onAbandoned: (T) -> Unit = { (it as? AutoCloseable)?.close() },
+    block: suspend () -> T,
+): T = cancellableIo(onAbandoned) {
     try {
         block()
     } catch (e: VfsException) {
