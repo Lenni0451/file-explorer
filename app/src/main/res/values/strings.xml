@@ -18,6 +18,17 @@
     <string name="home_section_storage">Storage</string>
     <string name="home_section_folders">Folders</string>
     <string name="home_storage_free">%1$s free of %2$s</string>
+    <!-- Free space line of a USB drive or SD card followed by its file system, e.g. "12 GB free of 31 GB · FAT32" -->
+    <string name="home_storage_with_fs">%1$s · %2$s</string>
+    <string name="home_system_root">System root</string>
+    <string name="home_edit_layout">Edit home screen</string>
+    <string name="settings_home_layout">Home screen</string>
+    <string name="settings_home_layout_summary">Order of sections and entries, and which are shown</string>
+    <string name="home_layout_section_empty">Nothing here right now</string>
+    <string name="home_layout_reset_title">Reset the home screen?</string>
+    <string name="home_layout_reset_text">All sections and entries go back to their original order and visibility.</string>
+    <string name="action_move_up">Move up</string>
+    <string name="action_move_down">Move down</string>
     <string name="home_permission_title">Storage access needed</string>
     <string name="home_permission_text">To browse and manage all your files, allow File Explorer to access all files on this device.</string>
     <string name="home_permission_grant">Allow access</string>
@@ -222,6 +233,7 @@
     <plurals name="props_folders"><item quantity="one">%d folder</item><item quantity="other">%d folders</item></plurals>
     <string name="props_modified">Modified</string>
     <string name="props_access">Access</string>
+    <string name="props_file_system">File system</string>
     <string name="props_access_rw">Read and write</string>
     <string name="props_access_ro">Read only</string>
     <string name="props_calculating">Calculating…</string>

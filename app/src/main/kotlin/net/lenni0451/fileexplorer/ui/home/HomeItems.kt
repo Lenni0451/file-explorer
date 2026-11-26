@@ -1,0 +1,311 @@
+package net.lenni0451.fileexplorer.ui.home
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Lan
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.SdCard
+import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.outlined.Usb
+import androidx.compose.material.icons.outlined.WifiTethering
+import androidx.compose.material.icons.outlined.AccountTree
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import net.lenni0451.fileexplorer.R
+import net.lenni0451.fileexplorer.core.model.HomeKeys
+import net.lenni0451.fileexplorer.core.model.HomeSection
+import net.lenni0451.fileexplorer.core.model.RemoteConnection
+import net.lenni0451.fileexplorer.core.model.RemoteProtocol
+import net.lenni0451.fileexplorer.data.Bookmark
+import net.lenni0451.fileexplorer.data.label
+import net.lenni0451.fileexplorer.ui.common.formatSize
+import net.lenni0451.fileexplorer.ui.common.icon
+import net.lenni0451.fileexplorer.ui.common.tint
+import net.lenni0451.fileexplorer.ui.connections.label
+import net.lenni0451.fileexplorer.ui.external.ExternalMode
+import net.lenni0451.fileexplorer.vfs.FileKind
+import net.lenni0451.fileexplorer.vfs.VfsPath
+import net.lenni0451.fileexplorer.vfs.local.VolumeInfo
+import net.lenni0451.fileexplorer.vfs.media.LibraryCategory
+
+/** One entry of the home screen: a wide card (volumes, the system root) or a tile. */
+internal class HomeItem(
+    val key: String,
+    val label: String,
+    val icon: ImageVector,
+    val tint: Color,
+    val wide: Boolean = false,
+    val subtitle: String? = null,
+    /** Free space bar for storage volumes. */
+    val volume: VolumeInfo? = null,
+    val busy: Boolean = false,
+    val onClick: () -> Unit = {},
+    val onLongClick: (() -> Unit)? = null,
+)
+
+@get:StringRes
+internal val HomeSection.label: Int
+    get() = when (this) {
+        HomeSection.STORAGE -> R.string.home_section_storage
+        HomeSection.FOLDERS -> R.string.home_section_folders
+        HomeSection.LIBRARY -> R.string.home_section_library
+        HomeSection.NETWORK -> R.string.home_section_network
+        HomeSection.BOOKMARKS -> R.string.home_section_bookmarks
+    }
+
+/** Everything the home screen can show, by section, in its natural order and before the user's layout. */
+@Composable
+internal fun homeItems(
+    state: HomeUiState,
+    connections: List<RemoteConnection>,
+    bookmarks: List<Bookmark>,
+    serverRunning: Boolean,
+    opening: Long?,
+    external: ExternalMode?,
+    canEditConnections: Boolean,
+    hasServer: Boolean,
+    onOpenFolder: (VfsPath) -> Unit = {},
+    onOpenTrash: () -> Unit = {},
+    onOpenServer: () -> Unit = {},
+    onOpenConnection: (RemoteConnection) -> Unit = {},
+    onConnectionMenu: (RemoteConnection) -> Unit = {},
+    onAddConnection: () -> Unit = {},
+    onBookmarkMenu: (Bookmark) -> Unit = {},
+): Map<HomeSection, List<HomeItem>> {
+    val context = LocalContext.current
+    val primary = MaterialTheme.colorScheme.primary
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val folderTint = FileKind.FOLDER.tint()
+
+    val storage = buildList {
+        add(
+            HomeItem(
+                key = HomeKeys.ROOT,
+                label = stringResource(R.string.home_system_root),
+                icon = Icons.Outlined.AccountTree,
+                tint = primary,
+                wide = true,
+                subtitle = "/",
+                onClick = { onOpenFolder(VfsPath.local("/")) },
+            ),
+        )
+        state.volumes.forEach { volume ->
+            val free = stringResource(
+                R.string.home_storage_free,
+                formatSize(context, volume.freeBytes),
+                formatSize(context, volume.totalBytes),
+            )
+            add(
+                HomeItem(
+                    key = HomeKeys.volume(volume.root.path),
+                    label = volume.label,
+                    icon = volume.icon,
+                    tint = primary,
+                    wide = true,
+                    // Internal storage's file system is the phone's business; a drive's decides what it can hold.
+                    subtitle = volume.fileSystem?.takeIf { !volume.isPrimary }
+                        ?.let { stringResource(R.string.home_storage_with_fs, free, it) } ?: free,
+                    volume = volume,
+                    onClick = { onOpenFolder(volume.root) },
+                ),
+            )
+        }
+    }
+
+    val folders = buildList {
+        state.folders.forEach { folder ->
+            add(HomeItem(folder.key, stringResource(folder.label), Icons.Filled.Folder, folderTint, onClick = { onOpenFolder(folder.path) }))
+        }
+        if (external == null) {
+            add(HomeItem(HomeKeys.TRASH, stringResource(R.string.home_recycle_bin), Icons.Outlined.Delete, muted, onClick = onOpenTrash))
+        }
+    }
+
+    // The library is read-only: useful for picking, not for saving.
+    val library = if (external is ExternalMode.Save) emptyList() else LibraryCategory.entries.map { category ->
+        HomeItem(
+            key = HomeKeys.library(category.id),
+            label = stringResource(category.label),
+            icon = category.icon,
+            tint = category.kind?.tint() ?: primary,
+            onClick = { onOpenFolder(category.path) },
+        )
+    }
+
+    val network = buildList {
+        if (hasServer) {
+            add(
+                HomeItem(
+                    key = HomeKeys.SERVER,
+                    label = stringResource(R.string.server_title_short),
+                    icon = Icons.Outlined.WifiTethering,
+                    tint = if (serverRunning) primary else muted,
+                    subtitle = stringResource(if (serverRunning) R.string.server_on else R.string.server_off),
+                    onClick = onOpenServer,
+                ),
+            )
+        }
+        connections.forEach { connection ->
+            add(
+                HomeItem(
+                    key = HomeKeys.connection(connection.id),
+                    label = connection.displayName,
+                    icon = connection.protocol.icon,
+                    tint = MaterialTheme.colorScheme.tertiary,
+                    subtitle = stringResource(connection.protocol.label),
+                    busy = opening == connection.id,
+                    onClick = { onOpenConnection(connection) },
+                    onLongClick = if (canEditConnections) { { onConnectionMenu(connection) } } else null,
+                ),
+            )
+        }
+        if (canEditConnections) {
+            add(HomeItem(HomeKeys.ADD_CONNECTION, stringResource(R.string.home_add_connection), Icons.Outlined.Add, muted, onClick = onAddConnection))
+        }
+    }
+
+    val bookmarkItems = bookmarks.map { bookmark ->
+        HomeItem(
+            key = HomeKeys.bookmark(bookmark.path.toString()),
+            label = bookmark.label,
+            icon = Icons.Filled.Bookmark,
+            tint = folderTint,
+            onClick = { onOpenFolder(bookmark.path) },
+            onLongClick = { onBookmarkMenu(bookmark) },
+        )
+    }
+
+    return mapOf(
+        HomeSection.STORAGE to storage,
+        HomeSection.FOLDERS to folders,
+        HomeSection.LIBRARY to library,
+        HomeSection.NETWORK to network,
+        HomeSection.BOOKMARKS to bookmarkItems,
+    )
+}
+
+@Composable
+internal fun HomeItemView(item: HomeItem) {
+    if (item.wide) WideCard(item) else Tile(item)
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun WideCard(item: HomeItem) {
+    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(onClick = item.onClick, onLongClick = item.onLongClick)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(item.icon, contentDescription = null, tint = item.tint, modifier = Modifier.size(36.dp))
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(item.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                item.volume?.let { volume ->
+                    Spacer(Modifier.height(8.dp))
+                    LinearProgressIndicator(
+                        progress = { volume.usedFraction },
+                        modifier = Modifier.fillMaxWidth(),
+                        drawStopIndicator = {},
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
+                item.subtitle?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Tile(item: HomeItem) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(onClick = item.onClick, onLongClick = item.onLongClick)
+                .padding(vertical = 16.dp, horizontal = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (item.busy) {
+                CircularProgressIndicator(Modifier.size(36.dp).padding(4.dp), strokeWidth = 3.dp)
+            } else {
+                Icon(item.icon, contentDescription = null, tint = item.tint, modifier = Modifier.size(36.dp))
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(item.label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (item.subtitle != null) {
+                Text(item.subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+        }
+    }
+}
+
+private val VolumeInfo.icon: ImageVector
+    get() = when {
+        isPrimary -> Icons.Outlined.PhoneAndroid
+        label.contains("usb", ignoreCase = true) -> Icons.Outlined.Usb
+        else -> Icons.Outlined.SdCard
+    }
+
+private val LibraryCategory.kind: FileKind?
+    get() = when (this) {
+        LibraryCategory.IMAGES -> FileKind.IMAGE
+        LibraryCategory.AUDIO -> FileKind.AUDIO
+        LibraryCategory.VIDEOS -> FileKind.VIDEO
+        LibraryCategory.DOCUMENTS -> FileKind.DOCUMENT
+        LibraryCategory.APKS -> FileKind.APK
+        LibraryCategory.ARCHIVES -> FileKind.ARCHIVE
+        LibraryCategory.RECENT -> null
+    }
+
+private val LibraryCategory.icon: ImageVector
+    get() = kind?.icon() ?: Icons.Outlined.History
+
+private val RemoteProtocol.icon: ImageVector
+    get() = when (this) {
+        RemoteProtocol.SMB -> Icons.Outlined.Lan
+        RemoteProtocol.FTP -> Icons.Outlined.Dns
+        RemoteProtocol.SFTP -> Icons.Outlined.Terminal
+    }

@@ -34,6 +34,8 @@ data class VolumeInfo(
     val isRemovable: Boolean,
     val totalBytes: Long,
     val freeBytes: Long,
+    /** "FAT32", "exFAT", ... if it can be told. */
+    val fileSystem: String? = null,
 ) {
     val usedBytes: Long get() = (totalBytes - freeBytes).coerceAtLeast(0)
     val usedFraction: Float get() = if (totalBytes <= 0) 0f else usedBytes.toFloat() / totalBytes
@@ -101,6 +103,7 @@ class StorageVolumes @Inject constructor(
             isRemovable = isRemovable,
             totalBytes = stat?.totalBytes ?: 0,
             freeBytes = stat?.availableBytes ?: 0,
+            fileSystem = FileSystemTypes.displayName(dir.absolutePath),
         )
     }
 

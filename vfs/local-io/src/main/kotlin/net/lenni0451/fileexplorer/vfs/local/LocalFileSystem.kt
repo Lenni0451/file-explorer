@@ -30,7 +30,8 @@ class LocalFileSystem @Inject constructor() : FileSystem, FileSystemProvider {
 
     override suspend fun list(dir: VfsPath): List<FileEntry> = io {
         val file = dir.toFile()
-        val children = file.listFiles()
+        // Apps may not list "/" itself, but can still reach most folders in it.
+        val children = file.listFiles() ?: if (dir.isRoot) rootFolders() else null
         if (children == null) {
             when {
                 !file.exists() -> throw VfsException.NotFound(dir)
@@ -40,6 +41,8 @@ class LocalFileSystem @Inject constructor() : FileSystem, FileSystemProvider {
         }
         children.map { it.toEntry(dir.child(it.name)) }
     }
+
+    private fun rootFolders(): Array<File> = ROOT_FOLDERS.map { File("/", it) }.filter { it.exists() }.toTypedArray()
 
     override suspend fun freeSpace(path: VfsPath): Long? = io {
         // File.usableSpace is 0 for paths that don't exist (or can't be queried): unknown, not full.
@@ -128,6 +131,16 @@ class LocalFileSystem @Inject constructor() : FileSystem, FileSystemProvider {
     }
 
     private suspend inline fun <T> io(crossinline block: () -> T): T = withContext(Dispatchers.IO) { block() }
+
+    private companion object {
+        /** Top-level folders of Android devices (AOSP plus common vendor additions). */
+        val ROOT_FOLDERS = listOf(
+            "acct", "apex", "bin", "cache", "config", "d", "data", "data_mirror", "debug_ramdisk", "dev", "efs", "etc",
+            "linkerconfig", "metadata", "mnt", "odm", "odm_dlkm", "oem", "postinstall", "proc", "product", "sdcard",
+            "second_stage_resources", "storage", "sys", "system", "system_dlkm", "system_ext", "tmp", "vendor",
+            "vendor_dlkm",
+        )
+    }
 }
 
 fun VfsPath.toFile(): File {

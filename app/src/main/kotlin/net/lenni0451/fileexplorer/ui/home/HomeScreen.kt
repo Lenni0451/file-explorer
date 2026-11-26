@@ -8,6 +8,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DashboardCustomize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
@@ -99,6 +100,8 @@ fun HomeScreen(
     onEditConnection: ((Long) -> Unit)? = null,
     /** Opens "Access from network"; null hides it. */
     onOpenServer: (() -> Unit)? = null,
+    /** Opens the home screen editor; null hides the button. */
+    onEditLayout: (() -> Unit)? = null,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val connections by viewModel.connections.collectAsStateWithLifecycle()
@@ -111,6 +114,7 @@ fun HomeScreen(
     val external = LocalExternalMode.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
+    val layout by viewModel.layout.collectAsStateWithLifecycle()
     var removeBookmark by remember { mutableStateOf<Bookmark?>(null) }
     LifecycleResumeEffect(Unit) {
         viewModel.refresh()
@@ -130,6 +134,11 @@ fun HomeScreen(
                     }
                 },
                 actions = {
+                    if (external == null && onEditLayout != null) {
+                        IconButton(onClick = onEditLayout) {
+                            Icon(Icons.Outlined.DashboardCustomize, contentDescription = stringResource(R.string.home_edit_layout))
+                        }
+                    }
                     if (external == null) {
                         IconButton(onClick = onOpenSettings) {
                             Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.action_settings))
@@ -139,92 +148,52 @@ fun HomeScreen(
             )
         },
     ) { padding ->
+        val items = homeItems(
+            state = state,
+            connections = connections,
+            bookmarks = bookmarks,
+            serverRunning = serverRunning,
+            opening = opening,
+            external = external,
+            canEditConnections = onEditConnection != null,
+            hasServer = onOpenServer != null,
+            onOpenFolder = onOpenFolder,
+            onOpenTrash = onOpenTrash,
+            onOpenServer = { onOpenServer?.invoke() },
+            onOpenConnection = { openConnection(it) },
+            onConnectionMenu = { connectionMenu = it },
+            onAddConnection = { onEditConnection?.invoke(0) },
+            onBookmarkMenu = { removeBookmark = it },
+        )
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 104.dp),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = padding.calculateTopPadding(),
+                // Minus the spacing after the invisible "top" item.
+                top = (padding.calculateTopPadding() - 12.dp).coerceAtLeast(0.dp),
                 bottom = padding.calculateBottomPadding() + 16.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // The grid keeps its first visible item in place when items appear above it. Volumes and the layout
+            // arrive a moment after the rest, so without a fixed first item the screen would open scrolled down.
+            item(key = "top", span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(0.dp)) }
             if (!state.hasStorageAccess) {
                 item(span = { GridItemSpan(maxLineSpan) }) { PermissionCard() }
             }
-
-            item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.home_section_storage)) }
-            items(state.volumes, key = { it.root.toString() }, span = { GridItemSpan(maxLineSpan) }) { volume ->
-                VolumeCard(volume, onClick = { onOpenFolder(volume.root) })
-            }
-
-            item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.home_section_folders)) }
-            items(state.folders, key = { it.path.toString() }) { folder ->
-                FolderTile(stringResource(folder.label), onClick = { onOpenFolder(folder.path) })
-            }
-            if (external == null) item(key = "trash") {
-                FolderTile(
-                    stringResource(R.string.home_recycle_bin),
-                    icon = Icons.Outlined.Delete,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    onClick = onOpenTrash,
-                )
-            }
-
-            // The library is read-only: useful for picking, not for saving.
-            if (external !is ExternalMode.Save) item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.home_section_library)) }
-            if (external !is ExternalMode.Save) items(LibraryCategory.entries, key = { "lib:" + it.id }) { category ->
-                val kind = category.kind
-                FolderTile(
-                    stringResource(category.label),
-                    icon = category.icon,
-                    tint = kind?.tint() ?: MaterialTheme.colorScheme.primary,
-                    onClick = { onOpenFolder(category.path) },
-                )
-            }
-
-            if (connections.isNotEmpty() || onEditConnection != null || onOpenServer != null) {
-                item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.home_section_network)) }
-                if (onOpenServer != null) item(key = "server") {
-                    FolderTile(
-                        stringResource(R.string.server_title_short),
-                        icon = Icons.Outlined.WifiTethering,
-                        tint = if (serverRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        subtitle = stringResource(if (serverRunning) R.string.server_on else R.string.server_off),
-                        onClick = onOpenServer,
-                    )
+            // Nothing until the layout is read (a moment), so the default order doesn't flash first.
+            val l = layout ?: return@LazyVerticalGrid
+            for (section in l.orderedSections) {
+                if (!l.isVisible(section)) continue
+                val visible = l.order(section, items[section].orEmpty()) { it.key }.filter { l.isVisible(it.key) }
+                if (visible.isEmpty()) continue
+                item(key = "section:" + section.name, span = { GridItemSpan(maxLineSpan) }) {
+                    SectionTitle(stringResource(section.label))
                 }
-                items(connections, key = { "conn:" + it.id }) { connection ->
-                    FolderTile(
-                        connection.displayName,
-                        icon = connection.protocol.icon,
-                        tint = MaterialTheme.colorScheme.tertiary,
-                        subtitle = stringResource(connection.protocol.label),
-                        busy = opening == connection.id,
-                        onClick = { openConnection(connection) },
-                        onLongClick = if (onEditConnection != null) { { connectionMenu = connection } } else null,
-                    )
-                }
-                if (onEditConnection != null) item(key = "conn:add") {
-                    FolderTile(
-                        stringResource(R.string.home_add_connection),
-                        icon = Icons.Outlined.Add,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        onClick = { onEditConnection(0) },
-                    )
-                }
-            }
-
-            if (bookmarks.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.home_section_bookmarks)) }
-                items(bookmarks, key = { "bm:" + it.path }) { bookmark ->
-                    FolderTile(
-                        bookmark.label,
-                        icon = Icons.Filled.Bookmark,
-                        onClick = { onOpenFolder(bookmark.path) },
-                        onLongClick = { removeBookmark = bookmark },
-                    )
+                items(visible, key = { it.key }, span = { GridItemSpan(if (it.wide) maxLineSpan else 1) }) { item ->
+                    HomeItemView(item)
                 }
             }
         }
@@ -278,20 +247,6 @@ fun externalTitle(mode: ExternalMode?): String? = when (mode) {
     is ExternalMode.Save -> stringResource(R.string.external_save_to)
 }
 
-private val LibraryCategory.kind: FileKind?
-    get() = when (this) {
-        LibraryCategory.IMAGES -> FileKind.IMAGE
-        LibraryCategory.AUDIO -> FileKind.AUDIO
-        LibraryCategory.VIDEOS -> FileKind.VIDEO
-        LibraryCategory.DOCUMENTS -> FileKind.DOCUMENT
-        LibraryCategory.APKS -> FileKind.APK
-        LibraryCategory.ARCHIVES -> FileKind.ARCHIVE
-        LibraryCategory.RECENT -> null
-    }
-
-private val LibraryCategory.icon: ImageVector
-    get() = kind?.icon() ?: Icons.Outlined.History
-
 @Composable
 private fun SectionTitle(text: String) {
     Text(
@@ -333,78 +288,6 @@ private fun PermissionCard() {
 }
 
 @Composable
-private fun VolumeCard(volume: VolumeInfo, onClick: () -> Unit) {
-    val context = LocalContext.current
-    ElevatedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = when {
-                    volume.isPrimary -> Icons.Outlined.PhoneAndroid
-                    volume.label.contains("usb", ignoreCase = true) -> Icons.Outlined.Usb
-                    else -> Icons.Outlined.SdCard
-                },
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(36.dp),
-            )
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(volume.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(8.dp))
-                LinearProgressIndicator(
-                    progress = { volume.usedFraction },
-                    modifier = Modifier.fillMaxWidth(),
-                    drawStopIndicator = {},
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    stringResource(
-                        R.string.home_storage_free,
-                        formatSize(context, volume.freeBytes),
-                        formatSize(context, volume.totalBytes),
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun FolderTile(
-    label: String,
-    onClick: () -> Unit,
-    icon: ImageVector = Icons.Filled.Folder,
-    tint: Color = FileKind.FOLDER.tint(),
-    onLongClick: (() -> Unit)? = null,
-    subtitle: String? = null,
-    busy: Boolean = false,
-) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(vertical = 16.dp, horizontal = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (busy) {
-                CircularProgressIndicator(Modifier.size(36.dp).padding(4.dp), strokeWidth = 3.dp)
-            } else {
-                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(36.dp))
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            }
-        }
-    }
-}
-
-@Composable
 private fun MenuRow(label: String, icon: ImageVector, onClick: () -> Unit) {
     Row(
         Modifier
@@ -418,10 +301,3 @@ private fun MenuRow(label: String, icon: ImageVector, onClick: () -> Unit) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
     }
 }
-
-private val RemoteProtocol.icon: ImageVector
-    get() = when (this) {
-        RemoteProtocol.SMB -> Icons.Outlined.Lan
-        RemoteProtocol.FTP -> Icons.Outlined.Dns
-        RemoteProtocol.SFTP -> Icons.Outlined.Terminal
-    }

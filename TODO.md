@@ -6,9 +6,9 @@
 - [x] Copying to a storage device should check the available space first
 
 ## Home screen
-- [ ] Reorder and disable home screen categories and entries
-- [ ] Show the file system of USB devices (also on the home screen)
-- [ ] Option (default off): show the system root `/` at the top of the home screen
+- [x] Reorder and disable home screen categories and entries
+- [x] Show the file system of USB devices (also on the home screen)
+- [x] Option (default off): show the system root `/` at the top of the home screen
 
 ## Browser
 - [ ] File sizes in MiB/GiB/… (binary units)

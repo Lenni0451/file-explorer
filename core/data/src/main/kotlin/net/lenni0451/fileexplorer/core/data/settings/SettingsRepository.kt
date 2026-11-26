@@ -8,11 +8,14 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import net.lenni0451.fileexplorer.core.model.BackBehavior
 import net.lenni0451.fileexplorer.core.model.ConflictDefault
+import net.lenni0451.fileexplorer.core.model.HomeLayout
+import net.lenni0451.fileexplorer.core.model.HomeSection
 import net.lenni0451.fileexplorer.core.model.OpenWithRanking
 import net.lenni0451.fileexplorer.core.model.OpenWithSettings
 import net.lenni0451.fileexplorer.core.model.OperationSettings
@@ -72,6 +75,37 @@ class SettingsRepository @Inject constructor(
         .distinctUntilChanged()
 
     suspend fun setViewSheetTab(value: ViewSheetTab) = dataStore.edit { it[Keys.VIEW_SHEET_TAB] = value.name }
+
+    // --- Home screen ---
+
+    val homeLayout: Flow<HomeLayout> = dataStore.data.map { p ->
+        val d = HomeLayout()
+        HomeLayout(
+            sections = p[Keys.HOME_SECTIONS]?.split(SEPARATOR)?.mapNotNull { name -> HomeSection.entries.firstOrNull { it.name == name } }
+                ?: d.sections,
+            hiddenSections = p[Keys.HOME_HIDDEN_SECTIONS]?.mapNotNull { name -> HomeSection.entries.firstOrNull { it.name == name } }?.toSet()
+                ?: d.hiddenSections,
+            entryOrder = HomeSection.entries.mapNotNull { section ->
+                p[homeOrderKey(section)]?.let { section to it.split(SEPARATOR).filter(String::isNotEmpty) }
+            }.toMap(),
+            hiddenEntries = p[Keys.HOME_HIDDEN_ENTRIES] ?: d.hiddenEntries,
+        )
+    }.distinctUntilChanged()
+
+    suspend fun setHomeLayout(layout: HomeLayout) = dataStore.edit { p ->
+        p[Keys.HOME_SECTIONS] = layout.sections.joinToString(SEPARATOR) { it.name }
+        p[Keys.HOME_HIDDEN_SECTIONS] = layout.hiddenSections.mapTo(mutableSetOf()) { it.name }
+        HomeSection.entries.forEach { section ->
+            val order = layout.entryOrder[section]
+            if (order == null) p.remove(homeOrderKey(section)) else p[homeOrderKey(section)] = order.joinToString(SEPARATOR)
+        }
+        p[Keys.HOME_HIDDEN_ENTRIES] = layout.hiddenEntries
+    }
+
+    /** Back to the default layout. */
+    suspend fun resetHomeLayout() = setHomeLayout(HomeLayout())
+
+    private fun homeOrderKey(section: HomeSection) = stringPreferencesKey("home.order.${section.name.lowercase()}")
 
     // --- File operations ---
 
@@ -230,6 +264,10 @@ class SettingsRepository @Inject constructor(
         val SHOW_HIDDEN = booleanPreferencesKey("view.show_hidden")
         val SHOW_THUMBNAILS = booleanPreferencesKey("view.show_thumbnails")
 
+        val HOME_SECTIONS = stringPreferencesKey("home.sections")
+        val HOME_HIDDEN_SECTIONS = stringSetPreferencesKey("home.hidden_sections")
+        val HOME_HIDDEN_ENTRIES = stringSetPreferencesKey("home.hidden_entries")
+
         val BACK_BEHAVIOR = stringPreferencesKey("browser.back_behavior")
         val VIEW_SHEET_TAB = stringPreferencesKey("browser.view_sheet_tab")
 
@@ -275,6 +313,9 @@ class SettingsRepository @Inject constructor(
         val SERVER_STAY_AWAKE = booleanPreferencesKey("server.stay_awake")
     }
 }
+
+/** Joins stored lists; can't appear in paths or ids typed by people. */
+private const val SEPARATOR = "\u001F"
 
 internal inline fun <reified E : Enum<E>> String?.toEnum(default: E): E =
     this?.let { name -> enumValues<E>().firstOrNull { it.name == name } } ?: default

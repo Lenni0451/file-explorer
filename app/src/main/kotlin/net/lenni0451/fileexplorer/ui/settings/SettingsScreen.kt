@@ -50,6 +50,7 @@ fun SettingsScreen(
     onOpenDefaultViewOptions: () -> Unit,
     onOpenDefaultApps: () -> Unit,
     onOpenPlayerSettings: () -> Unit,
+    onOpenHomeLayout: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val operations by viewModel.operations.collectAsStateWithLifecycle()
@@ -112,6 +113,13 @@ fun SettingsScreen(
             }
 
             item { SettingsSectionHeader(stringResource(R.string.settings_section_browser)) }
+            item {
+                SettingsClickItem(
+                    title = stringResource(R.string.settings_home_layout),
+                    summary = stringResource(R.string.settings_home_layout_summary),
+                    onClick = onOpenHomeLayout,
+                )
+            }
             item {
                 SettingsClickItem(
                     title = stringResource(R.string.settings_default_view),

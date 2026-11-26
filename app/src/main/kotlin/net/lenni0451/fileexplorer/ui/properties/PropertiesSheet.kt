@@ -52,6 +52,7 @@ import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.vfs.VfsRegistry
 import java.security.MessageDigest
 import java.text.NumberFormat
+import net.lenni0451.fileexplorer.vfs.local.FileSystemTypes
 import javax.inject.Inject
 
 data class PropertiesState(
@@ -62,6 +63,8 @@ data class PropertiesState(
     val folders: Int = 0,
     val checksums: Map<String, String>? = null,
     val checksumsRunning: Boolean = false,
+    /** "FAT32", "exFAT", ... for a single local item. */
+    val fileSystem: String? = null,
 )
 
 @HiltViewModel
@@ -77,7 +80,9 @@ class PropertiesViewModel @Inject constructor(
         _state.value = PropertiesState()
         job = viewModelScope.launch(Dispatchers.IO) {
             val entries = paths.mapNotNull { p -> runCatching { registry.fileSystemFor(p).stat(p) }.getOrNull() }
-            _state.update { it.copy(entries = entries) }
+            val fileSystem = entries.singleOrNull()?.path?.takeIf { it.scheme == VfsPath.SCHEME_FILE }
+                ?.let { FileSystemTypes.displayName(it.path) }
+            _state.update { it.copy(entries = entries, fileSystem = fileSystem) }
             var bytes = 0L
             var files = 0
             var folders = 0
@@ -175,6 +180,7 @@ fun PropertiesSheet(
             if (single != null) {
                 PropRow(R.string.props_modified, formatDate(context, single.lastModified))
                 PropRow(R.string.props_access, stringResource(if (single.canWrite) R.string.props_access_rw else R.string.props_access_ro))
+                state.fileSystem?.let { PropRow(R.string.props_file_system, it) }
             }
             if (single != null && !single.isDirectory) {
                 Text(

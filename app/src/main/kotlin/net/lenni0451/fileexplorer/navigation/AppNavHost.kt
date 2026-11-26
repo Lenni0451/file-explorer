@@ -24,6 +24,7 @@ import net.lenni0451.fileexplorer.ui.open.OpenAction
 import net.lenni0451.fileexplorer.ui.search.SearchScreen
 import net.lenni0451.fileexplorer.ui.server.ServerScreen
 import net.lenni0451.fileexplorer.ui.settings.DefaultAppsScreen
+import net.lenni0451.fileexplorer.ui.home.HomeLayoutScreen
 import net.lenni0451.fileexplorer.ui.settings.DefaultViewOptionsScreen
 import net.lenni0451.fileexplorer.ui.trash.TrashScreen
 import net.lenni0451.fileexplorer.ui.settings.FolderOverridesScreen
@@ -58,6 +59,9 @@ data object DefaultAppsRoute
 
 @Serializable
 data object PlayerSettingsRoute
+
+@Serializable
+data object HomeLayoutRoute
 
 /** [id] 0 creates a new connection, preset to [protocol] (a RemoteProtocol name). */
 @Serializable
@@ -120,6 +124,7 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
         composable<HomeRoute> {
             HomeScreen(
                 onOpenSettings = { navController.navigate(SettingsRoute) },
+                onEditLayout = { navController.navigate(HomeLayoutRoute) },
                 onOpenFolder = { navController.navigate(BrowserRoute(it.toString())) },
                 onOpenTrash = { navController.navigate(TrashRoute) },
                 onEditConnection = { navController.navigate(ConnectionEditRoute(it)) },
@@ -147,6 +152,7 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
                 onOpenDefaultViewOptions = { navController.navigate(DefaultViewOptionsRoute) },
                 onOpenDefaultApps = { navController.navigate(DefaultAppsRoute) },
                 onOpenPlayerSettings = { navController.navigate(PlayerSettingsRoute) },
+                onOpenHomeLayout = { navController.navigate(HomeLayoutRoute) },
             )
         }
         composable<FolderOverridesRoute> {
@@ -169,6 +175,9 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
         }
         composable<DefaultAppsRoute> {
             DefaultAppsScreen(onBack = { navController.popBackStack() })
+        }
+        composable<HomeLayoutRoute> {
+            HomeLayoutScreen(onBack = { navController.popBackStack() })
         }
         composable<PlayerSettingsRoute> {
             PlayerSettingsScreen(onBack = { navController.popBackStack() })

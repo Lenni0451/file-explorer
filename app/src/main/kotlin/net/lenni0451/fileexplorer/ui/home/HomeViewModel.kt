@@ -17,6 +17,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import net.lenni0451.fileexplorer.R
+import net.lenni0451.fileexplorer.core.data.settings.SettingsRepository
+import net.lenni0451.fileexplorer.core.model.HomeKeys
+import net.lenni0451.fileexplorer.core.model.HomeLayout
+import net.lenni0451.fileexplorer.core.model.HomeSection
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import net.lenni0451.fileexplorer.core.model.RemoteConnection
@@ -34,7 +38,9 @@ import net.lenni0451.fileexplorer.vfs.local.VolumeInfo
 import java.io.File
 import javax.inject.Inject
 
-data class FolderShortcut(@StringRes val label: Int, val path: VfsPath)
+data class FolderShortcut(@StringRes val label: Int, val path: VfsPath) {
+    val key: String get() = HomeKeys.folder(path.name)
+}
 
 data class HomeUiState(
     val hasStorageAccess: Boolean = true,
@@ -49,8 +55,38 @@ class HomeViewModel @Inject constructor(
     private val bookmarkRepository: BookmarkRepository,
     private val connectionRepository: ConnectionRepository,
     private val remoteProviders: RemoteProviders,
+    private val settings: SettingsRepository,
     serverController: ServerController,
 ) : ViewModel() {
+    val layout: StateFlow<HomeLayout?> =
+        settings.homeLayout.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private fun editLayout(transform: (HomeLayout) -> HomeLayout) {
+        val current = layout.value ?: return
+        viewModelScope.launch { settings.setHomeLayout(transform(current)) }
+    }
+
+    fun moveSection(section: HomeSection, delta: Int) = editLayout { l ->
+        l.copy(sections = l.orderedSections.moved(section, delta))
+    }
+
+    fun setSectionVisible(section: HomeSection, visible: Boolean) = editLayout { l ->
+        l.copy(hiddenSections = if (visible) l.hiddenSections - section else l.hiddenSections + section)
+    }
+
+    /** Moves [key] within [keys], the section's entries as currently shown, and stores that order. */
+    fun moveEntry(section: HomeSection, keys: List<String>, key: String, delta: Int) = editLayout { l ->
+        l.copy(entryOrder = l.entryOrder + (section to keys.moved(key, delta)))
+    }
+
+    fun setEntryVisible(key: String, visible: Boolean) = editLayout { l ->
+        l.copy(hiddenEntries = if (visible) l.hiddenEntries - key else l.hiddenEntries + key)
+    }
+
+    fun resetLayout() {
+        viewModelScope.launch { settings.resetHomeLayout() }
+    }
+
     val serverRunning: StateFlow<Boolean> = serverController.state
         .map { it is ServerState.Running || it == ServerState.Starting }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
@@ -129,4 +165,11 @@ class HomeViewModel @Inject constructor(
         val dir: File = Environment.getExternalStoragePublicDirectory(dirName)
         if (dir.isDirectory) FolderShortcut(label, VfsPath.local(dir.absolutePath)) else null
     }
+}
+
+private fun <T> List<T>.moved(item: T, delta: Int): List<T> {
+    val from = indexOf(item)
+    if (from < 0) return this
+    val to = (from + delta).coerceIn(0, lastIndex)
+    return toMutableList().apply { add(to, removeAt(from)) }
 }
