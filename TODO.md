@@ -28,15 +28,18 @@
 - [ ] Text editor
 - [ ] Hex editor with ASCII column
 - [ ] Internal viewers in "Open with" / "Open as"
-- [ ] Register the internal viewers as apps system-wide
+- [ ] Register the internal viewers as apps system-wide (option if possible)
 - [ ] Support the file types Android's built-in codecs can play (e.g. HEVC)
-- [ ] Stream audio and video from network shares
+- [ ] Stream audio and video from network shares and other external devices (if possible even zip files)
 
 ## Storage tools
 - [ ] Storage analysis (TreeSize/Filelight-style)
 
 ## Cache
 - [ ] Clear the preview and temp download cache automatically (by age/size)
+
+## Notifications
+- [ ] Make the file operation and network access notifications persistent (can't be swiped away while running)
 
 ## Settings
 - [ ] Better categorization of the options
