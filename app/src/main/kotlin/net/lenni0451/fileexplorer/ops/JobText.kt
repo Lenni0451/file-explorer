@@ -4,6 +4,7 @@ import android.content.Context
 import android.text.format.DateUtils
 import net.lenni0451.fileexplorer.R
 import net.lenni0451.fileexplorer.ui.common.formatSize
+import net.lenni0451.fileexplorer.vfs.VfsPath
 
 /** Human readable texts for a job, shared by the operations panel and the notifications. */
 object JobText {
@@ -40,14 +41,20 @@ object JobText {
         return context.resources.getQuantityString(res, n, n)
     }
 
-    /** Destination folder name for copy/move, else null. */
-    fun destination(job: JobInfo): String? = when (val r = job.request) {
-        is OperationRequest.Copy -> r.destination.name.ifEmpty { r.destination.path }
-        is OperationRequest.Move -> r.destination.name.ifEmpty { r.destination.path }
-        is OperationRequest.Extract -> r.destination.name.ifEmpty { r.destination.path }
-        is OperationRequest.Compress -> r.target.name
-        is OperationRequest.Import -> r.destination.name.ifEmpty { r.destination.path }
-        else -> null
+    /**
+     * Destination folder name for copy/move, else null. [labelFor] names folders whose own name isn't meant to be
+     * shown, like a USB drive's root ("7180-AB37").
+     */
+    fun destination(job: JobInfo, labelFor: (VfsPath) -> String? = { null }): String? {
+        val folder = when (val r = job.request) {
+            is OperationRequest.Copy -> r.destination
+            is OperationRequest.Move -> r.destination
+            is OperationRequest.Extract -> r.destination
+            is OperationRequest.Import -> r.destination
+            is OperationRequest.Compress -> return r.target.name
+            else -> return null
+        }
+        return labelFor(folder) ?: folder.name.ifEmpty { folder.path }
     }
 
     /** One line of a job's error list. */

@@ -80,8 +80,20 @@ class OperationsController @Inject constructor(
 
     fun pause(id: Long) = engine.pause(id)
     fun cancel(id: Long) = engine.cancel(id)
-    fun dismiss(id: Long) = engine.dismiss(id)
-    fun clearFinished() = engine.clearFinished()
+    fun dismiss(id: Long) {
+        engine.dismiss(id)
+        hidePanelIfEmpty()
+    }
+
+    fun clearFinished() {
+        engine.clearFinished()
+        hidePanelIfEmpty()
+    }
+
+    /** An empty panel has nothing left to show, so removing the last job closes it. */
+    private fun hidePanelIfEmpty() {
+        if (engine.jobs.value.isEmpty()) hidePanel()
+    }
     fun resolveConflict(id: Long, action: ConflictAction, applyToAll: Boolean) = engine.resolveConflict(id, action, applyToAll)
 
     /** Also restarts the foreground service, which Android may have stopped (background time limit). */

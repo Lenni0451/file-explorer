@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.lenni0451.fileexplorer.R
+import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.ops.ConflictAction
 import net.lenni0451.fileexplorer.ops.JobInfo
 import net.lenni0451.fileexplorer.ops.JobStatus
@@ -116,6 +117,7 @@ fun OperationsIndicator(viewModel: OperationsViewModel = hiltViewModel()) {
 fun OperationsHost(viewModel: OperationsViewModel = hiltViewModel()) {
     val jobs by viewModel.jobs.collectAsStateWithLifecycle()
     val panelVisible by viewModel.panelVisible.collectAsStateWithLifecycle()
+    val volumeLabels by viewModel.volumeLabels.collectAsStateWithLifecycle()
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -133,6 +135,7 @@ fun OperationsHost(viewModel: OperationsViewModel = hiltViewModel()) {
             onCancel = viewModel::cancel,
             onRemove = viewModel::dismiss,
             onClearFinished = viewModel::clearFinished,
+            labelFor = { viewModel.labelFor(it, volumeLabels) },
         )
     }
 
@@ -155,6 +158,7 @@ private fun OperationsPanel(
     onCancel: (Long) -> Unit,
     onRemove: (Long) -> Unit,
     onClearFinished: () -> Unit,
+    labelFor: (VfsPath) -> String?,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Row(
@@ -180,7 +184,7 @@ private fun OperationsPanel(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(jobs.asReversed(), key = { it.id }) { job ->
-                JobCard(job, onPause, onResume, onCancel, onRemove)
+                JobCard(job, onPause, onResume, onCancel, onRemove, labelFor)
             }
         }
     }
@@ -193,6 +197,7 @@ private fun JobCard(
     onResume: (Long) -> Unit,
     onCancel: (Long) -> Unit,
     onRemove: (Long) -> Unit,
+    labelFor: (VfsPath) -> String?,
 ) {
     val context = LocalContext.current
     var showErrors by rememberSaveable(job.id) { mutableStateOf(false) }
@@ -207,7 +212,7 @@ private fun JobCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(JobText.title(context, job), style = MaterialTheme.typography.titleSmall)
-                    JobText.destination(job)?.let {
+                    JobText.destination(job, labelFor)?.let {
                         Text(
                             stringResource(R.string.ops_to_folder, it),
                             style = MaterialTheme.typography.bodySmall,
