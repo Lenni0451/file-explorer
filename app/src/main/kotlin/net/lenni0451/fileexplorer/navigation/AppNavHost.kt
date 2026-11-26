@@ -25,6 +25,7 @@ import net.lenni0451.fileexplorer.ui.open.OpenAction
 import net.lenni0451.fileexplorer.ui.search.SearchScreen
 import net.lenni0451.fileexplorer.ui.server.ServerScreen
 import net.lenni0451.fileexplorer.ui.settings.DefaultAppsScreen
+import net.lenni0451.fileexplorer.ui.settings.ElevatedAccessScreen
 import net.lenni0451.fileexplorer.ui.settings.SettingsCategory
 import net.lenni0451.fileexplorer.ui.settings.SettingsCategoryScreen
 import net.lenni0451.fileexplorer.ui.home.HomeLayoutScreen
@@ -65,6 +66,9 @@ data object PlayerSettingsRoute
 
 @Serializable
 data object HomeLayoutRoute
+
+@Serializable
+data object ElevatedAccessRoute
 
 /** [category] is a SettingsCategory name. */
 @Serializable
@@ -138,6 +142,9 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
                 onOpenServer = { navController.navigate(ServerRoute()) },
             )
         }
+        composable<ElevatedAccessRoute> {
+            ElevatedAccessScreen(onBack = { navController.popBackStack() })
+        }
         composable<ServerRoute> {
             ServerScreen(onBack = { navController.popBackStack() })
         }
@@ -150,6 +157,7 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
                 onSearch = { navController.navigate(SearchRoute(it.toString())) },
                 onEditConnection = { navController.navigate(ConnectionEditRoute(it)) },
                 onShareOnNetwork = { navController.navigate(ServerRoute(share = it.toString())) },
+                onSetUpElevatedAccess = { navController.navigate(ElevatedAccessRoute) },
             )
         }
         composable<SettingsRoute> {
@@ -159,6 +167,7 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
                 onOpenHomeLayout = { navController.navigate(HomeLayoutRoute) },
                 onOpenPlayerSettings = { navController.navigate(PlayerSettingsRoute) },
                 onOpenServer = { navController.navigate(ServerRoute()) },
+                onOpenElevatedAccess = { navController.navigate(ElevatedAccessRoute) },
             )
         }
         composable<SettingsCategoryRoute> { entry ->

@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DashboardCustomize
 import androidx.compose.material.icons.outlined.Folder
@@ -63,6 +64,7 @@ fun SettingsScreen(
     onOpenHomeLayout: () -> Unit,
     onOpenPlayerSettings: () -> Unit,
     onOpenServer: () -> Unit,
+    onOpenElevatedAccess: () -> Unit,
 ) {
     SettingsScaffold(stringResource(R.string.settings_title), onBack) {
         item { CategoryItem(SettingsCategory.APPEARANCE, onOpenCategory) }
@@ -91,6 +93,14 @@ fun SettingsScreen(
                 summary = stringResource(R.string.settings_server_summary),
                 icon = Icons.Outlined.WifiTethering,
                 onClick = onOpenServer,
+            )
+        }
+        item {
+            SettingsClickItem(
+                title = stringResource(R.string.elevated_title),
+                summary = stringResource(R.string.elevated_summary),
+                icon = Icons.Outlined.AdminPanelSettings,
+                onClick = onOpenElevatedAccess,
             )
         }
     }

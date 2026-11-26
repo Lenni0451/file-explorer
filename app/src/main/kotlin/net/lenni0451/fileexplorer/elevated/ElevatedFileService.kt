@@ -1,0 +1,140 @@
+package net.lenni0451.fileexplorer.elevated
+
+import android.content.Context
+import android.os.ParcelFileDescriptor
+import androidx.annotation.Keep
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import kotlin.system.exitProcess
+
+/**
+ * Runs outside the app, in a process started by Shizuku (as the shell user) or libsu (as root), and does the
+ * file work there. Only java.io and file descriptors: the process has no app context to speak of.
+ */
+@Keep
+class ElevatedFileService() : IElevatedFileService.Stub() {
+    /** Shizuku passes a context on newer versions. */
+    @Keep
+    @Suppress("UNUSED_PARAMETER")
+    constructor(context: Context) : this()
+
+    override fun list(path: String): ParcelFileDescriptor {
+        val dir = File(path)
+        val children = dir.listFiles() ?: throw when {
+            !dir.exists() -> fail("notfound", path)
+            !dir.isDirectory -> fail("io", "Not a folder: $path")
+            else -> fail("denied", path)
+        }
+        val (read, write) = ParcelFileDescriptor.createPipe()
+        // Written while the app reads, so any number of entries fits.
+        Thread {
+            ParcelFileDescriptor.AutoCloseOutputStream(write).use { out ->
+                val data = DataOutputStream(out.buffered())
+                runCatching {
+                    for (child in children) ElevatedProtocol.writeEntry(data, child)
+                    ElevatedProtocol.writeEnd(data)
+                    data.flush()
+                }
+            }
+        }.start()
+        return read
+    }
+
+    override fun stat(path: String): ByteArray? {
+        val file = File(path)
+        if (!file.exists() && !Files.isSymbolicLink(file.toPath())) return null
+        val bytes = ByteArrayOutputStream()
+        DataOutputStream(bytes).use { ElevatedProtocol.writeEntry(it, file) }
+        return bytes.toByteArray()
+    }
+
+    override fun openRead(path: String): ParcelFileDescriptor {
+        val file = File(path)
+        if (!file.exists()) throw fail("notfound", path)
+        return open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+    }
+
+    override fun openWrite(path: String, append: Boolean): ParcelFileDescriptor {
+        val mode = ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_CREATE or
+            if (append) ParcelFileDescriptor.MODE_APPEND else ParcelFileDescriptor.MODE_TRUNCATE
+        return open(File(path), mode)
+    }
+
+    override fun createDirectory(path: String) {
+        val file = File(path)
+        if (file.exists()) throw fail("exists", path)
+        if (!file.mkdir()) throw fail(if (file.parentFile?.exists() == false) "notfound" else "denied", path)
+    }
+
+    override fun createFile(path: String) {
+        val file = File(path)
+        val created = try {
+            file.createNewFile()
+        } catch (e: IOException) {
+            throw fail("denied", "$path: ${e.message}")
+        }
+        if (!created) throw fail("exists", path)
+    }
+
+    override fun delete(path: String) {
+        val file = File(path)
+        if (!file.exists() && !Files.isSymbolicLink(file.toPath())) throw fail("notfound", path)
+        if (!deleteRecursively(file)) throw fail("denied", path)
+    }
+
+    override fun rename(from: String, to: String) {
+        val source = File(from)
+        val target = File(to)
+        if (!source.exists()) throw fail("notfound", from)
+        // A pure case change ("a" -> "A") is allowed on case-insensitive storage.
+        if (target.exists() && !source.name.equals(target.name, ignoreCase = true)) throw fail("exists", to)
+        if (source.renameTo(target)) return
+        // Android/data and Android/obb are mounts of their own: moving across them needs a copy.
+        if (target.exists()) throw fail("io", "Could not move $from to $to")
+        try {
+            copyRecursively(source, target)
+        } catch (e: IOException) {
+            deleteRecursively(target)
+            throw fail("io", "Could not move $from to $to: ${e.message}")
+        }
+        if (!deleteRecursively(source)) throw fail("io", "Moved $from to $to, but could not remove the original")
+    }
+
+    private fun copyRecursively(source: File, target: File) {
+        if (source.isDirectory && !Files.isSymbolicLink(source.toPath())) {
+            if (!target.mkdir()) throw IOException("Could not create ${target.path}")
+            source.listFiles()?.forEach { copyRecursively(it, File(target, it.name)) }
+                ?: throw IOException("Could not list ${source.path}")
+        } else {
+            Files.copy(source.toPath(), target.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)
+        }
+        target.setLastModified(source.lastModified())
+    }
+
+    // StorageManager's allocatable bytes would need an app context, which this process doesn't have.
+    @android.annotation.SuppressLint("UsableSpace")
+    override fun usableSpace(path: String): Long = File(path).usableSpace
+
+    override fun destroy() {
+        exitProcess(0)
+    }
+
+    private fun open(file: File, mode: Int): ParcelFileDescriptor = try {
+        ParcelFileDescriptor.open(file, mode)
+    } catch (e: IOException) {
+        throw fail(if (file.exists() || file.parentFile?.exists() == true) "denied" else "notfound", "${file.path}: ${e.message}")
+    }
+
+    /** Doesn't follow symlinks into other folders, so deleting a link never deletes what it points to. */
+    private fun deleteRecursively(file: File): Boolean {
+        if (file.isDirectory && !Files.isSymbolicLink(file.toPath())) {
+            file.listFiles()?.forEach { if (!deleteRecursively(it)) return false }
+        }
+        return file.delete()
+    }
+
+    private fun fail(code: String, detail: String) = IllegalStateException("$code:$detail")
+}

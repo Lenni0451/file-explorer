@@ -1,6 +1,9 @@
 package net.lenni0451.fileexplorer.ui.browser
 
 import androidx.lifecycle.SavedStateHandle
+import net.lenni0451.fileexplorer.elevated.ElevatedAccessManager
+import net.lenni0451.fileexplorer.elevated.ElevatedState
+import kotlinx.coroutines.flow.drop
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
@@ -144,6 +147,7 @@ class BrowserViewModel @Inject constructor(
     private val player: PlayerController,
     private val connections: ConnectionRepository,
     private val copies: LocalCopies,
+    private val elevated: ElevatedAccessManager,
 ) : ViewModel() {
     private val startPath = VfsPath.parse(savedStateHandle.toRoute<BrowserRoute>().path)
 
@@ -229,6 +233,12 @@ class BrowserViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             history.collect { savedStateHandle[KEY_HISTORY] = ArrayList(it.map(VfsPath::toString)) }
+        }
+        // Extended access (Shizuku/root) connected: folders that were closed to the app may open now.
+        viewModelScope.launch {
+            elevated.state.drop(1).collect { state ->
+                if (state == ElevatedState.Connected && current.value.scheme == VfsPath.SCHEME_FILE) reloadRequests.emit(false)
+            }
         }
         // USB drives and SD cards come and go while the app is open.
         viewModelScope.launch {

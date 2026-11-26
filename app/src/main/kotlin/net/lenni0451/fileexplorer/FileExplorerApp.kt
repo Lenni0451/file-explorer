@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import net.lenni0451.fileexplorer.core.data.settings.SettingsRepository
 import net.lenni0451.fileexplorer.core.ui.theme.DisplayFormat
 import net.lenni0451.fileexplorer.di.ApplicationScope
+import net.lenni0451.fileexplorer.elevated.ElevatedAccessManager
 import javax.inject.Inject
 
 @HiltAndroidApp
@@ -26,6 +27,7 @@ class FileExplorerApp : Application(), SingletonImageLoader.Factory {
     @Inject lateinit var operations: OperationsController
     @Inject lateinit var registry: Provider<VfsRegistry>
     @Inject lateinit var settings: SettingsRepository
+    @Inject lateinit var elevated: ElevatedAccessManager
     @Inject @ApplicationScope lateinit var scope: CoroutineScope
 
     override fun onCreate() {
@@ -33,6 +35,7 @@ class FileExplorerApp : Application(), SingletonImageLoader.Factory {
         OperationService.ensureChannels(this)
         operations.attach()
         scope.launch { settings.display.collect(DisplayFormat::update) }
+        elevated.start()
         pruneCopies()
     }
 

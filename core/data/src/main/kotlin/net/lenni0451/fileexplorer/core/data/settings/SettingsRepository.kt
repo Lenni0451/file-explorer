@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import net.lenni0451.fileexplorer.core.model.BackBehavior
 import net.lenni0451.fileexplorer.core.model.ConflictDefault
+import net.lenni0451.fileexplorer.core.model.ElevatedMode
 import net.lenni0451.fileexplorer.core.model.HomeLayout
 import net.lenni0451.fileexplorer.core.model.HomeSection
 import net.lenni0451.fileexplorer.core.model.OpenWithRanking
@@ -68,6 +69,12 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setBinarySizes(value: Boolean) = dataStore.edit { it[Keys.BINARY_SIZES] = value }
     suspend fun setDimHidden(value: Boolean) = dataStore.edit { it[Keys.DIM_HIDDEN] = value }
+
+    val elevatedMode: Flow<ElevatedMode> = dataStore.data
+        .map { it[Keys.ELEVATED_MODE].toEnum(ElevatedMode.OFF) }
+        .distinctUntilChanged()
+
+    suspend fun setElevatedMode(value: ElevatedMode) = dataStore.edit { it[Keys.ELEVATED_MODE] = value.name }
 
     // --- Browser ---
 
@@ -274,6 +281,7 @@ class SettingsRepository @Inject constructor(
         val AMOLED_BLACK = booleanPreferencesKey("appearance.amoled_black")
         val DYNAMIC_COLOR = booleanPreferencesKey("appearance.dynamic_color")
 
+        val ELEVATED_MODE = stringPreferencesKey("elevated.mode")
         val BINARY_SIZES = booleanPreferencesKey("display.binary_sizes")
         val DIM_HIDDEN = booleanPreferencesKey("display.dim_hidden")
 

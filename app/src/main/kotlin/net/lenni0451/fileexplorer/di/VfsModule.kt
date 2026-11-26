@@ -19,6 +19,8 @@ import net.lenni0451.fileexplorer.vfs.local.ContentFileSystem
 import net.lenni0451.fileexplorer.vfs.local.LocalFileSystem
 import net.lenni0451.fileexplorer.vfs.media.LibraryFileSystem
 import java.io.File
+import net.lenni0451.fileexplorer.elevated.ElevatedAccessManager
+import net.lenni0451.fileexplorer.vfs.local.ElevatedAccess
 import javax.inject.Provider
 import javax.inject.Singleton
 
@@ -34,6 +36,10 @@ object VfsModule {
         content: ContentFileSystem,
         remote: RemoteProviders,
     ): VfsRegistry = VfsRegistry(listOf(local, library, archives, content) + remote.all)
+
+    /** Shizuku or root, for the folders Android keeps apps out of. */
+    @Provides
+    fun provideElevatedAccess(manager: ElevatedAccessManager): ElevatedAccess = manager
 
     @Provides
     @Singleton

@@ -37,6 +37,8 @@
 
     <!-- "Open with" and sharing need to see which apps handle files. -->
     <queries>
+        <!-- Shizuku, for "Extended access" (whether it is installed, and opening it to start it) -->
+        <package android:name="moe.shizuku.privileged.api" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="*/*" />
@@ -146,6 +148,15 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Runs an FTP and HTTP file server, started by the user, so other devices in the local network can access files on this device until the user stops it." />
         </service>
+
+        <!-- Shizuku hands its binder to the app through this provider. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

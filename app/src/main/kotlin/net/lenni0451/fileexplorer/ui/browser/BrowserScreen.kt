@@ -148,6 +148,8 @@ fun BrowserScreen(
     onEditConnection: ((Long) -> Unit)? = null,
     /** Opens the network access screen sharing the given folder; null hides the menu entry. */
     onShareOnNetwork: ((VfsPath) -> Unit)? = null,
+    /** Opens the "Extended access" settings (Shizuku/root); null hides the button on Android/data. */
+    onSetUpElevatedAccess: (() -> Unit)? = null,
     viewModel: BrowserViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -404,6 +406,7 @@ fun BrowserScreen(
                             onEditConnection = onEditConnection,
                             onTrust = { id, fingerprint -> viewModel.trustServer(id, fingerprint) },
                             hostOf = viewModel::hostOf,
+                            onSetUpElevatedAccess = onSetUpElevatedAccess,
                         )
                         folderState == null || entries == null -> DelayedProgress(
                             // Leaving the folder cancels its loading, e.g. a share that waits for its timeout.
@@ -833,6 +836,7 @@ private fun ErrorState(
     onEditConnection: ((Long) -> Unit)?,
     onTrust: (Long, String) -> Unit,
     hostOf: (Long) -> String,
+    onSetUpElevatedAccess: (() -> Unit)?,
 ) {
     if (error is BrowserError.Remote) {
         RemoteErrorState(error, onRetry, onEditConnection, onTrust, hostOf)
@@ -851,6 +855,10 @@ private fun ErrorState(
     if (error is BrowserError.PasswordRequired) {
         CenterMessage(text, icon = Icons.Outlined.Lock) {
             FilledTonalButton(onClick = { onEnterPassword(error) }) { Text(stringResource(R.string.archive_enter_password)) }
+        }
+    } else if (error is BrowserError.AccessDenied && error.restrictedByAndroid && onSetUpElevatedAccess != null) {
+        CenterMessage(text, icon = Icons.Outlined.FolderOff) {
+            FilledTonalButton(onClick = onSetUpElevatedAccess) { Text(stringResource(R.string.elevated_set_up)) }
         }
     } else {
         CenterMessage(text, icon = if (error == BrowserError.VolumeRemoved) Icons.Outlined.UsbOff else Icons.Outlined.FolderOff)

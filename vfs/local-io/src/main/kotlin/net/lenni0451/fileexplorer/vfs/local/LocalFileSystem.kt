@@ -18,9 +18,16 @@ import java.nio.file.Files
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Local storage through java.io. Relies on all-files access (MANAGE_EXTERNAL_STORAGE) on API 30+. */
+/**
+ * Local storage through java.io. Relies on all-files access (MANAGE_EXTERNAL_STORAGE) on API 30+.
+ *
+ * Where Android keeps the app out (other apps' `Android/data`, system folders), [elevated] access (Shizuku or
+ * root) takes over when it is set up: always for [isRestrictedByAndroid] paths, elsewhere when access is denied.
+ */
 @Singleton
-class LocalFileSystem @Inject constructor() : FileSystem, FileSystemProvider {
+class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) : FileSystem, FileSystemProvider {
+    constructor() : this(ElevatedAccess.NONE)
+
     override val scheme: String = VfsPath.SCHEME_FILE
     override fun fileSystemFor(path: VfsPath): FileSystem = this
 
@@ -28,23 +35,38 @@ class LocalFileSystem @Inject constructor() : FileSystem, FileSystemProvider {
         Capability.WRITE, Capability.SEEKABLE_READ, Capability.MOVE_WITHIN, Capability.LOCAL_THUMBNAILS,
     )
 
+    /** Elevated access for [paths] if any of them is out of the app's reach anyway. */
+    private fun elevatedFor(vararg paths: VfsPath): ElevatedFiles? =
+        if (paths.any { isRestrictedByAndroid(it.path) }) elevated.current() else null
+
+    /** Runs [local]; if Android denies it, retries with elevated access when that's available. */
+    private inline fun <T> orElevated(local: () -> T, retry: (ElevatedFiles) -> T): T = try {
+        local()
+    } catch (e: VfsException.AccessDenied) {
+        retry(elevated.current() ?: throw e)
+    }
+
     override suspend fun list(dir: VfsPath): List<FileEntry> = io {
-        val file = dir.toFile()
-        // Apps may not list "/" itself, but can still reach most folders in it.
-        val children = file.listFiles() ?: if (dir.isRoot) rootFolders() else null
-        if (children == null) {
-            when {
-                !file.exists() -> throw VfsException.NotFound(dir)
-                !file.isDirectory -> throw VfsException.Io("Not a directory: $dir")
-                else -> throw VfsException.AccessDenied(dir)
+        elevatedFor(dir)?.let { return@io it.list(dir.path).map { e -> e.toEntry(dir.child(e.name)) } }
+        orElevated({
+            val file = dir.toFile()
+            // Apps may not list "/" itself, but can still reach most folders in it.
+            val children = file.listFiles() ?: if (dir.isRoot && elevated.current() == null) rootFolders() else null
+            if (children == null) {
+                when {
+                    !file.exists() -> throw VfsException.NotFound(dir)
+                    !file.isDirectory -> throw VfsException.Io("Not a directory: $dir")
+                    else -> throw VfsException.AccessDenied(dir)
+                }
             }
-        }
-        children.map { it.toEntry(dir.child(it.name)) }
+            children.map { it.toEntry(dir.child(it.name)) }
+        }) { it.list(dir.path).map { e -> e.toEntry(dir.child(e.name)) } }
     }
 
     private fun rootFolders(): Array<File> = ROOT_FOLDERS.map { File("/", it) }.filter { it.exists() }.toTypedArray()
 
     override suspend fun freeSpace(path: VfsPath): Long? = io {
+        elevatedFor(path)?.let { return@io it.usableSpace(path.path).takeIf { free -> free > 0 } }
         // File.usableSpace is 0 for paths that don't exist (or can't be queried): unknown, not full.
         val file = path.toFile()
         if (file.exists()) file.usableSpace.takeIf { it > 0 || file.totalSpace > 0 } else null
@@ -53,66 +75,104 @@ class LocalFileSystem @Inject constructor() : FileSystem, FileSystemProvider {
     override suspend fun maxFileSize(path: VfsPath): Long? = io { FileSizeLimits.maxFileSize(path.toFile().absolutePath) }
 
     override suspend fun stat(path: VfsPath): FileEntry? = io {
+        elevatedFor(path)?.let { return@io it.stat(path.path)?.toEntry(path) }
         val file = path.toFile()
-        if (file.exists()) file.toEntry(path) else null
+        when {
+            file.exists() -> file.toEntry(path)
+            // Not visible to the app doesn't mean it isn't there: ask with more rights if possible.
+            else -> elevated.current()?.takeIf { file.parentFile?.canRead() == false }?.stat(path.path)?.toEntry(path)
+        }
     }
 
     override suspend fun createDirectory(path: VfsPath) = io {
-        val file = path.toFile()
-        if (file.exists()) throw VfsException.AlreadyExists(path)
-        if (!file.mkdir()) throw failure(path, "Could not create folder")
+        elevatedFor(path)?.let { return@io it.createDirectory(path.path) }
+        orElevated({
+            val file = path.toFile()
+            if (file.exists()) throw VfsException.AlreadyExists(path)
+            if (!file.mkdir()) throw failure(path, "Could not create folder")
+        }) { it.createDirectory(path.path) }
     }
 
     override suspend fun createFile(path: VfsPath) = io {
-        val file = path.toFile()
-        val created = try {
-            file.createNewFile()
-        } catch (e: IOException) {
-            throw VfsException.Io("Could not create file: $path", e)
-        }
-        if (!created) throw VfsException.AlreadyExists(path)
+        elevatedFor(path)?.let { return@io it.createFile(path.path) }
+        orElevated({
+            val file = path.toFile()
+            val created = try {
+                file.createNewFile()
+            } catch (e: IOException) {
+                throw if (file.parentFile?.canWrite() == false) VfsException.AccessDenied(path) else VfsException.Io("Could not create file: $path", e)
+            }
+            if (!created) throw VfsException.AlreadyExists(path)
+        }) { it.createFile(path.path) }
     }
 
     override suspend fun rename(path: VfsPath, newName: String): VfsPath = io {
         val target = path.sibling(newName)
-        val from = path.toFile()
-        val to = target.toFile()
-        if (!from.exists()) throw VfsException.NotFound(path)
-        // Allow pure case changes ("a.txt" -> "A.txt") on case-insensitive storage.
-        if (to.exists() && !from.name.equals(newName, ignoreCase = true)) throw VfsException.AlreadyExists(target)
-        if (!from.renameTo(to)) throw failure(path, "Could not rename")
+        elevatedFor(path)?.let {
+            it.rename(path.path, target.path)
+            return@io target
+        }
+        orElevated({
+            val from = path.toFile()
+            val to = target.toFile()
+            if (!from.exists()) throw VfsException.NotFound(path)
+            // Allow pure case changes ("a.txt" -> "A.txt") on case-insensitive storage.
+            if (to.exists() && !from.name.equals(newName, ignoreCase = true)) throw VfsException.AlreadyExists(target)
+            if (!from.renameTo(to)) throw failure(path, "Could not rename")
+        }) { it.rename(path.path, target.path) }
         target
     }
 
     override suspend fun move(source: VfsPath, target: VfsPath) = io {
-        val from = source.toFile()
-        val to = target.toFile()
-        if (!from.exists()) throw VfsException.NotFound(source)
-        if (to.exists()) throw VfsException.AlreadyExists(target)
-        if (!from.renameTo(to)) throw VfsException.Io("Could not move $source to $target (different volume?)")
+        elevatedFor(source, target)?.let { return@io it.rename(source.path, target.path) }
+        orElevated({
+            val from = source.toFile()
+            val to = target.toFile()
+            if (!from.exists()) throw VfsException.NotFound(source)
+            if (to.exists()) throw VfsException.AlreadyExists(target)
+            if (!from.renameTo(to)) {
+                if (from.parentFile?.canWrite() == false || to.parentFile?.canWrite() == false) throw VfsException.AccessDenied(source)
+                throw VfsException.Io("Could not move $source to $target (different volume?)")
+            }
+        }) { it.rename(source.path, target.path) }
     }
 
     override suspend fun delete(path: VfsPath) = io {
-        val file = path.toFile()
-        if (!file.exists() && !isBrokenSymlink(file)) throw VfsException.NotFound(path)
-        if (!deleteRecursively(file)) throw failure(path, "Could not delete")
+        elevatedFor(path)?.let { return@io it.delete(path.path) }
+        orElevated({
+            val file = path.toFile()
+            if (!file.exists() && !isBrokenSymlink(file)) throw VfsException.NotFound(path)
+            if (!deleteRecursively(file)) throw failure(path, "Could not delete")
+        }) { it.delete(path.path) }
     }
 
     override suspend fun openRead(path: VfsPath, offset: Long): InputStream = io {
-        val file = path.toFile()
-        try {
-            FileInputStream(file).also { if (offset > 0) it.channel.position(offset) }
-        } catch (e: IOException) {
-            throw if (!file.exists()) VfsException.NotFound(path) else VfsException.Io("Could not open $path", e)
-        }
+        elevatedFor(path)?.let { return@io it.openRead(path.path, offset) }
+        orElevated({
+            val file = path.toFile()
+            try {
+                FileInputStream(file).also { if (offset > 0) it.channel.position(offset) }
+            } catch (e: IOException) {
+                throw when {
+                    file.exists() && !file.canRead() -> VfsException.AccessDenied(path)
+                    !file.exists() && file.parentFile?.canRead() == false -> VfsException.AccessDenied(path)
+                    !file.exists() -> VfsException.NotFound(path)
+                    else -> VfsException.Io("Could not open $path", e)
+                }
+            }
+        }) { it.openRead(path.path, offset) }
     }
 
     override suspend fun openWrite(path: VfsPath, append: Boolean): OutputStream = io {
-        try {
-            FileOutputStream(path.toFile(), append)
-        } catch (e: IOException) {
-            throw VfsException.Io("Could not write $path", e)
-        }
+        elevatedFor(path)?.let { return@io it.openWrite(path.path, append) }
+        orElevated({
+            try {
+                FileOutputStream(path.toFile(), append)
+            } catch (e: IOException) {
+                val parent = path.toFile().parentFile
+                throw if (parent != null && !parent.canWrite()) VfsException.AccessDenied(path) else VfsException.Io("Could not write $path", e)
+            }
+        }) { it.openWrite(path.path, append) }
     }
 
     /** Does not follow symlinks into other directories, so deleting a link never deletes its target's content. */
@@ -160,3 +220,13 @@ internal fun File.toEntry(path: VfsPath): FileEntry {
         canWrite = canWrite(),
     )
 }
+
+private fun ElevatedEntry.toEntry(path: VfsPath) = FileEntry(
+    path = path,
+    isDirectory = isDirectory,
+    size = if (isDirectory) -1 else size,
+    lastModified = lastModified,
+    childCount = childCount,
+    isSymlink = isSymlink,
+    canWrite = canWrite,
+)

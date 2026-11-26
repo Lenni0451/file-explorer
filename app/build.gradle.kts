@@ -39,6 +39,8 @@ android {
 
     buildFeatures {
         buildConfig = true
+        // The elevated (Shizuku/root) file service talks to the app through Binder.
+        aidl = true
     }
 
     androidResources {
@@ -47,6 +49,10 @@ android {
 }
 
 dependencies {
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
+    implementation(libs.libsu.core)
+    implementation(libs.libsu.service)
     implementation(project(":core:ui"))
     implementation(project(":core:data"))
     implementation(project(":vfs:api"))

@@ -13,7 +13,7 @@
 ## Browser
 - [x] File sizes in MiB/GiB/… (binary units)
 - [x] Show hidden files with reduced alpha
-- [ ] Access to `~/Android/data`
+- [x] Access to `~/Android/data` (Shizuku or root)
 
 ## File operations
 - [ ] Pause and resume copy/move, also from the notification when the app is closed

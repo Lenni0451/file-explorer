@@ -16,6 +16,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // libsu (root access) is only published there.
+        maven("https://jitpack.io") {
+            content { includeGroup("com.github.topjohnwu.libsu") }
+        }
     }
 }
 
