@@ -29,6 +29,7 @@ import net.lenni0451.fileexplorer.core.ui.theme.FileExplorerTheme
 import net.lenni0451.fileexplorer.core.ui.theme.isDarkTheme
 import net.lenni0451.fileexplorer.navigation.AppNavHost
 import net.lenni0451.fileexplorer.navigation.PendingNavigation
+import net.lenni0451.fileexplorer.network.ServerService
 import net.lenni0451.fileexplorer.ops.OperationService
 import net.lenni0451.fileexplorer.ops.OperationsController
 import net.lenni0451.fileexplorer.player.PlayerController
@@ -101,6 +102,7 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         intent ?: return
         if (intent.getBooleanExtra(OperationService.EXTRA_SHOW_OPERATIONS, false)) operations.showPanel()
+        if (intent.getBooleanExtra(ServerService.EXTRA_SHOW_SERVER, false)) pendingNavigation.openServerScreen()
         intent.getStringExtra(Shortcuts.EXTRA_OPEN_PATH)
             ?.let { runCatching { VfsPath.parse(it) }.getOrNull() }
             ?.let(pendingNavigation::openFolder)

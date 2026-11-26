@@ -22,6 +22,7 @@ import net.lenni0451.fileexplorer.ui.image.ImageViewerScreen
 import net.lenni0451.fileexplorer.ui.open.FileOpener
 import net.lenni0451.fileexplorer.ui.open.OpenAction
 import net.lenni0451.fileexplorer.ui.search.SearchScreen
+import net.lenni0451.fileexplorer.ui.server.ServerScreen
 import net.lenni0451.fileexplorer.ui.settings.DefaultAppsScreen
 import net.lenni0451.fileexplorer.ui.settings.DefaultViewOptionsScreen
 import net.lenni0451.fileexplorer.ui.trash.TrashScreen
@@ -62,6 +63,10 @@ data object PlayerSettingsRoute
 @Serializable
 data class ConnectionEditRoute(val id: Long = 0, val protocol: String? = null)
 
+/** [share] (a VfsPath string) becomes the shared folder when set. */
+@Serializable
+data class ServerRoute(val share: String? = null)
+
 /** [container] is the folder (or library category) to page through, [path] the image shown first. */
 @Serializable
 data class ImageViewerRoute(val container: String, val path: String)
@@ -86,6 +91,9 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
     // Home screen shortcuts and other outside requests to open a folder.
     LaunchedEffect(pendingNavigation) {
         pendingNavigation.folders.collect { navController.navigate(BrowserRoute(it.toString())) }
+    }
+    LaunchedEffect(pendingNavigation) {
+        pendingNavigation.serverScreen.collect { navController.navigate(ServerRoute()) { launchSingleTop = true } }
     }
     // Files opened anywhere that need a screen of their own.
     LaunchedEffect(fileOpener) {
@@ -115,7 +123,11 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
                 onOpenFolder = { navController.navigate(BrowserRoute(it.toString())) },
                 onOpenTrash = { navController.navigate(TrashRoute) },
                 onEditConnection = { navController.navigate(ConnectionEditRoute(it)) },
+                onOpenServer = { navController.navigate(ServerRoute()) },
             )
+        }
+        composable<ServerRoute> {
+            ServerScreen(onBack = { navController.popBackStack() })
         }
         composable<ConnectionEditRoute> {
             ConnectionEditScreen(onDone = { navController.popBackStack() })
@@ -125,6 +137,7 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
                 onExit = { navController.popBackStack() },
                 onSearch = { navController.navigate(SearchRoute(it.toString())) },
                 onEditConnection = { navController.navigate(ConnectionEditRoute(it)) },
+                onShareOnNetwork = { navController.navigate(ServerRoute(share = it.toString())) },
             )
         }
         composable<SettingsRoute> {

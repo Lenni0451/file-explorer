@@ -22,6 +22,9 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import net.lenni0451.fileexplorer.core.model.RemoteConnection
 import net.lenni0451.fileexplorer.data.ConnectionRepository
 import net.lenni0451.fileexplorer.data.RemoteProviders
+import net.lenni0451.fileexplorer.network.ServerController
+import net.lenni0451.fileexplorer.network.ServerState
+import kotlinx.coroutines.flow.map
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.remote.RemotePaths
 import net.lenni0451.fileexplorer.vfs.VfsPath
@@ -46,7 +49,12 @@ class HomeViewModel @Inject constructor(
     private val bookmarkRepository: BookmarkRepository,
     private val connectionRepository: ConnectionRepository,
     private val remoteProviders: RemoteProviders,
+    serverController: ServerController,
 ) : ViewModel() {
+    val serverRunning: StateFlow<Boolean> = serverController.state
+        .map { it is ServerState.Running || it == ServerState.Starting }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     val connections: StateFlow<List<RemoteConnection>> =
         connectionRepository.connections.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 

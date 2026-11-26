@@ -136,6 +136,7 @@ import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Unarchive
+import androidx.compose.material.icons.outlined.WifiTethering
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -143,6 +144,8 @@ fun BrowserScreen(
     onExit: () -> Unit,
     onSearch: (VfsPath) -> Unit,
     onEditConnection: ((Long) -> Unit)? = null,
+    /** Opens the network access screen sharing the given folder; null hides the menu entry. */
+    onShareOnNetwork: ((VfsPath) -> Unit)? = null,
     viewModel: BrowserViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -306,6 +309,7 @@ fun BrowserScreen(
                     onToggleBookmark = { viewModel.toggleBookmark() },
                     onProperties = { propertiesFor = listOf(state.path.toString()) },
                     onRefresh = viewModel::refresh,
+                    onShareOnNetwork = onShareOnNetwork?.let { share -> { share(state.path) } },
                 )
             }
         },
@@ -598,6 +602,7 @@ private fun BrowserTopBar(
     onToggleBookmark: () -> Unit,
     onProperties: () -> Unit,
     onRefresh: () -> Unit,
+    onShareOnNetwork: (() -> Unit)?,
 ) {
     var menu by remember { mutableStateOf(false) }
     TopAppBar(
@@ -630,6 +635,9 @@ private fun BrowserTopBar(
                         MenuItem(R.string.action_remove_bookmark, Icons.Filled.Bookmark) { menu = false; onToggleBookmark() }
                     } else {
                         MenuItem(R.string.action_bookmark, Icons.Outlined.BookmarkBorder) { menu = false; onToggleBookmark() }
+                    }
+                    if (onShareOnNetwork != null) {
+                        MenuItem(R.string.server_share_folder, Icons.Outlined.WifiTethering) { menu = false; onShareOnNetwork() }
                     }
                     MenuItem(R.string.action_properties, Icons.Outlined.Info) { menu = false; onProperties() }
                     MenuItem(R.string.action_refresh, Icons.Outlined.Refresh) { menu = false; onRefresh() }

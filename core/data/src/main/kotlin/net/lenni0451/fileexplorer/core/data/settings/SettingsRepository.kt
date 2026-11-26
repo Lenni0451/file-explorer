@@ -19,6 +19,9 @@ import net.lenni0451.fileexplorer.core.model.OperationSettings
 import net.lenni0451.fileexplorer.core.model.PlayMode
 import net.lenni0451.fileexplorer.core.model.PlayerSettings
 import net.lenni0451.fileexplorer.core.model.QueueScope
+import net.lenni0451.fileexplorer.core.model.ServerSettings
+import net.lenni0451.fileexplorer.core.data.security.CredentialVault
+import java.security.SecureRandom
 import net.lenni0451.fileexplorer.core.model.ResumeMode
 import net.lenni0451.fileexplorer.core.model.VideoBackAction
 import net.lenni0451.fileexplorer.core.model.ViewerSettings
@@ -33,6 +36,7 @@ import javax.inject.Singleton
 @Singleton
 class SettingsRepository @Inject constructor(
     private val dataStore: DataStore<Preferences>,
+    private val vault: CredentialVault,
 ) {
     val appearance: Flow<AppearanceSettings> = dataStore.data
         .map { prefs ->
@@ -156,6 +160,43 @@ class SettingsRepository @Inject constructor(
     suspend fun setGestures(value: Boolean) = dataStore.edit { it[Keys.GESTURES] = value }
     suspend fun setSleepTimerMinutes(value: Int) = dataStore.edit { it[Keys.SLEEP_MINUTES] = value }
 
+    // --- Network access (servers) ---
+
+    val server: Flow<ServerSettings> = dataStore.data.map { p ->
+        val d = ServerSettings()
+        ServerSettings(
+            ftpEnabled = p[Keys.SERVER_FTP] ?: d.ftpEnabled,
+            httpEnabled = p[Keys.SERVER_HTTP] ?: d.httpEnabled,
+            ftpPort = p[Keys.SERVER_FTP_PORT] ?: d.ftpPort,
+            httpPort = p[Keys.SERVER_HTTP_PORT] ?: d.httpPort,
+            anonymous = p[Keys.SERVER_ANONYMOUS] ?: d.anonymous,
+            username = p[Keys.SERVER_USERNAME] ?: d.username,
+            // Unreadable (e.g. restored on another phone without its keystore key): a new one gets generated.
+            password = p[Keys.SERVER_PASSWORD]?.let(vault::decrypt) ?: d.password,
+            readOnly = p[Keys.SERVER_READ_ONLY] ?: d.readOnly,
+            showHidden = p[Keys.SERVER_SHOW_HIDDEN] ?: d.showHidden,
+            root = p[Keys.SERVER_ROOT] ?: d.root,
+            stayAwake = p[Keys.SERVER_STAY_AWAKE] ?: d.stayAwake,
+        )
+    }.distinctUntilChanged()
+
+    suspend fun setServerFtp(enabled: Boolean) = dataStore.edit { it[Keys.SERVER_FTP] = enabled }
+    suspend fun setServerHttp(enabled: Boolean) = dataStore.edit { it[Keys.SERVER_HTTP] = enabled }
+    suspend fun setServerFtpPort(port: Int) = dataStore.edit { it[Keys.SERVER_FTP_PORT] = port }
+    suspend fun setServerHttpPort(port: Int) = dataStore.edit { it[Keys.SERVER_HTTP_PORT] = port }
+    suspend fun setServerAnonymous(value: Boolean) = dataStore.edit { it[Keys.SERVER_ANONYMOUS] = value }
+    suspend fun setServerUsername(value: String) = dataStore.edit { it[Keys.SERVER_USERNAME] = value }
+    suspend fun setServerPassword(value: String) = dataStore.edit { it[Keys.SERVER_PASSWORD] = vault.encrypt(value) }
+    suspend fun setServerReadOnly(value: Boolean) = dataStore.edit { it[Keys.SERVER_READ_ONLY] = value }
+    suspend fun setServerShowHidden(value: Boolean) = dataStore.edit { it[Keys.SERVER_SHOW_HIDDEN] = value }
+    suspend fun setServerRoot(value: String) = dataStore.edit { it[Keys.SERVER_ROOT] = value }
+    suspend fun setServerStayAwake(value: Boolean) = dataStore.edit { it[Keys.SERVER_STAY_AWAKE] = value }
+
+    /** Stores a random password unless there is a (readable) one already. */
+    suspend fun ensureServerPassword() = dataStore.edit { p ->
+        if (p[Keys.SERVER_PASSWORD]?.let(vault::decrypt).isNullOrEmpty()) p[Keys.SERVER_PASSWORD] = vault.encrypt(randomPassword())
+    }
+
     private fun Preferences.readViewOptions(): ViewOptions {
         val d = ViewOptions()
         return ViewOptions(
@@ -220,8 +261,27 @@ class SettingsRepository @Inject constructor(
         val SEEK_STEP = intPreferencesKey("player.seek_step")
         val GESTURES = booleanPreferencesKey("player.gestures")
         val SLEEP_MINUTES = intPreferencesKey("player.sleep_minutes")
+
+        val SERVER_FTP = booleanPreferencesKey("server.ftp")
+        val SERVER_HTTP = booleanPreferencesKey("server.http")
+        val SERVER_FTP_PORT = intPreferencesKey("server.ftp_port")
+        val SERVER_HTTP_PORT = intPreferencesKey("server.http_port")
+        val SERVER_ANONYMOUS = booleanPreferencesKey("server.anonymous")
+        val SERVER_USERNAME = stringPreferencesKey("server.username")
+        val SERVER_PASSWORD = stringPreferencesKey("server.password")
+        val SERVER_READ_ONLY = booleanPreferencesKey("server.read_only")
+        val SERVER_SHOW_HIDDEN = booleanPreferencesKey("server.show_hidden")
+        val SERVER_ROOT = stringPreferencesKey("server.root")
+        val SERVER_STAY_AWAKE = booleanPreferencesKey("server.stay_awake")
     }
 }
 
 internal inline fun <reified E : Enum<E>> String?.toEnum(default: E): E =
     this?.let { name -> enumValues<E>().firstOrNull { it.name == name } } ?: default
+
+/** Letters and digits that can't be confused with each other when typed from the screen. */
+fun randomPassword(length: Int = 10): String {
+    val alphabet = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    val random = SecureRandom()
+    return String(CharArray(length) { alphabet[random.nextInt(alphabet.length)] })
+}

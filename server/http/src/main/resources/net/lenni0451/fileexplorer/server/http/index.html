@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>File Explorer</title>
+<style>
+  :root {
+    --bg: #f7f9fc; --surface: #ffffff; --text: #1a1c1e; --muted: #5d6066; --line: #e1e4ea;
+    --accent: #2f62c7; --accent-text: #ffffff; --hover: #eef2fa; --selected: #dbe5fb; --danger: #ba1a1a;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111318; --surface: #1b1e24; --text: #e2e2e9; --muted: #a3a7b0; --line: #2d3139;
+      --accent: #adc6ff; --accent-text: #0b2e6b; --hover: #242830; --selected: #2b3a5c; --danger: #ffb4ab;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; max-width: 1100px; margin: 0 auto; }
+  .crumbs { flex: 1 1 300px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; font-size: 16px; }
+  .crumbs a { color: var(--text); text-decoration: none; padding: 4px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+  .crumbs a:hover { background: var(--hover); }
+  .crumbs .sep { color: var(--muted); }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text);
+    padding: 6px 12px; border-radius: 18px; cursor: pointer; }
+  button:hover:not(:disabled) { background: var(--hover); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  button.danger { color: var(--danger); }
+  main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 80px; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--muted); font-size: 13px; cursor: pointer; user-select: none; white-space: nowrap; }
+  th.check, td.check { width: 36px; cursor: default; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: var(--hover); }
+  tbody tr.sel { background: var(--selected); }
+  td.name { width: 100%; overflow-wrap: anywhere; }
+  td.name a { color: var(--text); text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
+  td.name a:hover span { text-decoration: underline; }
+  td.size, td.date { color: var(--muted); white-space: nowrap; font-size: 13px; }
+  svg.icon { width: 22px; height: 22px; flex: none; fill: var(--muted); }
+  svg.icon.folder { fill: var(--accent); }
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
+  #drop { position: fixed; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--accent) 20%, transparent); border: 3px dashed var(--accent); font-size: 20px; }
+  #drop.on { display: flex; }
+  #uploads { position: fixed; right: 16px; bottom: 16px; z-index: 4; width: min(360px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 6px; }
+  .up { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  .up .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .up progress { width: 100%; height: 6px; }
+  .up.err { color: var(--danger); }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 6; background: var(--text); color: var(--bg);
+    padding: 10px 16px; border-radius: 8px; display: none; max-width: calc(100vw - 32px); }
+  @media (max-width: 640px) { td.date, th.date { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <nav class="crumbs" id="crumbs"></nav>
+    <div class="actions">
+      <button id="btnUpload" class="primary write">Upload</button>
+      <button id="btnMkdir" class="write">New folder</button>
+      <button id="btnDownload" disabled>Download</button>
+      <button id="btnRename" class="write" disabled>Rename</button>
+      <button id="btnDelete" class="write danger" disabled>Delete</button>
+    </div>
+  </div>
+</header>
+<main>
+  <table>
+    <thead><tr>
+      <th class="check"><input type="checkbox" id="all" aria-label="Select all"></th>
+      <th data-sort="name">Name</th><th data-sort="size">Size</th><th data-sort="modified" class="date">Modified</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="empty" id="empty" hidden>This folder is empty</div>
+</main>
+<input type="file" id="picker" multiple hidden>
+<div id="drop">Drop files to upload</div>
+<div id="uploads"></div>
+<div id="toast"></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const ICON_FOLDER = '<svg class="icon folder" viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>';
+const ICON_FILE = '<svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"/></svg>';
+let state = { path: "/", entries: [], readOnly: true, selected: new Set(), sort: "name", asc: true };
+
+function currentPath() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  return h.startsWith("/") ? h : "/";
+}
+// Absolute, without user:password@ from the address bar: fetch refuses URLs that contain credentials.
+function u(path) { return location.origin + path; }
+function join(dir, name) { return (dir.endsWith("/") ? dir : dir + "/") + name; }
+function q(params) { return new URLSearchParams(params).toString(); }
+function toast(text) {
+  const t = $("toast"); t.textContent = text; t.style.display = "block";
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.style.display = "none", 4000);
+}
+function formatSize(n) {
+  if (n < 0) return "";
+  const units = ["B", "KB", "MB", "GB", "TB"]; let i = 0;
+  while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+  return (i === 0 ? n : n.toFixed(n < 10 ? 1 : 0)) + " " + units[i];
+}
+function formatDate(ms) { return ms > 0 ? new Date(ms).toLocaleString() : ""; }
+
+async function api(method, url) {
+  const r = await fetch(u(url), { method, headers: { "X-Requested-With": "fe" } });
+  if (!r.ok) throw new Error((await r.text()) || r.statusText);
+  return r;
+}
+
+async function load() {
+  const path = currentPath();
+  try {
+    const r = await fetch(u("/api/list?" + q({ path })), { cache: "no-store" });
+    if (!r.ok) throw new Error((await r.text()) || r.statusText);
+    const data = await r.json();
+    state.path = data.path; state.entries = data.entries; state.readOnly = data.readOnly; state.selected.clear();
+    render();
+  } catch (e) {
+    toast("Could not open folder: " + e.message);
+    if (path !== "/") location.hash = "#/";
+  }
+}
+
+function sorted() {
+  const k = state.sort, dir = state.asc ? 1 : -1;
+  return [...state.entries].sort((a, b) => {
+    if (a.dir !== b.dir) return a.dir ? -1 : 1;
+    const c = k === "name" ? a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }) : (a[k] - b[k]);
+    return c * dir || a.name.localeCompare(b.name);
+  });
+}
+
+function render() {
+  document.title = (state.path === "/" ? "File Explorer" : state.path.split("/").pop() + " – File Explorer");
+  const crumbs = $("crumbs"); crumbs.textContent = "";
+  const parts = state.path.split("/").filter(Boolean);
+  const home = document.createElement("a"); home.href = "#/"; home.textContent = "Home"; crumbs.append(home);
+  parts.forEach((p, i) => {
+    const s = document.createElement("span"); s.className = "sep"; s.textContent = "›"; crumbs.append(s);
+    const a = document.createElement("a"); a.href = "#" + encodeURIComponent("/" + parts.slice(0, i + 1).join("/")); a.textContent = p; crumbs.append(a);
+  });
+  document.querySelectorAll(".write").forEach(b => b.hidden = state.readOnly);
+  const rows = $("rows"); rows.textContent = "";
+  for (const e of sorted()) {
+    const tr = document.createElement("tr"); if (state.selected.has(e.name)) tr.className = "sel";
+    const full = join(state.path, e.name);
+    const href = e.dir ? "#" + encodeURIComponent(full) : "/file?" + q({ path: full });
+    tr.innerHTML = '<td class="check"><input type="checkbox"></td><td class="name"><a></a></td><td class="size"></td><td class="date"></td>';
+    const box = tr.querySelector("input"); box.checked = state.selected.has(e.name); box.setAttribute("aria-label", e.name);
+    box.onchange = () => { box.checked ? state.selected.add(e.name) : state.selected.delete(e.name); tr.className = box.checked ? "sel" : ""; updateButtons(); };
+    const a = tr.querySelector("a"); a.href = href; if (!e.dir) a.target = "_blank";
+    a.innerHTML = e.dir ? ICON_FOLDER : ICON_FILE; const label = document.createElement("span"); label.textContent = e.name; a.append(label);
+    tr.querySelector(".size").textContent = e.dir ? "" : formatSize(e.size);
+    tr.querySelector(".date").textContent = formatDate(e.modified);
+    rows.append(tr);
+  }
+  $("empty").hidden = state.entries.length > 0;
+  updateButtons();
+}
+
+function updateButtons() {
+  const n = state.selected.size;
+  $("btnDownload").disabled = n === 0;
+  $("btnRename").disabled = n !== 1;
+  $("btnDelete").disabled = n === 0;
+  $("btnDownload").textContent = n > 1 || (n === 1 && state.entries.find(e => e.name === [...state.selected][0])?.dir) ? "Download zip" : "Download";
+  $("all").checked = n > 0 && n === state.entries.length;
+}
+
+$("all").onchange = () => {
+  state.selected = $("all").checked ? new Set(state.entries.map(e => e.name)) : new Set();
+  render();
+};
+document.querySelectorAll("th[data-sort]").forEach(th => th.onclick = () => {
+  const k = th.dataset.sort; state.asc = state.sort === k ? !state.asc : true; state.sort = k; render();
+});
+
+$("btnDownload").onclick = () => {
+  const names = [...state.selected];
+  const single = names.length === 1 && state.entries.find(e => e.name === names[0]);
+  const url = single && !single.dir
+    ? "/file?" + q({ path: join(state.path, names[0]), download: "1" })
+    : "/zip?" + new URLSearchParams([["path", state.path], ...names.map(n => ["name", n])]).toString();
+  const a = document.createElement("a"); a.href = url; a.download = ""; document.body.append(a); a.click(); a.remove();
+};
+$("btnMkdir").onclick = async () => {
+  const name = prompt("Folder name"); if (!name) return;
+  try { await api("POST", "/api/mkdir?" + q({ path: join(state.path, name) })); load(); } catch (e) { toast(e.message); }
+};
+$("btnRename").onclick = async () => {
+  const old = [...state.selected][0]; const name = prompt("New name", old); if (!name || name === old) return;
+  try { await api("POST", "/api/rename?" + q({ path: join(state.path, old), name })); load(); } catch (e) { toast(e.message); }
+};
+$("btnDelete").onclick = async () => {
+  const names = [...state.selected];
+  if (!confirm(names.length === 1 ? `Delete "${names[0]}"?` : `Delete ${names.length} items?`)) return;
+  try {
+    await api("POST", "/api/delete?" + new URLSearchParams(names.map(n => ["path", join(state.path, n)])).toString());
+  } catch (e) { toast(e.message); }
+  load();
+};
+
+// --- Uploads: one at a time, each with its own progress bar ---
+const queue = []; let uploading = false;
+$("btnUpload").onclick = () => $("picker").click();
+$("picker").onchange = () => { enqueue([...$("picker").files]); $("picker").value = ""; };
+let dragDepth = 0;
+addEventListener("dragenter", e => { if (state.readOnly || !e.dataTransfer.types.includes("Files")) return; dragDepth++; $("drop").classList.add("on"); e.preventDefault(); });
+addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; $("drop").classList.remove("on"); } });
+addEventListener("dragover", e => { if (!state.readOnly) e.preventDefault(); });
+addEventListener("drop", e => {
+  e.preventDefault(); dragDepth = 0; $("drop").classList.remove("on");
+  if (!state.readOnly) enqueue([...e.dataTransfer.files]);
+});
+
+function enqueue(files) {
+  for (const f of files) {
+    const el = document.createElement("div"); el.className = "up";
+    el.innerHTML = '<div class="n"></div><progress max="1" value="0"></progress>';
+    el.querySelector(".n").textContent = f.name;
+    $("uploads").append(el);
+    queue.push({ file: f, dir: state.path, el });
+  }
+  next();
+}
+async function next() {
+  if (uploading || queue.length === 0) return;
+  uploading = true;
+  const job = queue.shift();
+  try {
+    let status = await send(job, false);
+    if (status === 409 && confirm(`"${job.file.name}" already exists. Replace it?`)) status = await send(job, true);
+    if (status >= 200 && status < 300) { job.el.remove(); if (job.dir === state.path) load(); }
+    else fail(job, status === 409 ? "Already exists" : "Failed (" + status + ")");
+  } catch (e) { fail(job, e.message || "Failed"); }
+  uploading = false; next();
+}
+function fail(job, text) {
+  job.el.classList.add("err"); job.el.querySelector(".n").textContent = job.file.name + " – " + text;
+  setTimeout(() => job.el.remove(), 8000);
+}
+function send(job, overwrite) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("PUT", u("/api/upload?" + q({ path: join(job.dir, job.file.name), ...(overwrite ? { overwrite: "1" } : {}) })));
+    x.setRequestHeader("X-Requested-With", "fe");
+    x.upload.onprogress = e => { if (e.lengthComputable) job.el.querySelector("progress").value = e.loaded / e.total; };
+    x.onload = () => resolve(x.status);
+    x.onerror = () => reject(new Error("Connection lost"));
+    x.send(job.file);
+  });
+}
+
+addEventListener("hashchange", load);
+load();
+</script>
+</body>
+</html>

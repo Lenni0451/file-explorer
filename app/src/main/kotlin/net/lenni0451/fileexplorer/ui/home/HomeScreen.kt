@@ -79,6 +79,7 @@ import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.outlined.WifiTethering
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.LaunchedEffect
 import net.lenni0451.fileexplorer.core.model.RemoteConnection
@@ -96,10 +97,13 @@ fun HomeScreen(
     onClose: (() -> Unit)? = null,
     /** Opens the connection editor (0 for a new connection); null hides adding and editing. */
     onEditConnection: ((Long) -> Unit)? = null,
+    /** Opens "Access from network"; null hides it. */
+    onOpenServer: (() -> Unit)? = null,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val connections by viewModel.connections.collectAsStateWithLifecycle()
     val opening by viewModel.opening.collectAsStateWithLifecycle()
+    val serverRunning by viewModel.serverRunning.collectAsStateWithLifecycle()
     var connectionMenu by remember { mutableStateOf<RemoteConnection?>(null) }
     var deleteConnection by remember { mutableStateOf<RemoteConnection?>(null) }
     LaunchedEffect(viewModel) { viewModel.openFolder.collect(onOpenFolder) }
@@ -180,8 +184,17 @@ fun HomeScreen(
                 )
             }
 
-            if (connections.isNotEmpty() || onEditConnection != null) {
+            if (connections.isNotEmpty() || onEditConnection != null || onOpenServer != null) {
                 item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.home_section_network)) }
+                if (onOpenServer != null) item(key = "server") {
+                    FolderTile(
+                        stringResource(R.string.server_title_short),
+                        icon = Icons.Outlined.WifiTethering,
+                        tint = if (serverRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        subtitle = stringResource(if (serverRunning) R.string.server_on else R.string.server_off),
+                        onClick = onOpenServer,
+                    )
+                }
                 items(connections, key = { "conn:" + it.id }) { connection ->
                     FolderTile(
                         connection.displayName,

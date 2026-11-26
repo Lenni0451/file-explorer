@@ -58,6 +58,8 @@ dependencies {
     implementation(project(":vfs:ftp"))
     implementation(project(":vfs:sftp"))
     implementation(project(":ops"))
+    implementation(project(":server:ftp"))
+    implementation(project(":server:http"))
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -74,6 +76,7 @@ dependencies {
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.ui.compose)
     implementation(libs.kotlinx.coroutines.guava)
+    implementation(libs.zxing.core)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)

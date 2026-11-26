@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">File Explorer</string>
 
     <!-- Common -->
@@ -527,4 +527,51 @@
     <string name="remote_upload_failed">Could not save %1$s to the server: %2$s</string>
     <string name="settings_viewer_network_thumbnails">Previews on network shares</string>
     <string name="settings_viewer_network_thumbnails_summary">Image thumbnails download each image; turn off for slow connections</string>
+
+    <!-- Network access (FTP / web server) -->
+    <string name="server_title">Access from network</string>
+    <string name="server_title_short">PC access</string>
+    <string name="server_on">On</string>
+    <string name="server_off">Off</string>
+    <string name="server_status_running">Sharing is on</string>
+    <string name="server_status_stopped">Sharing is off</string>
+    <string name="server_status_folder">Folder: %1$s</string>
+    <string name="server_explanation">Computers and phones in the same Wi-Fi (or connected to this phone\'s hotspot) can open this folder in a web browser or an FTP client.</string>
+    <string name="server_start">Start</string>
+    <string name="server_stop">Stop</string>
+    <string name="server_starting">Starting…</string>
+    <string name="server_none_enabled">Turn on the FTP or the web server below.</string>
+    <string name="server_no_network">No Wi-Fi connection. Connect to a Wi-Fi network or turn on the hotspot.</string>
+    <string name="server_copy_address">Copy address</string>
+    <string name="server_login">User: %1$s · Password: %2$s</string>
+    <string name="server_login_none">No login needed</string>
+    <string name="server_read_only_active">Read-only: other devices can\'t change anything.</string>
+    <string name="server_error_port">Port %1$d is already in use. Choose another port below.</string>
+    <string name="server_error">Couldn\'t start: %1$s</string>
+    <string name="server_section_servers">Servers</string>
+    <string name="server_ftp">FTP server</string>
+    <string name="server_ftp_summary">For file managers and FTP clients (e.g. Windows Explorer, FileZilla)</string>
+    <string name="server_ftp_port">FTP port</string>
+    <string name="server_http">Web server</string>
+    <string name="server_http_summary">Browse, download and upload in any web browser</string>
+    <string name="server_http_port">Web server port</string>
+    <string name="server_port_range" tools:ignore="PluralsCandidate">Between %1$d and %2$d</string>
+    <string name="server_port_taken">The other server uses this port</string>
+    <string name="server_section_access">Access</string>
+    <string name="server_root">Shared folder</string>
+    <string name="server_root_hint">To share another folder, open it and choose “Share on network” in its menu.</string>
+    <string name="server_read_only">Read-only</string>
+    <string name="server_read_only_summary">Other devices can only view and download</string>
+    <string name="server_show_hidden">Show hidden files</string>
+    <string name="server_anonymous">Allow access without password</string>
+    <string name="server_anonymous_summary">Anyone in the network can connect</string>
+    <string name="server_username">User name</string>
+    <string name="server_password">Password</string>
+    <string name="server_password_generate">Generate new password</string>
+    <string name="server_section_behavior">Behavior</string>
+    <string name="server_stay_awake">Stay reachable with the screen off</string>
+    <string name="server_stay_awake_summary">Keeps Wi-Fi and the processor awake while sharing. Uses more battery.</string>
+    <string name="server_share_folder">Share on network</string>
+    <string name="server_channel">Network access</string>
+    <string name="server_notification_title">Sharing files on the network</string>
 </resources>

@@ -16,4 +16,13 @@ class PendingNavigation @Inject constructor() {
     fun openFolder(path: VfsPath) {
         channel.trySend(path)
     }
+
+    private val serverChannel = Channel<Unit>(Channel.CONFLATED)
+
+    /** Requests to show the network access screen. */
+    val serverScreen: Flow<Unit> = serverChannel.receiveAsFlow()
+
+    fun openServerScreen() {
+        serverChannel.trySend(Unit)
+    }
 }
