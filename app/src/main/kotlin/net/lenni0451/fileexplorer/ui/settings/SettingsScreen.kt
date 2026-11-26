@@ -123,6 +123,7 @@ fun SettingsCategoryScreen(
     val backBehavior by viewModel.backBehavior.collectAsStateWithLifecycle()
     val sheetTab by viewModel.viewSheetTab.collectAsStateWithLifecycle()
     val viewers by viewModel.viewers.collectAsStateWithLifecycle()
+    val display by viewModel.display.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val close = stringResource(R.string.action_close)
 
@@ -160,6 +161,18 @@ fun SettingsCategoryScreen(
                             onCheckedChange = viewModel::setDynamicColor,
                         )
                     }
+                }
+                item {
+                    SettingsRadioItem(
+                        title = stringResource(R.string.settings_size_units),
+                        options = listOf(
+                            true to stringResource(R.string.settings_size_units_binary),
+                            false to stringResource(R.string.settings_size_units_decimal),
+                        ),
+                        selected = display.binarySizes,
+                        onSelect = viewModel::setBinarySizes,
+                        dismissLabel = close,
+                    )
                 }
                 // Per-app languages are a system setting since Android 13.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -204,6 +217,14 @@ fun SettingsCategoryScreen(
                         selected = sheetTab,
                         onSelect = viewModel::setViewSheetTab,
                         dismissLabel = close,
+                    )
+                }
+                item {
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.settings_dim_hidden),
+                        summary = stringResource(R.string.settings_dim_hidden_summary),
+                        checked = display.dimHidden,
+                        onCheckedChange = viewModel::setDimHidden,
                     )
                 }
                 item {

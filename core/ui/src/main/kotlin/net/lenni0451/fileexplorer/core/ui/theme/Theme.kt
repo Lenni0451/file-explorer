@@ -38,5 +38,5 @@ fun FileExplorerTheme(
     }
     val scheme = if (dark && appearance.amoledBlack) base.toAmoled() else base
 
-    MaterialTheme(colorScheme = scheme, content = content)
+    MaterialTheme(colorScheme = scheme) { ProvideDisplaySettings(content) }
 }

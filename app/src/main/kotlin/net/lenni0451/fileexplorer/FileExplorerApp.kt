@@ -14,17 +14,25 @@ import java.io.File
 import javax.inject.Provider
 import net.lenni0451.fileexplorer.ops.OperationService
 import net.lenni0451.fileexplorer.ops.OperationsController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import net.lenni0451.fileexplorer.core.data.settings.SettingsRepository
+import net.lenni0451.fileexplorer.core.ui.theme.DisplayFormat
+import net.lenni0451.fileexplorer.di.ApplicationScope
 import javax.inject.Inject
 
 @HiltAndroidApp
 class FileExplorerApp : Application(), SingletonImageLoader.Factory {
     @Inject lateinit var operations: OperationsController
     @Inject lateinit var registry: Provider<VfsRegistry>
+    @Inject lateinit var settings: SettingsRepository
+    @Inject @ApplicationScope lateinit var scope: CoroutineScope
 
     override fun onCreate() {
         super.onCreate()
         OperationService.ensureChannels(this)
         operations.attach()
+        scope.launch { settings.display.collect(DisplayFormat::update) }
         pruneCopies()
     }
 

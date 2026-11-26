@@ -176,7 +176,7 @@ private fun TrashItem(record: TrashRecord, onRestore: () -> Unit, onDelete: () -
             Text(
                 listOfNotNull(
                     stringResource(R.string.trash_deleted_at, formatDate(context, record.deletedAt)),
-                    record.size.takeIf { it >= 0 }?.let { formatSize(context, it) },
+                    record.size.takeIf { it >= 0 }?.let { formatSize(it) },
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

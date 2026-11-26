@@ -128,8 +128,8 @@ internal fun homeItems(
         state.volumes.forEach { volume ->
             val free = stringResource(
                 R.string.home_storage_free,
-                formatSize(context, volume.freeBytes),
-                formatSize(context, volume.totalBytes),
+                formatSize(volume.freeBytes),
+                formatSize(volume.totalBytes),
             )
             add(
                 HomeItem(

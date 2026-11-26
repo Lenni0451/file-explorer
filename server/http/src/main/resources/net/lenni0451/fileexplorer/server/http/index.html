@@ -137,7 +137,7 @@ document.title = t("app_name");
 
 const ICON_FOLDER = '<svg class="icon folder" viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>';
 const ICON_FILE = '<svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"/></svg>';
-let state = { path: "/", entries: [], readOnly: true, recycleBin: false, viewInBrowser: false, selected: new Set(), sort: "name", asc: true };
+let state = { path: "/", entries: [], readOnly: true, recycleBin: false, viewInBrowser: false, binarySizes: true, selected: new Set(), sort: "name", asc: true };
 
 function currentPath() {
   const h = decodeURIComponent(location.hash.slice(1));
@@ -151,11 +151,14 @@ function toast(text) {
   const t = $("toast"); t.textContent = text; t.style.display = "block";
   clearTimeout(toast.timer); toast.timer = setTimeout(() => t.style.display = "none", 4000);
 }
+// The same units as the app: binary (KiB = 1024 bytes) or decimal (kB = 1000 bytes).
 function formatSize(n) {
   if (n < 0) return "";
-  const units = ["B", "KB", "MB", "GB", "TB"]; let i = 0;
-  while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
-  return (i === 0 ? n : n.toFixed(n < 10 ? 1 : 0)) + " " + units[i];
+  const base = state.binarySizes ? 1024 : 1000;
+  const units = state.binarySizes ? ["B", "KiB", "MiB", "GiB", "TiB"] : ["B", "kB", "MB", "GB", "TB"]; let i = 0;
+  while (n >= base && i < units.length - 1) { n /= base; i++; }
+  const number = new Intl.NumberFormat(LANG, { maximumFractionDigits: i === 0 || n >= 10 ? 0 : 1 }).format(n);
+  return number + " " + units[i];
 }
 function formatDate(ms) { return ms > 0 ? new Date(ms).toLocaleString() : ""; }
 
@@ -172,7 +175,7 @@ async function load() {
     if (!r.ok) throw new Error((await r.text()) || r.statusText);
     const data = await r.json();
     state.path = data.path; state.entries = data.entries; state.readOnly = data.readOnly; state.selected.clear();
-    state.recycleBin = !!data.recycleBin; state.viewInBrowser = !!data.viewInBrowser;
+    state.recycleBin = !!data.recycleBin; state.viewInBrowser = !!data.viewInBrowser; state.binarySizes = data.binarySizes !== false;
     render();
   } catch (e) {
     toast(t("open_failed", e.message));

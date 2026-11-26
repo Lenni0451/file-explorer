@@ -23,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import net.lenni0451.fileexplorer.core.ui.theme.LocalDisplaySettings
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -59,6 +61,13 @@ private fun Modifier.itemInteraction(entry: FileEntry, selected: Boolean, callba
         )
 }
 
+/** Hidden files (".name") are drawn faded, unless the user turned that off. */
+@Composable
+private fun hiddenAlpha(entry: FileEntry): Float =
+    if (LocalDisplaySettings.current.dimHidden && entry.name.startsWith(".")) HIDDEN_ALPHA else 1f
+
+private const val HIDDEN_ALPHA = 0.5f
+
 @Composable
 private fun folderSubtitle(entry: FileEntry): String =
     entry.childCount?.let { pluralStringResource(R.plurals.browser_item_count, it, it) } ?: ""
@@ -80,9 +89,10 @@ fun ListFileItem(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FileThumbnail(entry, thumbnails, size = 40.dp)
+        val alpha = hiddenAlpha(entry)
+        FileThumbnail(entry, thumbnails, size = 40.dp, modifier = Modifier.alpha(alpha))
         Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).alpha(alpha)) {
             Text(
                 entry.name,
                 style = MaterialTheme.typography.bodyLarge,
@@ -91,7 +101,7 @@ fun ListFileItem(
             )
             val subtitle = subtitleOverride ?: if (entry.isDirectory) folderSubtitle(entry) else stringResource(
                 R.string.browser_size_and_date,
-                formatSize(context, entry.size),
+                formatSize(entry.size),
                 formatDate(context, entry.lastModified),
             )
             if (subtitle.isNotEmpty()) {
@@ -125,19 +135,20 @@ fun DetailedFileItem(
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FileThumbnail(entry, thumbnails, size = 28.dp)
+        val alpha = hiddenAlpha(entry)
+        FileThumbnail(entry, thumbnails, size = 28.dp, modifier = Modifier.alpha(alpha))
         Spacer(Modifier.width(12.dp))
         Text(
             entry.name,
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
             overflow = TextOverflow.MiddleEllipsis,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).alpha(alpha),
         )
         Spacer(Modifier.width(8.dp))
-        Column(horizontalAlignment = Alignment.End) {
+        Column(horizontalAlignment = Alignment.End, modifier = Modifier.alpha(alpha)) {
             Text(
-                if (entry.isDirectory) folderSubtitle(entry) else formatSize(context, entry.size),
+                if (entry.isDirectory) folderSubtitle(entry) else formatSize(entry.size),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -169,7 +180,8 @@ fun GridFileItem(
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(8.dp),
+                .padding(8.dp)
+                .alpha(hiddenAlpha(entry)),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             FileThumbnail(entry, thumbnails, size = 72.dp)

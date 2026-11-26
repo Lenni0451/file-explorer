@@ -23,6 +23,7 @@ import net.lenni0451.fileexplorer.data.OpenWithRepository
 import net.lenni0451.fileexplorer.core.model.ViewOptions
 import net.lenni0451.fileexplorer.core.model.ViewSheetTab
 import net.lenni0451.fileexplorer.core.model.ViewerSettings
+import net.lenni0451.fileexplorer.core.data.settings.DisplaySettings
 import javax.inject.Inject
 
 @HiltViewModel
@@ -65,6 +66,12 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BackBehavior.HISTORY)
     val viewSheetTab: StateFlow<ViewSheetTab> = settings.viewSheetTab
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ViewSheetTab.FOLDER)
+
+    val display: StateFlow<DisplaySettings> = settings.display
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DisplaySettings())
+
+    fun setBinarySizes(value: Boolean) = viewModelScope.launch { settings.setBinarySizes(value) }
+    fun setDimHidden(value: Boolean) = viewModelScope.launch { settings.setDimHidden(value) }
 
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { settings.setThemeMode(mode) }
     fun setAmoledBlack(enabled: Boolean) = viewModelScope.launch { settings.setAmoledBlack(enabled) }

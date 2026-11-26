@@ -17,6 +17,13 @@
     <!-- Home -->
     <string name="home_section_storage">Storage</string>
     <string name="home_section_folders">Folders</string>
+    <!-- File sizes in binary units; %1$s is the number -->
+    <string name="size_bytes">%1$s B</string>
+    <string name="size_kib">%1$s KiB</string>
+    <string name="size_mib">%1$s MiB</string>
+    <string name="size_gib">%1$s GiB</string>
+    <string name="size_tib">%1$s TiB</string>
+    <string name="size_pib">%1$s PiB</string>
     <string name="home_storage_free">%1$s free of %2$s</string>
     <!-- Free space line of a USB drive or SD card followed by its file system, e.g. "12 GB free of 31 GB · FAT32" -->
     <string name="home_storage_with_fs">%1$s · %2$s</string>
@@ -302,11 +309,16 @@
     <string name="settings_section_viewers">Viewers</string>
     <string name="settings_section_opening">Opening files</string>
     <string name="settings_opening_summary">Viewers, archives and the app chooser</string>
-    <string name="settings_appearance_summary">Theme, colors and language</string>
+    <string name="settings_appearance_summary">Theme, colors, size units and language</string>
     <string name="settings_browser_summary">View options, previews and the back button</string>
     <string name="settings_operations_summary">Recycle bin, existing files and progress</string>
     <string name="settings_server_summary">FTP and web server for your computer</string>
     <string name="settings_section_view">View</string>
+    <string name="settings_size_units">Size units</string>
+    <string name="settings_size_units_binary">Binary: KiB, MiB, GiB (1 KiB = 1024 bytes)</string>
+    <string name="settings_size_units_decimal">Decimal: kB, MB, GB (1 kB = 1000 bytes)</string>
+    <string name="settings_dim_hidden">Fade hidden files</string>
+    <string name="settings_dim_hidden_summary">Files and folders starting with a dot are drawn lighter when shown</string>
     <string name="settings_section_navigation">Navigation</string>
     <string name="settings_section_deleting">Deleting</string>
     <string name="settings_section_copy_move">Copying and moving</string>

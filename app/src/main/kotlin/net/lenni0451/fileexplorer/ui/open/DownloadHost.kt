@@ -60,8 +60,8 @@ fun DownloadHost(viewModel: DownloadViewModel = hiltViewModel()) {
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    if (current.total > 0) "${formatSize(context, current.done)} / ${formatSize(context, current.total)}"
-                    else formatSize(context, current.done),
+                    if (current.total > 0) "${formatSize(current.done)} / ${formatSize(current.total)}"
+                    else formatSize(current.done),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

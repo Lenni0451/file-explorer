@@ -56,6 +56,19 @@ class SettingsRepository @Inject constructor(
     suspend fun setAmoledBlack(enabled: Boolean) = dataStore.edit { it[Keys.AMOLED_BLACK] = enabled }
     suspend fun setDynamicColor(enabled: Boolean) = dataStore.edit { it[Keys.DYNAMIC_COLOR] = enabled }
 
+    val display: Flow<DisplaySettings> = dataStore.data
+        .map { p ->
+            val d = DisplaySettings()
+            DisplaySettings(
+                binarySizes = p[Keys.BINARY_SIZES] ?: d.binarySizes,
+                dimHidden = p[Keys.DIM_HIDDEN] ?: d.dimHidden,
+            )
+        }
+        .distinctUntilChanged()
+
+    suspend fun setBinarySizes(value: Boolean) = dataStore.edit { it[Keys.BINARY_SIZES] = value }
+    suspend fun setDimHidden(value: Boolean) = dataStore.edit { it[Keys.DIM_HIDDEN] = value }
+
     // --- Browser ---
 
     val globalViewOptions: Flow<ViewOptions> = dataStore.data.map { it.readViewOptions() }.distinctUntilChanged()
@@ -260,6 +273,9 @@ class SettingsRepository @Inject constructor(
         val THEME_MODE = stringPreferencesKey("appearance.theme_mode")
         val AMOLED_BLACK = booleanPreferencesKey("appearance.amoled_black")
         val DYNAMIC_COLOR = booleanPreferencesKey("appearance.dynamic_color")
+
+        val BINARY_SIZES = booleanPreferencesKey("display.binary_sizes")
+        val DIM_HIDDEN = booleanPreferencesKey("display.dim_hidden")
 
         val VIEW_MODE = stringPreferencesKey("view.mode")
         val SORT_BY = stringPreferencesKey("view.sort_by")

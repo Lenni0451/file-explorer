@@ -164,7 +164,7 @@ fun PropertiesSheet(
             PropRow(
                 R.string.props_size,
                 if (total == null) stringResource(R.string.props_calculating)
-                else stringResource(R.string.props_size_exact, formatSize(context, total), NumberFormat.getIntegerInstance().format(total)),
+                else stringResource(R.string.props_size_exact, formatSize(total), NumberFormat.getIntegerInstance().format(total)),
             )
             if (state.entries.any { it.isDirectory } || state.entries.size > 1) {
                 PropRow(

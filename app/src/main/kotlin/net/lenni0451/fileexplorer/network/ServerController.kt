@@ -32,6 +32,7 @@ import net.lenni0451.fileexplorer.server.http.HttpFileServer
 import net.lenni0451.fileexplorer.server.http.WebOptions
 import net.lenni0451.fileexplorer.server.http.WebTexts
 import net.lenni0451.fileexplorer.R
+import net.lenni0451.fileexplorer.core.ui.theme.DisplayFormat
 import net.lenni0451.fileexplorer.data.TrashRepository
 import net.lenni0451.fileexplorer.ops.RecycleBin
 import net.lenni0451.fileexplorer.vfs.media.MediaIndex
@@ -146,7 +147,11 @@ class ServerController @Inject constructor(
             },
             keepsDeleted = recycleBin,
         )
-        val web = WebOptions(viewInBrowser = config.viewInBrowser, texts = webTexts())
+        val web = WebOptions(
+            viewInBrowser = config.viewInBrowser,
+            binarySizes = DisplayFormat.current.binarySizes,
+            texts = webTexts(),
+        )
         var port = 0
         try {
             withContext(Dispatchers.IO) {

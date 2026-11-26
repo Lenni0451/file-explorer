@@ -11,8 +11,8 @@
 - [x] Option (default off): show the system root `/` at the top of the home screen
 
 ## Browser
-- [ ] File sizes in MiB/GiB/… (binary units)
-- [ ] Show hidden files with reduced alpha
+- [x] File sizes in MiB/GiB/… (binary units)
+- [x] Show hidden files with reduced alpha
 - [ ] Access to `~/Android/data`
 
 ## File operations

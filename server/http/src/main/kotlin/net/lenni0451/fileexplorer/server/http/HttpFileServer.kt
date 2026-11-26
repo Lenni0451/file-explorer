@@ -108,6 +108,8 @@ private class HttpError(val status: HttpStatusCode, message: String) : Exception
 data class WebOptions(
     /** Files open in the browser at `/raw/<path>`; ones it can't show get a Download button instead. */
     val viewInBrowser: Boolean = false,
+    /** Sizes in KiB/MiB (powers of 1024) instead of kB/MB (powers of 1000), like the app shows them. */
+    val binarySizes: Boolean = true,
     /** The page's texts in the app's language; null keeps the page's own English. */
     val texts: WebTexts? = null,
 )
@@ -403,6 +405,7 @@ private fun listJson(access: ServerAccess, web: WebOptions, dir: VfsPath, entrie
     append(",\"readOnly\":").append(access.readOnly)
     append(",\"recycleBin\":").append(access.keepsDeleted)
     append(",\"viewInBrowser\":").append(web.viewInBrowser)
+    append(",\"binarySizes\":").append(web.binarySizes)
     append(",\"entries\":[")
     entries.forEachIndexed { i, e ->
         if (i > 0) append(',')

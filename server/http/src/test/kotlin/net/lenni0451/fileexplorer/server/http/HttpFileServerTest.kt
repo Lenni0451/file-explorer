@@ -53,7 +53,7 @@ class HttpFileServerTest {
 
         assertThat(client.get("/").bodyAsText()).contains("<title>File Explorer</title>")
         val list = client.get("/api/list?path=/").bodyAsText()
-        assertThat(list).isEqualTo("{\"path\":\"/\",\"readOnly\":false,\"recycleBin\":false,\"viewInBrowser\":false,\"entries\":[{\"name\":\"Videos\",\"dir\":true,\"size\":-1,\"modified\":${File(root, "Videos").lastModified()}}]}")
+        assertThat(list).isEqualTo("{\"path\":\"/\",\"readOnly\":false,\"recycleBin\":false,\"viewInBrowser\":false,\"binarySizes\":true,\"entries\":[{\"name\":\"Videos\",\"dir\":true,\"size\":-1,\"modified\":${File(root, "Videos").lastModified()}}]}")
         assertThat(client.get("/api/list?path=/.nomedia").status).isEqualTo(HttpStatusCode.NotFound)
         assertThat(client.get("/api/list?path=/../..").bodyAsText()).contains("\"path\":\"/\"")
         val missing = client.get("/api/list?path=/missing")
