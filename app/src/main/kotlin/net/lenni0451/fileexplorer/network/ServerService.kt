@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import net.lenni0451.fileexplorer.MainActivity
 import net.lenni0451.fileexplorer.R
+import net.lenni0451.fileexplorer.notifications.StickyNotification
 import javax.inject.Inject
 
 /** Keeps the process in the foreground while [ServerController] runs the servers, and offers a Stop button. */
@@ -31,11 +32,15 @@ class ServerService : LifecycleService() {
     private var observing = false
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
+    private val sticky = StickyNotification(this, "SERVER") {
+        controller.state.value.takeIf { it is ServerState.Running }?.let { notify(build(it, controller.addresses.value)) }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
         if (intent?.action == ACTION_STOP) controller.stop()
         ensureChannel()
+        sticky.register()
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         ServiceCompat.startForeground(this, NOTIFICATION_ID, build(controller.state.value, controller.addresses.value), type)
         if (!observing) {
@@ -61,6 +66,7 @@ class ServerService : LifecycleService() {
     }
 
     override fun onDestroy() {
+        sticky.unregister()
         setLocks(false)
         super.onDestroy()
     }
@@ -68,11 +74,11 @@ class ServerService : LifecycleService() {
     private fun build(state: ServerState, addresses: List<String>): Notification {
         val builder = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_server)
-            .setOngoing(true)
             .setSilent(true)
             .setOnlyAlertOnce(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .let(sticky::applyTo)
             .setContentTitle(getString(R.string.server_notification_title))
             .setContentIntent(
                 PendingIntent.getActivity(

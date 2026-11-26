@@ -24,6 +24,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import net.lenni0451.fileexplorer.MainActivity
 import net.lenni0451.fileexplorer.R
+import net.lenni0451.fileexplorer.notifications.StickyNotification
 import javax.inject.Inject
 
 /**
@@ -39,6 +40,9 @@ class OperationService : LifecycleService() {
     private var wifiLock: WifiManager.WifiLock? = null
     private val notifiedFinished = mutableSetOf<Long>()
     private val seenActive = mutableSetOf<Long>()
+    private val sticky = StickyNotification(this, "OPERATIONS") {
+        engine.jobs.value.takeIf { jobs -> jobs.any { it.isActive } }?.let { notify(ONGOING_ID, buildOngoing(it)) }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
@@ -48,6 +52,7 @@ class OperationService : LifecycleService() {
             }
         }
         ensureChannels(this)
+        sticky.register()
         startInForeground(buildOngoing(engine.jobs.value))
         if (!observing) {
             observing = true
@@ -93,6 +98,7 @@ class OperationService : LifecycleService() {
     }
 
     override fun onDestroy() {
+        sticky.unregister()
         wakeLock?.takeIf { it.isHeld }?.release()
         wifiLock?.takeIf { it.isHeld }?.release()
         super.onDestroy()
@@ -102,12 +108,12 @@ class OperationService : LifecycleService() {
         val active = jobs.filter { it.isActive }
         val builder = NotificationCompat.Builder(this, CHANNEL_PROGRESS)
             .setSmallIcon(R.drawable.ic_stat_file_operation)
-            .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(openAppIntent(this))
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .let(sticky::applyTo)
         val single = active.singleOrNull()
         if (single != null) {
             builder.setContentTitle(JobText.title(this, single))

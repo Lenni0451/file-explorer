@@ -39,7 +39,7 @@
 - [ ] Clear the preview and temp download cache automatically (by age/size)
 
 ## Notifications
-- [ ] Make the file operation and network access notifications persistent (can't be swiped away while running)
+- [x] Make the file operation and network access notifications persistent (can't be swiped away while running)
 
 ## Settings
 - [x] Better categorization of the options
