@@ -1,0 +1,50 @@
+# TODO
+
+## Bugs
+- [ ] Opening a large zip/tar freezes the app
+- [ ] Plugging in USB while the app is open doesn't refresh the UI
+- [ ] Copy/move paused
+- [ ] Copying to a storage device should check the available space first
+
+## Home screen
+- [ ] Reorder and disable home screen categories and entries
+- [ ] Show the file system of USB devices (also on the home screen)
+
+## Browser
+- [ ] File sizes in MiB/GiB/… (binary units)
+- [ ] Show hidden files with reduced alpha
+- [ ] Show root at top
+- [ ] Access to `~/Android/data`
+
+## File operations
+- [ ] Multi-file rename with regex
+- [ ] Compress settings (minimum level and format)
+
+## Recycle bin
+- [ ] Better recycle bin location
+- [ ] Auto-delete from the recycle bin (by size/age)
+
+## Viewers & opening files
+- [ ] Text editor
+- [ ] Hex editor with ASCII column
+- [ ] Internal viewers in "Open with" / "Open as"
+- [ ] Register the internal viewers as apps system-wide
+- [ ] Support the file types Android's built-in codecs can play (e.g. HEVC)
+- [ ] Stream audio and video from network shares
+
+## Storage tools
+- [ ] Storage analysis (TreeSize/Filelight-style)
+
+## Cache
+- [ ] Clear the preview and temp download cache automatically (by age/size)
+
+## Settings
+- [ ] Better categorization of the options
+
+## PC access (FTP + web)
+- [x] Configurable or random password, shared between FTP and web
+- [x] Upload over HTTP
+- [x] Choose the shared folder
+- [ ] Option: don't download files instantly in the browser (e.g. show images at their raw path; download only on Ctrl+S)
+- [ ] Deleting from a PC should use the recycle bin
+- [ ] Make the web page translatable, preferably in the phone's app language
