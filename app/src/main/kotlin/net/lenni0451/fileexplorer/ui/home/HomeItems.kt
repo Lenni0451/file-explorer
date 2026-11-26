@@ -26,9 +26,8 @@ import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.Usb
 import androidx.compose.material.icons.outlined.WifiTethering
 import androidx.compose.material.icons.outlined.AccountTree
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
@@ -38,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -69,7 +69,7 @@ internal class HomeItem(
     val icon: ImageVector,
     val tint: Color,
     val wide: Boolean = false,
-    /** A button rather than a place (e.g. "Add connection"): its own centered row, always last in its section. */
+    /** A button rather than a place (e.g. "Add connection"): a round button, always last in its section. */
     val action: Boolean = false,
     val subtitle: String? = null,
     /** Free space bar for storage volumes. */
@@ -230,7 +230,7 @@ internal fun HomeItemView(item: HomeItem) {
 }
 
 /** Whether the item takes a whole row of the grid. */
-internal val HomeItem.fullRow: Boolean get() = wide || action
+internal val HomeItem.fullRow: Boolean get() = wide
 
 /** [items] of [section] in the user's order, with action buttons pinned to the end. */
 internal fun HomeLayout.arrange(section: HomeSection, items: List<HomeItem>): List<HomeItem> {
@@ -241,10 +241,22 @@ internal fun HomeLayout.arrange(section: HomeSection, items: List<HomeItem>): Li
 @Composable
 private fun ActionButton(item: HomeItem) {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        FilledTonalButton(onClick = item.onClick) {
-            Icon(item.icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text(item.label)
+        // An invisible tile (with a subtitle line, like the connections next to it) gives the cell the same
+        // height as its neighbours, so the button sits in the middle of the row.
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .alpha(0f)
+                .padding(vertical = 16.dp, horizontal = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.size(36.dp))
+            Spacer(Modifier.height(8.dp))
+            Text(" ", style = MaterialTheme.typography.labelLarge)
+            Text(" ", style = MaterialTheme.typography.labelSmall)
+        }
+        FilledTonalIconButton(onClick = item.onClick, modifier = Modifier.size(56.dp)) {
+            Icon(item.icon, contentDescription = item.label)
         }
     }
 }
