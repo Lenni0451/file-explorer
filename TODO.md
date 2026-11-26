@@ -8,11 +8,11 @@
 ## Home screen
 - [ ] Reorder and disable home screen categories and entries
 - [ ] Show the file system of USB devices (also on the home screen)
+- [ ] Option (default off): show the system root `/` at the top of the home screen
 
 ## Browser
 - [ ] File sizes in MiB/GiB/… (binary units)
 - [ ] Show hidden files with reduced alpha
-- [ ] Show root at top
 - [ ] Access to `~/Android/data`
 
 ## File operations
