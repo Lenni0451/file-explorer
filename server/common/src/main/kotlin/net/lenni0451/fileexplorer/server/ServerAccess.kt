@@ -23,7 +23,16 @@ class ServerAccess(
     val readOnly: Boolean,
     val showHidden: Boolean,
     val credentials: Credentials?,
+    /** Deletes for clients (e.g. into the recycle bin); null deletes for good. */
+    private val remover: (suspend (VfsPath) -> Unit)? = null,
+    /** Whether [remover] keeps deleted items restorable, so clients can say so before deleting. */
+    val keepsDeleted: Boolean = false,
 ) {
+    /** Deletes [path] (with its contents) the way the user chose: for good or into the recycle bin. */
+    suspend fun remove(path: VfsPath) {
+        remover?.invoke(path) ?: fileSystem.delete(path)
+    }
+
     val fileSystem: FileSystem get() = registry.fileSystemFor(root)
 
     val anonymous: Boolean get() = credentials == null

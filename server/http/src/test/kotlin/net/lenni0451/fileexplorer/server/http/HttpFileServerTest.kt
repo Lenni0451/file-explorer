@@ -27,11 +27,20 @@ import java.util.zip.ZipInputStream
 class HttpFileServerTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    private fun serve(readOnly: Boolean = false, credentials: Credentials? = null, block: suspend ApplicationTestBuilder.(File) -> Unit) {
+    private fun serve(
+        readOnly: Boolean = false,
+        credentials: Credentials? = null,
+        web: WebOptions = WebOptions(),
+        remover: (suspend (VfsPath) -> Unit)? = null,
+        block: suspend ApplicationTestBuilder.(File) -> Unit,
+    ) {
         val root = tmp.newFolder("root")
-        val access = ServerAccess(VfsRegistry(listOf(LocalFileSystem())), VfsPath.local(root.absolutePath), readOnly, false, credentials)
+        val access = ServerAccess(
+            VfsRegistry(listOf(LocalFileSystem())), VfsPath.local(root.absolutePath), readOnly, false, credentials,
+            remover = remover, keepsDeleted = remover != null,
+        )
         testApplication {
-            application { fileServer(access) }
+            application { fileServer(access, web) }
             block(root)
         }
     }
@@ -44,7 +53,7 @@ class HttpFileServerTest {
 
         assertThat(client.get("/").bodyAsText()).contains("<title>File Explorer</title>")
         val list = client.get("/api/list?path=/").bodyAsText()
-        assertThat(list).isEqualTo("{\"path\":\"/\",\"readOnly\":false,\"entries\":[{\"name\":\"Videos\",\"dir\":true,\"size\":-1,\"modified\":${File(root, "Videos").lastModified()}}]}")
+        assertThat(list).isEqualTo("{\"path\":\"/\",\"readOnly\":false,\"recycleBin\":false,\"viewInBrowser\":false,\"entries\":[{\"name\":\"Videos\",\"dir\":true,\"size\":-1,\"modified\":${File(root, "Videos").lastModified()}}]}")
         assertThat(client.get("/api/list?path=/.nomedia").status).isEqualTo(HttpStatusCode.NotFound)
         assertThat(client.get("/api/list?path=/../..").bodyAsText()).contains("\"path\":\"/\"")
         val missing = client.get("/api/list?path=/missing")
@@ -146,5 +155,52 @@ class HttpFileServerTest {
         assertThat(parseRange("bytes=10-", 10)).isEqualTo(LongRange.EMPTY)
         assertThat(parseRange("bytes=0-1,4-5", 10)).isNull()
         assertThat(parseRange("items=0-1", 10)).isNull()
+    }
+
+    @Test
+    fun rawAddressesShowFiles() = serve(web = WebOptions(viewInBrowser = true)) { root ->
+        File(root, "My Photos").mkdirs()
+        File(root, "My Photos/a b.jpg").writeBytes(byteArrayOf(1, 2, 3))
+        File(root, "notes.cfg").writeText("key = välue\n")
+        File(root, "blob.bin").writeBytes(byteArrayOf(0, 1, 2, 0))
+
+        val list = client.get("/api/list?path=/").bodyAsText()
+        assertThat(list).contains("\"viewInBrowser\":true")
+        assertThat(list).contains("\"name\":\"blob.bin\",\"dir\":false,\"size\":4,\"modified\":${File(root, "blob.bin").lastModified()},\"view\":false")
+
+        val image = client.get("/raw/My%20Photos/a%20b.jpg")
+        assertThat(image.headers[HttpHeaders.ContentType]).isEqualTo("image/jpeg")
+        assertThat(image.headers[HttpHeaders.ContentDisposition]).startsWith("inline")
+        assertThat(image.bodyAsBytes()).isEqualTo(byteArrayOf(1, 2, 3))
+        // Unknown types that are text are shown as text, binary ones keep the generic type.
+        assertThat(client.get("/raw/notes.cfg").headers[HttpHeaders.ContentType]).isEqualTo("text/plain; charset=utf-8")
+        assertThat(client.get("/raw/blob.bin").headers[HttpHeaders.ContentType]).isEqualTo("application/octet-stream")
+        assertThat(client.get("/raw/My%20Photos").status).isEqualTo(HttpStatusCode.BadRequest)
+        assertThat(client.get("/raw/..%2F..%2Fetc/passwd").status).isEqualTo(HttpStatusCode.NotFound)
+    }
+
+    @Test
+    fun deletingUsesTheRemover() {
+        val removed = mutableListOf<String>()
+        serve(remover = { removed += it.name }) { root ->
+            File(root, "a.txt").writeText("a")
+            assertThat(client.get("/api/list?path=/").bodyAsText()).contains("\"recycleBin\":true")
+            val r = client.post("/api/delete?path=/a.txt") { header("X-Requested-With", "test") }
+            assertThat(r.status).isEqualTo(HttpStatusCode.NoContent)
+            assertThat(removed).containsExactly("a.txt")
+            // The remover decides what happens to the file.
+            assertThat(File(root, "a.txt").exists()).isTrue()
+        }
+    }
+
+    @Test
+    fun pageGetsTheAppsTexts() = serve(
+        web = WebOptions(texts = WebTexts("de", mapOf("upload" to "Hochladen </script>"), mapOf("delete_many" to mapOf("one" to "x", "other" to "y")))),
+    ) {
+        val page = client.get("/").bodyAsText()
+        assertThat(page).contains("<html lang=\"de\">")
+        assertThat(page).contains("\"upload\":\"Hochladen <\\/script>\"")
+        assertThat(page).contains("\"delete_many\":{\"one\":\"x\",\"other\":\"y\"}")
+        assertThat(page).doesNotContain("/*TEXTS*/")
     }
 }

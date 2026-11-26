@@ -17,9 +17,16 @@ data class ServerSettings(
     val root: String = "",
     /** Wake and Wi-Fi locks, so the servers keep answering with the screen off. */
     val stayAwake: Boolean = true,
+    /** Files deleted from a computer go to the recycle bin (where the shared folder has one). */
+    val recycleBin: Boolean = true,
+    /**
+     * The web page opens files in the browser at a readable address instead of downloading them; files the
+     * browser can't show get a Download button instead.
+     */
+    val viewInBrowser: Boolean = false,
 ) {
     val anyEnabled: Boolean get() = ftpEnabled || httpEnabled
 
     override fun toString(): String = "ServerSettings(ftp=$ftpEnabled:$ftpPort, http=$httpEnabled:$httpPort, " +
-        "anonymous=$anonymous, readOnly=$readOnly, showHidden=$showHidden, root=$root)"
+        "anonymous=$anonymous, readOnly=$readOnly, showHidden=$showHidden, root=$root, recycleBin=$recycleBin, viewInBrowser=$viewInBrowser)"
 }

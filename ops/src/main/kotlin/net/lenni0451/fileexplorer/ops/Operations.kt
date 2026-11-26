@@ -28,7 +28,6 @@ internal class Node(val entry: FileEntry, val children: List<Node>?) {
 internal object Operations {
     const val BUFFER_SIZE = 1 shl 20
     const val TEMP_SUFFIX = ".fe-part"
-    const val TRASH_NOMEDIA = ".nomedia"
 
     suspend fun execute(ctx: JobContext, request: OperationRequest) {
         when (request) {
@@ -347,33 +346,13 @@ internal object Operations {
             ctx.checkpoint()
             ctx.current(target.name)
             try {
-                val fs = ctx.registry.fileSystemFor(target)
-                val entry = fs.stat(target) ?: throw VfsException.NotFound(target)
-                val trashDir = ctx.trash.trashDirFor(target) ?: throw VfsException.Unsupported("recycle bin here")
-                ensureTrashDir(fs, trashDir)
-                val record = TrashRecord(
-                    id = UUID.randomUUID().toString(),
-                    originalPath = target,
-                    trashPath = trashDir.child(UUID.randomUUID().toString()),
-                    isDirectory = entry.isDirectory,
-                    size = if (entry.isDirectory) -1 else entry.size,
-                    deletedAt = System.currentTimeMillis(),
-                )
-                fs.move(target, record.trashPath)
-                ctx.trash.add(record)
+                RecycleBin.moveToTrash(ctx.registry, ctx.trash, target)
                 ctx.changed(target.parent)
             } catch (e: VfsException) {
                 ctx.error(target, e.message ?: "Could not move to the recycle bin")
             }
             ctx.fileDone()
         }
-    }
-
-    private suspend fun ensureTrashDir(fs: FileSystem, dir: VfsPath) {
-        if (fs.stat(dir) != null) return
-        fs.createDirectory(dir)
-        // Keep media scanners out of the recycle bin.
-        runCatching { fs.createFile(dir.child(TRASH_NOMEDIA)) }
     }
 
     private suspend fun restore(ctx: JobContext, records: List<TrashRecord>) {

@@ -211,6 +211,8 @@ class SettingsRepository @Inject constructor(
             showHidden = p[Keys.SERVER_SHOW_HIDDEN] ?: d.showHidden,
             root = p[Keys.SERVER_ROOT] ?: d.root,
             stayAwake = p[Keys.SERVER_STAY_AWAKE] ?: d.stayAwake,
+            recycleBin = p[Keys.SERVER_RECYCLE_BIN] ?: d.recycleBin,
+            viewInBrowser = p[Keys.SERVER_VIEW_IN_BROWSER] ?: d.viewInBrowser,
         )
     }.distinctUntilChanged()
 
@@ -225,6 +227,8 @@ class SettingsRepository @Inject constructor(
     suspend fun setServerShowHidden(value: Boolean) = dataStore.edit { it[Keys.SERVER_SHOW_HIDDEN] = value }
     suspend fun setServerRoot(value: String) = dataStore.edit { it[Keys.SERVER_ROOT] = value }
     suspend fun setServerStayAwake(value: Boolean) = dataStore.edit { it[Keys.SERVER_STAY_AWAKE] = value }
+    suspend fun setServerRecycleBin(value: Boolean) = dataStore.edit { it[Keys.SERVER_RECYCLE_BIN] = value }
+    suspend fun setServerViewInBrowser(value: Boolean) = dataStore.edit { it[Keys.SERVER_VIEW_IN_BROWSER] = value }
 
     /** Stores a random password unless there is a (readable) one already. */
     suspend fun ensureServerPassword() = dataStore.edit { p ->
@@ -311,6 +315,8 @@ class SettingsRepository @Inject constructor(
         val SERVER_SHOW_HIDDEN = booleanPreferencesKey("server.show_hidden")
         val SERVER_ROOT = stringPreferencesKey("server.root")
         val SERVER_STAY_AWAKE = booleanPreferencesKey("server.stay_awake")
+        val SERVER_RECYCLE_BIN = booleanPreferencesKey("server.recycle_bin")
+        val SERVER_VIEW_IN_BROWSER = booleanPreferencesKey("server.view_in_browser")
     }
 }
 

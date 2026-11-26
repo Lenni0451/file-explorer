@@ -53,6 +53,7 @@ import java.util.zip.ZipOutputStream
  *
  * - `GET /api/list?path=` lists a folder.
  * - `GET /file?path=[&download=1]` sends a file, with `Range` support so videos can be seeked in the browser.
+ * - `GET /raw/<path>` sends a file at a readable address, always to be shown (see [WebOptions.viewInBrowser]).
  * - `GET /zip?path=&name=…` sends a zip of the folder, or of the named entries in it.
  * - `PUT /api/upload?path=[&overwrite=1]` stores the request body.
  * - `POST /api/mkdir|rename|delete` change files (not when read-only).
@@ -60,7 +61,7 @@ import java.util.zip.ZipOutputStream
  * Changes need an `X-Requested-With` header: browsers only send it after a CORS check, which this server never
  * passes, so other web sites can't make the visitor's browser change files here.
  */
-class HttpFileServer(private val access: ServerAccess, private val port: Int) {
+class HttpFileServer(private val access: ServerAccess, private val port: Int, private val web: WebOptions = WebOptions()) {
     private var server: EmbeddedServer<*, *>? = null
 
     /** Starts listening on all interfaces and returns the port (useful when [port] is 0). */
@@ -73,7 +74,7 @@ class HttpFileServer(private val access: ServerAccess, private val port: Int) {
         var failure: Throwable? = null
         val config = serverConfig(applicationEnvironment()) {
             parentCoroutineContext = CoroutineExceptionHandler { _, e -> failure = e }
-            module { fileServer(access) }
+            module { fileServer(access, web) }
         }
         val server = embeddedServer(CIO, config) {
             connector {
@@ -103,7 +104,34 @@ class HttpFileServer(private val access: ServerAccess, private val port: Int) {
 
 private class HttpError(val status: HttpStatusCode, message: String) : Exception(message)
 
-fun Application.fileServer(access: ServerAccess) {
+/** How the web page looks and behaves. */
+data class WebOptions(
+    /** Files open in the browser at `/raw/<path>`; ones it can't show get a Download button instead. */
+    val viewInBrowser: Boolean = false,
+    /** The page's texts in the app's language; null keeps the page's own English. */
+    val texts: WebTexts? = null,
+)
+
+/**
+ * Translations for the web page: [strings] by key, and [plurals] by key and CLDR plural category ("one",
+ * "few", "other", ...), which the page picks with the browser's `Intl.PluralRules` for [language].
+ */
+data class WebTexts(val language: String, val strings: Map<String, String>, val plurals: Map<String, Map<String, String>>) {
+    internal fun toJson(): String = buildString {
+        append("{\"language\":").append(jsonString(language))
+        append(",\"strings\":{")
+        strings.entries.joinTo(this, ",") { (k, v) -> jsonString(k) + ":" + jsonString(v) }
+        append("},\"plurals\":{")
+        plurals.entries.joinTo(this, ",") { (k, forms) ->
+            jsonString(k) + ":{" + forms.entries.joinToString(",") { (c, v) -> jsonString(c) + ":" + jsonString(v) } + "}"
+        }
+        append("}}")
+    }
+}
+
+fun Application.fileServer(access: ServerAccess, web: WebOptions = WebOptions()) {
+    val index = indexPage(web)
+
     intercept(ApplicationCallPipeline.Plugins) {
         if (!call.authorized(access)) {
             call.response.header(HttpHeaders.WWWAuthenticate, "Basic realm=\"File Explorer\", charset=\"UTF-8\"")
@@ -131,7 +159,7 @@ fun Application.fileServer(access: ServerAccess) {
     routing {
         get("/") {
             call.response.header(HttpHeaders.CacheControl, "no-cache")
-            call.respondBytes(INDEX, ContentType.Text.Html.withParameter("charset", "utf-8"))
+            call.respondBytes(index, ContentType.Text.Html.withParameter("charset", "utf-8"))
         }
 
         get("/favicon.ico") { call.respond(HttpStatusCode.NoContent) }
@@ -140,7 +168,7 @@ fun Application.fileServer(access: ServerAccess) {
             val path = call.path(access)
             val entries = access.fileSystem.list(path).filter(access::isVisible)
             call.response.header(HttpHeaders.CacheControl, "no-store")
-            call.respondText(listJson(access, path, entries), ContentType.Application.Json)
+            call.respondText(listJson(access, web, path, entries), ContentType.Application.Json)
         }
 
         get("/file") {
@@ -148,6 +176,14 @@ fun Application.fileServer(access: ServerAccess) {
             val entry = access.fileSystem.stat(path) ?: throw VfsException.NotFound(path)
             if (entry.isDirectory) throw HttpError(HttpStatusCode.BadRequest, "Is a folder")
             call.sendFile(access, entry, download = call.parameters["download"] == "1")
+        }
+
+        get("/raw/{path...}") {
+            val segments = call.parameters.getAll("path").orEmpty()
+            val path = access.resolve("/" + segments.joinToString("/")) ?: throw HttpError(HttpStatusCode.NotFound, "Not found")
+            val entry = access.fileSystem.stat(path) ?: throw VfsException.NotFound(path)
+            if (entry.isDirectory) throw HttpError(HttpStatusCode.BadRequest, "Is a folder")
+            call.sendFile(access, entry, download = false, sniffText = true)
         }
 
         get("/zip") {
@@ -221,7 +257,7 @@ fun Application.fileServer(access: ServerAccess) {
                 access.resolve(it) ?: throw HttpError(HttpStatusCode.NotFound, "Not found")
             }
             if (access.root in paths) throw HttpError(HttpStatusCode.BadRequest, "Can't delete the shared folder")
-            paths.forEach { access.fileSystem.delete(it) }
+            paths.forEach { access.remove(it) }
             call.respond(HttpStatusCode.NoContent)
         }
     }
@@ -254,7 +290,7 @@ private fun VfsException.status(): HttpStatusCode = when (this) {
 }
 
 /** Sends [entry], or the part of it a `Range: bytes=a-b` header asks for. */
-private suspend fun ApplicationCall.sendFile(access: ServerAccess, entry: FileEntry, download: Boolean) {
+private suspend fun ApplicationCall.sendFile(access: ServerAccess, entry: FileEntry, download: Boolean, sniffText: Boolean = false) {
     val size = entry.size
     val seekable = Capability.SEEKABLE_READ in access.fileSystem.capabilities
     val range = request.headers[HttpHeaders.Range]?.takeIf { seekable && size >= 0 }?.let { parseRange(it, size) }
@@ -269,7 +305,10 @@ private suspend fun ApplicationCall.sendFile(access: ServerAccess, entry: FileEn
     val offset = range?.first ?: 0
     val length = range?.let { it.last - it.first + 1 } ?: size.takeIf { it >= 0 }
     val input = access.fileSystem.openRead(entry.path, offset)
-    val type = ContentType.parse(MimeTypes.forExtension(entry.extension).let { if (it.startsWith("text/")) "$it; charset=utf-8" else it })
+    var mime = MimeTypes.forExtension(entry.extension)
+    // Unknown types would be downloaded; logs, configs and the like are worth showing as text.
+    if (sniffText && mime == MimeTypes.FALLBACK && looksLikeText(access, entry)) mime = "text/plain"
+    val type = ContentType.parse(if (mime.startsWith("text/")) "$mime; charset=utf-8" else mime)
     respond(object : OutgoingContent.ReadChannelContent() {
         override val contentType = type
         override val contentLength = length
@@ -333,9 +372,37 @@ private fun contentDisposition(name: String, attachment: Boolean): String {
     return "${if (attachment) "attachment" else "inline"}; filename=\"$ascii\"; filename*=UTF-8''$encoded"
 }
 
-private fun listJson(access: ServerAccess, dir: VfsPath, entries: List<FileEntry>): String = buildString {
+/** Whether the start of [entry] is UTF-8 text without control characters other than whitespace. */
+private suspend fun looksLikeText(access: ServerAccess, entry: FileEntry): Boolean = withContext(Dispatchers.IO) {
+    runCatching {
+        // (readNBytes and CharBuffer.flip() returning CharBuffer don't exist on older Android.)
+        val head = ByteArray(SNIFF_BYTES)
+        var size = 0
+        access.fileSystem.openRead(entry.path).use { input ->
+            while (size < head.size) {
+                val n = input.read(head, size, head.size - size)
+                if (n < 0) break
+                size += n
+            }
+        }
+        val out = java.nio.CharBuffer.allocate(size)
+        // Not the end of input: a character cut off at the end of the sample is left alone instead of failing.
+        val result = Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(head, 0, size), out, false)
+        val text = out.array().concatToString(0, out.position())
+        !result.isError && text.none { it < ' ' && it != '\n' && it != '\r' && it != '\t' && it != '\u000c' }
+    }.getOrDefault(false)
+}
+
+/** Types browsers show themselves rather than download. */
+private fun isViewable(mime: String): Boolean =
+    mime.startsWith("image/") || mime.startsWith("video/") || mime.startsWith("audio/") || mime.startsWith("text/") ||
+        mime in setOf("application/pdf", "application/json", "application/xml", "application/javascript")
+
+private fun listJson(access: ServerAccess, web: WebOptions, dir: VfsPath, entries: List<FileEntry>): String = buildString {
     append("{\"path\":").append(jsonString(access.clientPath(dir)))
     append(",\"readOnly\":").append(access.readOnly)
+    append(",\"recycleBin\":").append(access.keepsDeleted)
+    append(",\"viewInBrowser\":").append(web.viewInBrowser)
     append(",\"entries\":[")
     entries.forEachIndexed { i, e ->
         if (i > 0) append(',')
@@ -343,6 +410,7 @@ private fun listJson(access: ServerAccess, dir: VfsPath, entries: List<FileEntry
         append(",\"dir\":").append(e.isDirectory)
         append(",\"size\":").append(e.size)
         append(",\"modified\":").append(e.lastModified)
+        if (!e.isDirectory) append(",\"view\":").append(isViewable(MimeTypes.forExtension(e.extension)))
         append('}')
     }
     append("]}")
@@ -369,6 +437,19 @@ private const val BUFFER = 1 shl 16
 /** Fastest compression: phones are slow at it, and most large files (media) don't compress anyway. */
 private const val ZIP_LEVEL = 1
 
-private val INDEX: ByteArray by lazy {
-    requireNotNull(HttpFileServer::class.java.getResourceAsStream("index.html")) { "Web page missing" }.use { it.readBytes() }
+private const val SNIFF_BYTES = 4096
+
+private val INDEX: String by lazy {
+    requireNotNull(HttpFileServer::class.java.getResourceAsStream("index.html")) { "Web page missing" }.use { it.readBytes().decodeToString() }
+}
+
+/** The page with its texts filled in. */
+private fun indexPage(web: WebOptions): ByteArray {
+    val texts = web.texts ?: return INDEX.encodeToByteArray()
+    // "</" would end the script element early.
+    val json = texts.toJson().replace("</", "<\\/")
+    return INDEX
+        .replace("<html lang=\"en\">", "<html lang=${jsonString(texts.language)}>")
+        .replace("/*TEXTS*/null", json)
+        .encodeToByteArray()
 }

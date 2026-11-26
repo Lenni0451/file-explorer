@@ -209,6 +209,20 @@ fun ServerScreen(onBack: () -> Unit, viewModel: ServerViewModel = hiltViewModel(
 
             SettingsSectionHeader(stringResource(R.string.server_section_behavior))
             SettingsSwitchItem(
+                title = stringResource(R.string.server_recycle_bin),
+                summary = stringResource(R.string.server_recycle_bin_summary),
+                checked = settings.recycleBin,
+                onCheckedChange = viewModel::setRecycleBin,
+                enabled = !settings.readOnly,
+            )
+            SettingsSwitchItem(
+                title = stringResource(R.string.server_view_in_browser),
+                summary = stringResource(R.string.server_view_in_browser_summary),
+                checked = settings.viewInBrowser,
+                onCheckedChange = viewModel::setViewInBrowser,
+                enabled = settings.httpEnabled,
+            )
+            SettingsSwitchItem(
                 title = stringResource(R.string.server_stay_awake),
                 summary = stringResource(R.string.server_stay_awake_summary),
                 checked = settings.stayAwake,

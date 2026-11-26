@@ -48,6 +48,6 @@
 - [x] Configurable or random password, shared between FTP and web
 - [x] Upload over HTTP
 - [x] Choose the shared folder
-- [ ] Option: don't download files instantly in the browser (e.g. show images at their raw path; download only on Ctrl+S)
-- [ ] Deleting from a PC should use the recycle bin
-- [ ] Make the web page translatable, preferably in the phone's app language
+- [x] Option: don't download files instantly in the browser (e.g. show images at their raw path; download only on Ctrl+S)
+- [x] Deleting from a PC should use the recycle bin
+- [x] Make the web page translatable, preferably in the phone's app language

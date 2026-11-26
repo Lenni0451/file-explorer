@@ -164,11 +164,17 @@ private class VfsFtpFile(
 
     override fun mkdir(): Boolean = vfs { fs.createDirectory(path) }
 
-    /** RMD only removes empty folders; clients delete contents themselves. */
+    /**
+     * DELE removes a file, RMD an empty folder (clients delete the contents first). Files go where the user
+     * chose (e.g. the recycle bin); the folders left empty are simply removed, nothing is lost with them.
+     */
     override fun delete(): Boolean {
         if (!isRemovable()) return false
-        if (isDirectory() && runCatching { runBlocking { fs.list(path) } }.getOrNull()?.isNotEmpty() != false) return false
-        return vfs { fs.delete(path) }
+        if (isDirectory()) {
+            if (runCatching { runBlocking { fs.list(path) } }.getOrNull()?.isNotEmpty() != false) return false
+            return vfs { fs.delete(path) }
+        }
+        return vfs { access.remove(path) }
     }
 
     override fun move(destination: FtpFile): Boolean {

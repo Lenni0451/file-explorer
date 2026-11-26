@@ -29,6 +29,13 @@ import net.lenni0451.fileexplorer.server.Credentials
 import net.lenni0451.fileexplorer.server.ServerAccess
 import net.lenni0451.fileexplorer.server.ftp.VfsFtpServer
 import net.lenni0451.fileexplorer.server.http.HttpFileServer
+import net.lenni0451.fileexplorer.server.http.WebOptions
+import net.lenni0451.fileexplorer.server.http.WebTexts
+import net.lenni0451.fileexplorer.R
+import net.lenni0451.fileexplorer.data.TrashRepository
+import net.lenni0451.fileexplorer.ops.RecycleBin
+import net.lenni0451.fileexplorer.vfs.media.MediaIndex
+import android.icu.text.PluralRules
 import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.vfs.VfsRegistry
 import java.net.BindException
@@ -60,6 +67,8 @@ class ServerController @Inject constructor(
     private val settings: SettingsRepository,
     private val registry: Provider<VfsRegistry>,
     @ApplicationScope private val scope: CoroutineScope,
+    private val trash: TrashRepository,
+    private val mediaIndex: MediaIndex,
 ) {
     private val _state = MutableStateFlow<ServerState>(ServerState.Stopped)
     val state: StateFlow<ServerState> = _state.asStateFlow()
@@ -122,13 +131,22 @@ class ServerController @Inject constructor(
             return
         }
         val root = rootOf(config)
+        val vfs = registry.get()
+        val recycleBin = config.recycleBin && trash.supports(root)
         val access = ServerAccess(
-            registry = registry.get(),
+            registry = vfs,
             root = root,
             readOnly = config.readOnly,
             showHidden = config.showHidden,
             credentials = if (config.anonymous) null else Credentials(config.username, config.password),
+            remover = { path ->
+                if (recycleBin) RecycleBin.moveToTrash(vfs, trash, path) else vfs.fileSystemFor(path).delete(path)
+                // Gone from the gallery and the library, too.
+                path.parent?.let { mediaIndex.scan(listOf(it)) }
+            },
+            keepsDeleted = recycleBin,
         )
+        val web = WebOptions(viewInBrowser = config.viewInBrowser, texts = webTexts())
         var port = 0
         try {
             withContext(Dispatchers.IO) {
@@ -138,7 +156,7 @@ class ServerController @Inject constructor(
                 } else null
                 val httpPort = if (config.httpEnabled) {
                     port = config.httpPort
-                    HttpFileServer(access, config.httpPort).also { http = it }.start()
+                    HttpFileServer(access, config.httpPort, web).also { http = it }.start()
                 } else null
                 _state.value = ServerState.Running(ftpPort, httpPort, config, root)
             }
@@ -160,6 +178,23 @@ class ServerController @Inject constructor(
         http = null
     }
 
+    /** The web page's texts in the app's language. */
+    private fun webTexts(): WebTexts {
+        val res = context.resources
+        val strings = WEB_STRINGS.mapValues { (_, id) -> res.getString(id) }
+        // The language of the texts actually used: the phone's may have no translation (English is used then).
+        val locale = java.util.Locale.forLanguageTag(res.getString(R.string.web_language))
+        val rules = PluralRules.forLocale(locale)
+        // One text per plural category of the language, found by trying counts until each category showed up.
+        fun plural(id: Int): Map<String, String> = buildMap {
+            for (n in 0..PLURAL_PROBES) {
+                val category = rules.select(n.toDouble())
+                if (category !in this) put(category, res.getQuantityString(id, n))
+            }
+        }
+        return WebTexts(locale.toLanguageTag(), strings, WEB_PLURALS.mapValues { (_, id) -> plural(id) })
+    }
+
     fun rootOf(config: ServerSettings): VfsPath =
         config.root.takeIf { it.isNotEmpty() }?.let { runCatching { VfsPath.parse(it) }.getOrNull() }
             ?: @Suppress("DEPRECATION") VfsPath.local(Environment.getExternalStorageDirectory().absolutePath)
@@ -171,6 +206,41 @@ class ServerController @Inject constructor(
 
     private companion object {
         const val TAG = "ServerController"
+        const val PLURAL_PROBES = 200
+
+        /** Keys of the web page's texts (see index.html) and their translations. */
+        val WEB_STRINGS = mapOf(
+            "app_name" to R.string.app_name,
+            "home" to R.string.web_home,
+            "upload" to R.string.web_upload,
+            "new_folder" to R.string.web_new_folder,
+            "download" to R.string.web_download,
+            "download_zip" to R.string.web_download_zip,
+            "rename" to R.string.web_rename,
+            "delete" to R.string.web_delete,
+            "select_all" to R.string.web_select_all,
+            "name" to R.string.web_name,
+            "size" to R.string.web_size,
+            "modified" to R.string.web_modified,
+            "empty" to R.string.web_empty,
+            "drop" to R.string.web_drop,
+            "open_failed" to R.string.web_open_failed,
+            "folder_name" to R.string.web_folder_name,
+            "new_name" to R.string.web_new_name,
+            "delete_one" to R.string.web_delete_one,
+            "trash_one" to R.string.web_trash_one,
+            "replace" to R.string.web_replace,
+            "already_exists" to R.string.web_already_exists,
+            "failed" to R.string.web_failed,
+            "connection_lost" to R.string.web_connection_lost,
+            "close" to R.string.web_close,
+            "open_anyway" to R.string.web_open_anyway,
+            "no_preview" to R.string.web_no_preview,
+        )
+        val WEB_PLURALS = mapOf(
+            "delete_many" to R.plurals.web_delete_many,
+            "trash_many" to R.plurals.web_trash_many,
+        )
 
         /** Mobile data and VPN interfaces: other devices can't reach the phone there. */
         val IGNORED_INTERFACES = listOf("rmnet", "ccmni", "v4-", "tun", "dummy", "ipsec", "clat")

@@ -56,6 +56,11 @@
   .up.err { color: var(--danger); }
   #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 6; background: var(--text); color: var(--bg);
     padding: 10px 16px; border-radius: 8px; display: none; max-width: calc(100vw - 32px); }
+  dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); padding: 20px 24px; max-width: min(440px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  dialog h2 { margin: 0 0 4px; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+  dialog p { margin: 0 0 16px; color: var(--muted); }
+  dialog .buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
   @media (max-width: 640px) { td.date, th.date { display: none; } }
 </style>
 </head>
@@ -64,34 +69,75 @@
   <div class="bar">
     <nav class="crumbs" id="crumbs"></nav>
     <div class="actions">
-      <button id="btnUpload" class="primary write">Upload</button>
-      <button id="btnMkdir" class="write">New folder</button>
-      <button id="btnDownload" disabled>Download</button>
-      <button id="btnRename" class="write" disabled>Rename</button>
-      <button id="btnDelete" class="write danger" disabled>Delete</button>
+      <button id="btnUpload" class="primary write" data-t="upload">Upload</button>
+      <button id="btnMkdir" class="write" data-t="new_folder">New folder</button>
+      <button id="btnDownload" disabled data-t="download">Download</button>
+      <button id="btnRename" class="write" disabled data-t="rename">Rename</button>
+      <button id="btnDelete" class="write danger" disabled data-t="delete">Delete</button>
     </div>
   </div>
 </header>
 <main>
   <table>
     <thead><tr>
-      <th class="check"><input type="checkbox" id="all" aria-label="Select all"></th>
-      <th data-sort="name">Name</th><th data-sort="size">Size</th><th data-sort="modified" class="date">Modified</th>
+      <th class="check"><input type="checkbox" id="all" data-t-label="select_all" aria-label="Select all"></th>
+      <th data-sort="name" data-t="name">Name</th><th data-sort="size" data-t="size">Size</th><th data-sort="modified" class="date" data-t="modified">Modified</th>
     </tr></thead>
     <tbody id="rows"></tbody>
   </table>
-  <div class="empty" id="empty" hidden>This folder is empty</div>
+  <div class="empty" id="empty" hidden data-t="empty">This folder is empty</div>
 </main>
 <input type="file" id="picker" multiple hidden>
-<div id="drop">Drop files to upload</div>
+<div id="drop" data-t="drop">Drop files to upload</div>
+<dialog id="info">
+  <h2 id="infoName"></h2>
+  <p id="infoText"></p>
+  <div class="buttons">
+    <button id="infoClose" data-t="close">Close</button>
+    <button id="infoOpen" data-t="open_anyway">Open anyway</button>
+    <button id="infoDownload" class="primary" data-t="download">Download</button>
+  </div>
+</dialog>
 <div id="uploads"></div>
 <div id="toast"></div>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
+
+// --- Texts: the app sends them in its language (TEXTS); these English ones are the fallback. ---
+const TEXTS = /*TEXTS*/null;
+const EN = {
+  strings: {
+    app_name: "File Explorer", home: "Home", upload: "Upload", new_folder: "New folder", download: "Download",
+    download_zip: "Download zip", rename: "Rename", delete: "Delete", select_all: "Select all", name: "Name",
+    size: "Size", modified: "Modified", empty: "This folder is empty", drop: "Drop files to upload",
+    open_failed: "Could not open the folder: %1$s", folder_name: "Folder name", new_name: "New name",
+    delete_one: "Delete \u201c%1$s\u201d for good?", trash_one: "Move \u201c%1$s\u201d to the recycle bin?",
+    replace: "\u201c%1$s\u201d already exists. Replace it?", already_exists: "Already exists",
+    failed: "Failed (%1$s)", connection_lost: "Connection lost", close: "Close", open_anyway: "Open anyway",
+    no_preview: "%1$s \u00b7 Your browser can\u2019t show this file.",
+  },
+  plurals: {
+    delete_many: { one: "Delete %1$d item for good?", other: "Delete %1$d items for good?" },
+    trash_many: { one: "Move %1$d item to the recycle bin?", other: "Move %1$d items to the recycle bin?" },
+  },
+};
+const LANG = TEXTS?.language || "en";
+function fmt(text, args) { return text.replace(/%(\d+)\$[sd]/g, (m, i) => String(args[i - 1] ?? "")); }
+function t(key, ...args) { return fmt(TEXTS?.strings?.[key] ?? EN.strings[key] ?? key, args); }
+function tp(key, n, ...args) {
+  const forms = TEXTS?.plurals?.[key] ?? EN.plurals[key];
+  let category = "other";
+  try { category = new Intl.PluralRules(LANG).select(n); } catch (e) {}
+  return fmt(forms[category] ?? forms.other, [n, ...args]);
+}
+document.querySelectorAll("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
+document.querySelectorAll("[data-t-label]").forEach(el => el.setAttribute("aria-label", t(el.dataset.tLabel)));
+document.title = t("app_name");
+
 const ICON_FOLDER = '<svg class="icon folder" viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>';
 const ICON_FILE = '<svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"/></svg>';
-let state = { path: "/", entries: [], readOnly: true, selected: new Set(), sort: "name", asc: true };
+let state = { path: "/", entries: [], readOnly: true, recycleBin: false, viewInBrowser: false, selected: new Set(), sort: "name", asc: true };
 
 function currentPath() {
   const h = decodeURIComponent(location.hash.slice(1));
@@ -126,9 +172,10 @@ async function load() {
     if (!r.ok) throw new Error((await r.text()) || r.statusText);
     const data = await r.json();
     state.path = data.path; state.entries = data.entries; state.readOnly = data.readOnly; state.selected.clear();
+    state.recycleBin = !!data.recycleBin; state.viewInBrowser = !!data.viewInBrowser;
     render();
   } catch (e) {
-    toast("Could not open folder: " + e.message);
+    toast(t("open_failed", e.message));
     if (path !== "/") location.hash = "#/";
   }
 }
@@ -143,10 +190,10 @@ function sorted() {
 }
 
 function render() {
-  document.title = (state.path === "/" ? "File Explorer" : state.path.split("/").pop() + " – File Explorer");
+  document.title = (state.path === "/" ? t("app_name") : state.path.split("/").pop() + " \u2013 " + t("app_name"));
   const crumbs = $("crumbs"); crumbs.textContent = "";
   const parts = state.path.split("/").filter(Boolean);
-  const home = document.createElement("a"); home.href = "#/"; home.textContent = "Home"; crumbs.append(home);
+  const home = document.createElement("a"); home.href = "#/"; home.textContent = t("home"); crumbs.append(home);
   parts.forEach((p, i) => {
     const s = document.createElement("span"); s.className = "sep"; s.textContent = "›"; crumbs.append(s);
     const a = document.createElement("a"); a.href = "#" + encodeURIComponent("/" + parts.slice(0, i + 1).join("/")); a.textContent = p; crumbs.append(a);
@@ -156,11 +203,13 @@ function render() {
   for (const e of sorted()) {
     const tr = document.createElement("tr"); if (state.selected.has(e.name)) tr.className = "sel";
     const full = join(state.path, e.name);
-    const href = e.dir ? "#" + encodeURIComponent(full) : "/file?" + q({ path: full });
+    const href = e.dir ? "#" + encodeURIComponent(full) : fileUrl(full);
     tr.innerHTML = '<td class="check"><input type="checkbox"></td><td class="name"><a></a></td><td class="size"></td><td class="date"></td>';
     const box = tr.querySelector("input"); box.checked = state.selected.has(e.name); box.setAttribute("aria-label", e.name);
     box.onchange = () => { box.checked ? state.selected.add(e.name) : state.selected.delete(e.name); tr.className = box.checked ? "sel" : ""; updateButtons(); };
     const a = tr.querySelector("a"); a.href = href; if (!e.dir) a.target = "_blank";
+    // Files the browser can't show would just be downloaded: offer that (or opening anyway) instead.
+    if (!e.dir && state.viewInBrowser && !e.view) a.onclick = ev => { ev.preventDefault(); showInfo(e, full); };
     a.innerHTML = e.dir ? ICON_FOLDER : ICON_FILE; const label = document.createElement("span"); label.textContent = e.name; a.append(label);
     tr.querySelector(".size").textContent = e.dir ? "" : formatSize(e.size);
     tr.querySelector(".date").textContent = formatDate(e.modified);
@@ -170,12 +219,26 @@ function render() {
   updateButtons();
 }
 
+// With "open in the browser", files live at a readable address: /raw/Folder/file.jpg
+function fileUrl(full) {
+  return state.viewInBrowser ? "/raw" + full.split("/").map(encodeURIComponent).join("/") : "/file?" + q({ path: full });
+}
+function download(url) { const a = document.createElement("a"); a.href = url; a.download = ""; document.body.append(a); a.click(); a.remove(); }
+function showInfo(e, full) {
+  $("infoName").textContent = e.name;
+  $("infoText").textContent = t("no_preview", formatSize(e.size));
+  $("infoDownload").onclick = () => { $("info").close(); download("/file?" + q({ path: full, download: "1" })); };
+  $("infoOpen").onclick = () => { $("info").close(); window.open(fileUrl(full), "_blank"); };
+  $("info").showModal();
+}
+$("infoClose").onclick = () => $("info").close();
+
 function updateButtons() {
   const n = state.selected.size;
   $("btnDownload").disabled = n === 0;
   $("btnRename").disabled = n !== 1;
   $("btnDelete").disabled = n === 0;
-  $("btnDownload").textContent = n > 1 || (n === 1 && state.entries.find(e => e.name === [...state.selected][0])?.dir) ? "Download zip" : "Download";
+  $("btnDownload").textContent = t(n > 1 || (n === 1 && state.entries.find(e => e.name === [...state.selected][0])?.dir) ? "download_zip" : "download");
   $("all").checked = n > 0 && n === state.entries.length;
 }
 
@@ -193,19 +256,22 @@ $("btnDownload").onclick = () => {
   const url = single && !single.dir
     ? "/file?" + q({ path: join(state.path, names[0]), download: "1" })
     : "/zip?" + new URLSearchParams([["path", state.path], ...names.map(n => ["name", n])]).toString();
-  const a = document.createElement("a"); a.href = url; a.download = ""; document.body.append(a); a.click(); a.remove();
+  download(url);
 };
 $("btnMkdir").onclick = async () => {
-  const name = prompt("Folder name"); if (!name) return;
+  const name = prompt(t("folder_name")); if (!name) return;
   try { await api("POST", "/api/mkdir?" + q({ path: join(state.path, name) })); load(); } catch (e) { toast(e.message); }
 };
 $("btnRename").onclick = async () => {
-  const old = [...state.selected][0]; const name = prompt("New name", old); if (!name || name === old) return;
+  const old = [...state.selected][0]; const name = prompt(t("new_name"), old); if (!name || name === old) return;
   try { await api("POST", "/api/rename?" + q({ path: join(state.path, old), name })); load(); } catch (e) { toast(e.message); }
 };
 $("btnDelete").onclick = async () => {
   const names = [...state.selected];
-  if (!confirm(names.length === 1 ? `Delete "${names[0]}"?` : `Delete ${names.length} items?`)) return;
+  const question = names.length === 1
+    ? t(state.recycleBin ? "trash_one" : "delete_one", names[0])
+    : tp(state.recycleBin ? "trash_many" : "delete_many", names.length);
+  if (!confirm(question)) return;
   try {
     await api("POST", "/api/delete?" + new URLSearchParams(names.map(n => ["path", join(state.path, n)])).toString());
   } catch (e) { toast(e.message); }
@@ -241,10 +307,10 @@ async function next() {
   const job = queue.shift();
   try {
     let status = await send(job, false);
-    if (status === 409 && confirm(`"${job.file.name}" already exists. Replace it?`)) status = await send(job, true);
+    if (status === 409 && confirm(t("replace", job.file.name))) status = await send(job, true);
     if (status >= 200 && status < 300) { job.el.remove(); if (job.dir === state.path) load(); }
-    else fail(job, status === 409 ? "Already exists" : "Failed (" + status + ")");
-  } catch (e) { fail(job, e.message || "Failed"); }
+    else fail(job, status === 409 ? t("already_exists") : t("failed", status));
+  } catch (e) { fail(job, e.message || t("failed", "")); }
   uploading = false; next();
 }
 function fail(job, text) {
@@ -258,7 +324,7 @@ function send(job, overwrite) {
     x.setRequestHeader("X-Requested-With", "fe");
     x.upload.onprogress = e => { if (e.lengthComputable) job.el.querySelector("progress").value = e.loaded / e.total; };
     x.onload = () => resolve(x.status);
-    x.onerror = () => reject(new Error("Connection lost"));
+    x.onerror = () => reject(new Error(t("connection_lost")));
     x.send(job.file);
   });
 }
