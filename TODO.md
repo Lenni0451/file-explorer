@@ -3,7 +3,6 @@
 ## Bugs
 - [ ] Opening a large zip/tar freezes the app
 - [ ] Plugging in USB while the app is open doesn't refresh the UI
-- [ ] Copy/move paused
 - [ ] Copying to a storage device should check the available space first
 
 ## Home screen
@@ -17,6 +16,7 @@
 - [ ] Access to `~/Android/data`
 
 ## File operations
+- [ ] Pause and resume copy/move, also from the notification when the app is closed
 - [ ] Multi-file rename with regex
 - [ ] Compress settings (minimum level and format)
 
