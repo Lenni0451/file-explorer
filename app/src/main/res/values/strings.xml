@@ -23,7 +23,7 @@
     <string name="home_system_root">System root</string>
     <string name="home_edit_layout">Edit home screen</string>
     <string name="settings_home_layout">Home screen</string>
-    <string name="settings_home_layout_summary">Order of sections and entries, and which are shown</string>
+    <string name="settings_home_layout_summary">Order and visibility of sections and entries</string>
     <string name="home_layout_section_empty">Nothing here right now</string>
     <string name="home_layout_reset_title">Reset the home screen?</string>
     <string name="home_layout_reset_text">All sections and entries go back to their original order and visibility.</string>
@@ -107,7 +107,6 @@
     <string name="settings_amoled_summary">Use a black background in dark mode (saves power on OLED screens)</string>
     <string name="settings_dynamic_color">Dynamic color</string>
     <string name="settings_dynamic_color_summary">Use colors from your wallpaper</string>
-    <string name="settings_section_general">General</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_summary">Change the app language in system settings</string>
     <string name="settings_section_browser">Browser</string>
@@ -278,19 +277,19 @@
     <string name="settings_use_recycle_bin">Use recycle bin</string>
     <string name="settings_use_recycle_bin_summary">Deleted files on this device go to the recycle bin first</string>
     <string name="settings_confirm_delete">Confirm before deleting</string>
-    <string name="settings_progress_display">Show progress as</string>
-    <string name="settings_progress_minimized">Minimized</string>
-    <string name="settings_progress_panel">Panel</string>
+    <string name="settings_progress_display">When an operation starts</string>
+    <string name="settings_progress_minimized">Small indicator, keep browsing</string>
+    <string name="settings_progress_panel">Open the operations panel</string>
     <string name="settings_conflict_default">When a file already exists</string>
     <string name="settings_conflict_ask">Ask</string>
     <string name="settings_conflict_skip">Skip</string>
     <string name="settings_conflict_replace">Replace</string>
-    <string name="settings_conflict_keep_both">Both</string>
+    <string name="settings_conflict_keep_both">Keep both</string>
     <string name="settings_section_open_with">Open with</string>
     <string name="settings_open_with_ranking">App order</string>
     <string name="settings_ranking_most_used">Most used</string>
-    <string name="settings_ranking_last_used">Recent</string>
-    <string name="settings_ranking_alphabetical">A–Z</string>
+    <string name="settings_ranking_last_used">Recently used</string>
+    <string name="settings_ranking_alphabetical">Alphabetical</string>
     <string name="settings_system_chooser">Use the system app chooser</string>
     <string name="settings_system_chooser_summary">Instead of File Explorer\'s own list</string>
     <string name="settings_default_apps">Default apps</string>
@@ -301,6 +300,16 @@
     <string name="action_close">Close</string>
     <string name="image_position">%1$d of %2$d</string>
     <string name="settings_section_viewers">Viewers</string>
+    <string name="settings_section_opening">Opening files</string>
+    <string name="settings_opening_summary">Viewers, archives and the app chooser</string>
+    <string name="settings_appearance_summary">Theme, colors and language</string>
+    <string name="settings_browser_summary">View options, previews and the back button</string>
+    <string name="settings_operations_summary">Recycle bin, existing files and progress</string>
+    <string name="settings_server_summary">FTP and web server for your computer</string>
+    <string name="settings_section_view">View</string>
+    <string name="settings_section_navigation">Navigation</string>
+    <string name="settings_section_deleting">Deleting</string>
+    <string name="settings_section_copy_move">Copying and moving</string>
     <string name="settings_viewer_images">Built-in image viewer</string>
     <string name="settings_viewer_images_summary">Swipe through the images of a folder</string>
     <string name="settings_viewer_player">Built-in media player</string>
@@ -433,7 +442,7 @@
 
     <!-- Player settings -->
     <string name="settings_player">Player</string>
-    <string name="settings_player_summary">Play mode, background playback, popup, gestures</string>
+    <string name="settings_player_summary">Playback, popup and gestures</string>
     <string name="settings_player_section_playback">Playback</string>
     <string name="settings_player_section_video">Video</string>
     <string name="settings_player_section_data">Saved data</string>

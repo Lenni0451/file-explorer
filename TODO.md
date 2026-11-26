@@ -42,7 +42,7 @@
 - [ ] Make the file operation and network access notifications persistent (can't be swiped away while running)
 
 ## Settings
-- [ ] Better categorization of the options
+- [x] Better categorization of the options
 
 ## PC access (FTP + web)
 - [x] Configurable or random password, shared between FTP and web

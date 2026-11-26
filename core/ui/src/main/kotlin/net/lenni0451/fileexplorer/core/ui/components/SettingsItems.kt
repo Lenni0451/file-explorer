@@ -18,9 +18,12 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
@@ -63,10 +66,12 @@ fun SettingsClickItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     summary: String? = null,
+    icon: ImageVector? = null,
 ) {
     ListItem(
         headlineContent = { Text(title) },
         supportingContent = summary?.let { { Text(it) } },
+        leadingContent = icon?.let { { Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.primary) } },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier.clickable(onClick = onClick),
     )
@@ -88,7 +93,9 @@ fun <T> SettingsRadioItem(
         headlineContent = { Text(title) },
         supportingContent = { Text(options.firstOrNull { it.first == selected }?.second.orEmpty()) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = modifier.clickable(enabled = enabled) { open = true },
+        modifier = modifier
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .clickable(enabled = enabled) { open = true },
     )
     if (open) {
         AlertDialog(
@@ -113,3 +120,6 @@ fun <T> SettingsRadioItem(
         )
     }
 }
+
+/** Material's opacity for disabled content. */
+private const val DISABLED_ALPHA = 0.38f

@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import androidx.navigation.compose.rememberNavController
 import kotlinx.serialization.Serializable
 import net.lenni0451.fileexplorer.ui.browser.BrowserScreen
@@ -24,6 +25,8 @@ import net.lenni0451.fileexplorer.ui.open.OpenAction
 import net.lenni0451.fileexplorer.ui.search.SearchScreen
 import net.lenni0451.fileexplorer.ui.server.ServerScreen
 import net.lenni0451.fileexplorer.ui.settings.DefaultAppsScreen
+import net.lenni0451.fileexplorer.ui.settings.SettingsCategory
+import net.lenni0451.fileexplorer.ui.settings.SettingsCategoryScreen
 import net.lenni0451.fileexplorer.ui.home.HomeLayoutScreen
 import net.lenni0451.fileexplorer.ui.settings.DefaultViewOptionsScreen
 import net.lenni0451.fileexplorer.ui.trash.TrashScreen
@@ -62,6 +65,10 @@ data object PlayerSettingsRoute
 
 @Serializable
 data object HomeLayoutRoute
+
+/** [category] is a SettingsCategory name. */
+@Serializable
+data class SettingsCategoryRoute(val category: String)
 
 /** [id] 0 creates a new connection, preset to [protocol] (a RemoteProtocol name). */
 @Serializable
@@ -148,11 +155,20 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
         composable<SettingsRoute> {
             SettingsScreen(
                 onBack = { navController.popBackStack() },
+                onOpenCategory = { navController.navigate(SettingsCategoryRoute(it.name)) },
+                onOpenHomeLayout = { navController.navigate(HomeLayoutRoute) },
+                onOpenPlayerSettings = { navController.navigate(PlayerSettingsRoute) },
+                onOpenServer = { navController.navigate(ServerRoute()) },
+            )
+        }
+        composable<SettingsCategoryRoute> { entry ->
+            val route = entry.toRoute<SettingsCategoryRoute>()
+            SettingsCategoryScreen(
+                category = SettingsCategory.valueOf(route.category),
+                onBack = { navController.popBackStack() },
                 onOpenFolderOverrides = { navController.navigate(FolderOverridesRoute) },
                 onOpenDefaultViewOptions = { navController.navigate(DefaultViewOptionsRoute) },
                 onOpenDefaultApps = { navController.navigate(DefaultAppsRoute) },
-                onOpenPlayerSettings = { navController.navigate(PlayerSettingsRoute) },
-                onOpenHomeLayout = { navController.navigate(HomeLayoutRoute) },
             )
         }
         composable<FolderOverridesRoute> {
