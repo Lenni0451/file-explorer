@@ -187,12 +187,12 @@ fun HomeScreen(
             val l = layout ?: return@LazyVerticalGrid
             for (section in l.orderedSections) {
                 if (!l.isVisible(section)) continue
-                val visible = l.order(section, items[section].orEmpty()) { it.key }.filter { l.isVisible(it.key) }
+                val visible = l.arrange(section, items[section].orEmpty()).filter { l.isVisible(it.key) }
                 if (visible.isEmpty()) continue
                 item(key = "section:" + section.name, span = { GridItemSpan(maxLineSpan) }) {
                     SectionTitle(stringResource(section.label))
                 }
-                items(visible, key = { it.key }, span = { GridItemSpan(if (it.wide) maxLineSpan else 1) }) { item ->
+                items(visible, key = { it.key }, span = { GridItemSpan(if (it.fullRow) maxLineSpan else 1) }) { item ->
                     HomeItemView(item)
                 }
             }

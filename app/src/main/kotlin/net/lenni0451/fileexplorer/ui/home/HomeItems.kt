@@ -3,6 +3,7 @@ package net.lenni0451.fileexplorer.ui.home
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,7 +26,9 @@ import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.Usb
 import androidx.compose.material.icons.outlined.WifiTethering
 import androidx.compose.material.icons.outlined.AccountTree
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
@@ -43,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.lenni0451.fileexplorer.R
 import net.lenni0451.fileexplorer.core.model.HomeKeys
+import net.lenni0451.fileexplorer.core.model.HomeLayout
 import net.lenni0451.fileexplorer.core.model.HomeSection
 import net.lenni0451.fileexplorer.core.model.RemoteConnection
 import net.lenni0451.fileexplorer.core.model.RemoteProtocol
@@ -58,13 +62,15 @@ import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.vfs.local.VolumeInfo
 import net.lenni0451.fileexplorer.vfs.media.LibraryCategory
 
-/** One entry of the home screen: a wide card (volumes, the system root) or a tile. */
+/** One entry of the home screen: a wide card (volumes, the system root), a tile or an action button. */
 internal class HomeItem(
     val key: String,
     val label: String,
     val icon: ImageVector,
     val tint: Color,
     val wide: Boolean = false,
+    /** A button rather than a place (e.g. "Add connection"): its own centered row, always last in its section. */
+    val action: Boolean = false,
     val subtitle: String? = null,
     /** Free space bar for storage volumes. */
     val volume: VolumeInfo? = null,
@@ -190,7 +196,7 @@ internal fun homeItems(
             )
         }
         if (canEditConnections) {
-            add(HomeItem(HomeKeys.ADD_CONNECTION, stringResource(R.string.home_add_connection), Icons.Outlined.Add, muted, onClick = onAddConnection))
+            add(HomeItem(HomeKeys.ADD_CONNECTION, stringResource(R.string.home_add_connection), Icons.Outlined.Add, muted, action = true, onClick = onAddConnection))
         }
     }
 
@@ -216,7 +222,31 @@ internal fun homeItems(
 
 @Composable
 internal fun HomeItemView(item: HomeItem) {
-    if (item.wide) WideCard(item) else Tile(item)
+    when {
+        item.action -> ActionButton(item)
+        item.wide -> WideCard(item)
+        else -> Tile(item)
+    }
+}
+
+/** Whether the item takes a whole row of the grid. */
+internal val HomeItem.fullRow: Boolean get() = wide || action
+
+/** [items] of [section] in the user's order, with action buttons pinned to the end. */
+internal fun HomeLayout.arrange(section: HomeSection, items: List<HomeItem>): List<HomeItem> {
+    val (actions, entries) = items.partition { it.action }
+    return order(section, entries) { it.key } + actions
+}
+
+@Composable
+private fun ActionButton(item: HomeItem) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        FilledTonalButton(onClick = item.onClick) {
+            Icon(item.icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(item.label)
+        }
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)

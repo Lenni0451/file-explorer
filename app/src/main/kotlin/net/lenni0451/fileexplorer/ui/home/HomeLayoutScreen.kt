@@ -85,8 +85,9 @@ fun HomeLayoutScreen(onBack: () -> Unit, viewModel: HomeViewModel = hiltViewMode
         LazyColumn(contentPadding = padding) {
             sections.forEachIndexed { sectionIndex, section ->
                 val sectionVisible = l.isVisible(section)
-                val entries = l.order(section, items[section].orEmpty()) { it.key }
-                val keys = entries.map { it.key }
+                val entries = l.arrange(section, items[section].orEmpty())
+                // Action buttons stay last, so only places can be moved.
+                val keys = entries.filterNot { it.action }.map { it.key }
                 item(key = "section:" + section.name) {
                     if (sectionIndex > 0) HorizontalDivider(Modifier.padding(top = 8.dp))
                     ListItem(
@@ -129,11 +130,13 @@ fun HomeLayoutScreen(onBack: () -> Unit, viewModel: HomeViewModel = hiltViewMode
                         supportingContent = entry.subtitle?.takeIf { entry.wide }?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
                         trailingContent = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                MoveButtons(
-                                    canMoveUp = index > 0,
-                                    canMoveDown = index < keys.lastIndex,
-                                    onMove = { viewModel.moveEntry(section, keys, entry.key, it) },
-                                )
+                                if (!entry.action) {
+                                    MoveButtons(
+                                        canMoveUp = index > 0,
+                                        canMoveDown = index < keys.lastIndex,
+                                        onMove = { viewModel.moveEntry(section, keys, entry.key, it) },
+                                    )
+                                }
                                 Checkbox(
                                     checked = l.isVisible(entry.key),
                                     onCheckedChange = { viewModel.setEntryVisible(entry.key, it) },

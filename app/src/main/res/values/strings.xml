@@ -473,7 +473,7 @@
 
     <!-- Remote connections -->
     <string name="home_section_network">Network</string>
-    <string name="home_add_connection">Add</string>
+    <string name="home_add_connection">Add connection</string>
     <string name="action_edit">Edit</string>
     <string name="action_duplicate">Duplicate</string>
     <string name="action_save">Save</string>
