@@ -91,10 +91,21 @@ internal object Operations {
         }
         val alreadyDone = items.size - toCopy.size
         ctx.setTotals(alreadyDone + toCopy.sumOf { it.node!!.count }, toCopy.sumOf { it.node!!.bytes })
+        ensureSpace(dstFs, destination, toCopy.sumOf { it.node!!.bytes })
         for (item in toCopy) {
             copyNode(ctx, item.fs, dstFs, item.node!!, destination, move)
             ctx.changed(destination, if (move) item.entry.path.parent else null)
         }
+    }
+
+    /**
+     * Fails before anything is written if [needed] bytes can't fit into [dir], instead of filling the drive and
+     * failing halfway. File systems that can't tell their free space are trusted.
+     */
+    private suspend fun ensureSpace(fs: FileSystem, dir: VfsPath, needed: Long) {
+        if (needed <= 0) return
+        val free = fs.freeSpace(dir) ?: return
+        if (needed > free) throw VfsException.NotEnoughSpace(dir, needed, free)
     }
 
     private enum class MoveResult { DONE, SKIPPED, NEEDS_COPY }
@@ -420,6 +431,7 @@ internal object Operations {
             }
         }
         ctx.setTotals(sources.size, sources.sumOf { it.entry.size.coerceAtLeast(0) })
+        ensureSpace(ctx.registry.fileSystemFor(destination), destination, sources.sumOf { it.entry.size.coerceAtLeast(0) })
         for (source in sources) {
             ctx.checkpoint()
             ctx.current(source.name)

@@ -259,7 +259,7 @@ private fun JobCard(
             if (showErrors) {
                 job.errors.take(MAX_SHOWN_ERRORS).forEach { error ->
                     Text(
-                        "${error.path.name}: ${error.message}",
+                        JobText.errorText(context, error),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(top = 4.dp, end = 12.dp),
                     )

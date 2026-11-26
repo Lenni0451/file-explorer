@@ -50,6 +50,13 @@ object JobText {
         else -> null
     }
 
+    /** One line of a job's error list. */
+    fun errorText(context: Context, error: JobError): String =
+        error.space?.let { spaceText(context, it) } ?: "${error.path.name}: ${error.message}"
+
+    private fun spaceText(context: Context, space: SpaceShortage): String =
+        context.getString(R.string.ops_error_no_space, formatSize(context, space.needed), formatSize(context, space.available))
+
     /** Status/progress line: "12 MB of 40 MB · 3.2 MB/s · 00:10 left", "Paused", "3 errors", ... */
     fun detail(context: Context, job: JobInfo): String {
         val res = context.resources
@@ -59,7 +66,8 @@ object JobText {
             JobStatus.PAUSED -> context.getString(R.string.ops_status_paused) + progress(context, job)?.let { " · $it" }.orEmpty()
             JobStatus.WAITING -> context.getString(R.string.ops_status_waiting)
             JobStatus.CANCELLED -> context.getString(R.string.ops_status_cancelled)
-            JobStatus.FAILED -> res.getQuantityString(R.plurals.ops_status_errors, job.errors.size, job.errors.size)
+            JobStatus.FAILED -> job.errors.firstNotNullOfOrNull { it.space }?.let { spaceText(context, it) }
+                ?: res.getQuantityString(R.plurals.ops_status_errors, job.errors.size, job.errors.size)
             JobStatus.COMPLETED -> if (job.skipped > 0) {
                 res.getQuantityString(R.plurals.ops_status_skipped, job.skipped, job.skipped)
             } else {

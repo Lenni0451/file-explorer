@@ -39,6 +39,9 @@ interface FileSystem {
 
     suspend fun openRead(path: VfsPath, offset: Long = 0): InputStream
     suspend fun openWrite(path: VfsPath, append: Boolean = false): OutputStream
+
+    /** Bytes that can still be written at [path] (a folder), or null if this file system can't tell. */
+    suspend fun freeSpace(path: VfsPath): Long? = null
 }
 
 /** Supplies the [FileSystem] for all paths with one [scheme]. */
@@ -75,6 +78,10 @@ sealed class VfsException(message: String, cause: Throwable? = null) : Exception
      */
     class Untrusted(val connectionId: String, val fingerprint: String, val changed: Boolean) :
         VfsException(if (changed) "Server identity changed" else "Unknown server identity")
+
+    /** The destination can't hold what is about to be written into it. */
+    class NotEnoughSpace(val path: VfsPath, val needed: Long, val available: Long) :
+        VfsException("Not enough space: $needed bytes needed, $available bytes free")
 
     /** The server can't be reached (offline, wrong host or port, timeout). */
     class Unreachable(message: String, cause: Throwable? = null) : VfsException(message, cause)

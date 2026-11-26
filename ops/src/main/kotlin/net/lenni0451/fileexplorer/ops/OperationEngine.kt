@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsRegistry
 import java.util.concurrent.atomic.AtomicLong
 
@@ -114,7 +115,11 @@ class OperationEngine(
                     status = JobStatus.FAILED,
                     finishedAt = clock(),
                     conflict = null,
-                    errors = it.errors + JobError(it.request.firstPath(), e.message ?: e.javaClass.simpleName),
+                    errors = it.errors + JobError(
+                        path = (e as? VfsException.NotEnoughSpace)?.path ?: it.request.firstPath(),
+                        message = e.message ?: e.javaClass.simpleName,
+                        space = (e as? VfsException.NotEnoughSpace)?.let { s -> SpaceShortage(s.needed, s.available) },
+                    ),
                 )
             }
         } finally {

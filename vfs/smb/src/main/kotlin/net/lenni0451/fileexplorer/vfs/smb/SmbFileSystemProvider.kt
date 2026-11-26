@@ -177,6 +177,11 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
             }
         }
 
+        override suspend fun freeSpace(path: VfsPath): Long? = if (path.isRoot) null else runCatching {
+            // The caller's share of the free space (respects quotas).
+            withSession(path) { s -> s.share(path.segments.first()).shareInformation.callerFreeSpace }
+        }.getOrNull()
+
         override suspend fun stat(path: VfsPath): FileEntry? = try {
             withSession(path) { s ->
                 if (path.isRoot) return@withSession FileEntry(path, isDirectory = true)

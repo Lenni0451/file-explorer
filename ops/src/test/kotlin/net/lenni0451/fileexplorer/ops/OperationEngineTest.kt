@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import net.lenni0451.fileexplorer.vfs.FileSystem
+import net.lenni0451.fileexplorer.vfs.FileSystemProvider
 import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.vfs.VfsRegistry
 import net.lenni0451.fileexplorer.vfs.local.LocalFileSystem
@@ -73,6 +75,28 @@ class OperationEngineTest {
         assertThat(job.filesDone).isEqualTo(5)
         assertThat(job.bytesDone).isEqualTo(3)
         assertThat(job.fraction).isEqualTo(1f)
+    }
+
+    /** Local storage that reports only [free] bytes of free space. */
+    private class SmallDisk(private val local: LocalFileSystem, private val free: Long) : FileSystem by local, FileSystemProvider {
+        override val scheme = VfsPath.SCHEME_FILE
+        override fun fileSystemFor(path: VfsPath): FileSystem = this
+        override suspend fun freeSpace(path: VfsPath): Long = free
+    }
+
+    @Test
+    fun copyThatDoesNotFitFailsBeforeWriting() {
+        file("src/big.bin", "x".repeat(1000))
+        file("src/folder/more.bin", "y".repeat(500))
+        dir("dst")
+        engine = OperationEngine(VfsRegistry(listOf(SmallDisk(LocalFileSystem(), free = 1200))), trash, scope)
+        val job = runJob(OperationRequest.Copy(listOf(path("src/big.bin"), path("src/folder")), path("dst")))
+        assertThat(job.status).isEqualTo(JobStatus.FAILED)
+        assertThat(job.errors.single().space).isEqualTo(SpaceShortage(needed = 1500, available = 1200))
+        assertThat(tree("dst")).isEmpty()
+        // A copy that fits goes through.
+        val fits = runJob(OperationRequest.Copy(listOf(path("src/big.bin")), path("dst")))
+        assertThat(fits.status).isEqualTo(JobStatus.COMPLETED)
     }
 
     @Test

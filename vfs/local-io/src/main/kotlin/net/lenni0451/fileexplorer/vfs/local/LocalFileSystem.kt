@@ -41,6 +41,12 @@ class LocalFileSystem @Inject constructor() : FileSystem, FileSystemProvider {
         children.map { it.toEntry(dir.child(it.name)) }
     }
 
+    override suspend fun freeSpace(path: VfsPath): Long? = io {
+        // File.usableSpace is 0 for paths that don't exist (or can't be queried): unknown, not full.
+        val file = path.toFile()
+        if (file.exists()) file.usableSpace.takeIf { it > 0 || file.totalSpace > 0 } else null
+    }
+
     override suspend fun stat(path: VfsPath): FileEntry? = io {
         val file = path.toFile()
         if (file.exists()) file.toEntry(path) else null

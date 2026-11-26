@@ -54,7 +54,10 @@ enum class ConflictPolicy { ASK, SKIP, OVERWRITE, KEEP_BOTH }
 
 data class Conflict(val source: VfsPath, val target: VfsPath, val targetIsDirectory: Boolean)
 
-data class JobError(val path: VfsPath, val message: String)
+data class JobError(val path: VfsPath, val message: String, val space: SpaceShortage? = null)
+
+/** The destination was too small for the job, which stopped before writing anything. */
+data class SpaceShortage(val needed: Long, val available: Long)
 
 /** Immutable snapshot of one job, published through [OperationEngine.jobs]. */
 data class JobInfo(
