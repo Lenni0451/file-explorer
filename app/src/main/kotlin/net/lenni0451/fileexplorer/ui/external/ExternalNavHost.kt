@@ -3,6 +3,7 @@ package net.lenni0451.fileexplorer.ui.external
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.navigation.compose.NavHost
+import net.lenni0451.fileexplorer.navigation.back
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import net.lenni0451.fileexplorer.navigation.BrowserRoute
@@ -39,15 +40,15 @@ fun ExternalNavHost(mode: ExternalMode, onClose: () -> Unit) {
                     onClose = onClose,
                 )
             }
-            composable<BrowserRoute> {
+            composable<BrowserRoute> { entry ->
                 BrowserScreen(
-                    onExit = { navController.popBackStack() },
+                    onExit = { navController.back(entry) },
                     onSearch = { navController.navigate(SearchRoute(it.toString())) },
                 )
             }
-            composable<SearchRoute> {
+            composable<SearchRoute> { entry ->
                 SearchScreen(
-                    onBack = { navController.popBackStack() },
+                    onBack = { navController.back(entry) },
                     onOpenFolder = { navController.navigate(BrowserRoute(it.toString())) },
                 )
             }

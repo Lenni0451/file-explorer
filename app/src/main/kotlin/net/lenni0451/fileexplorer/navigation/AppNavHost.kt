@@ -5,6 +5,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -100,6 +101,15 @@ internal val slidePopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.()
 internal val slidePopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
     { slideOutHorizontally(tween(DURATION, easing = EASING)) { it } }
 
+/**
+ * Leaves the screen of [entry], but only while it is the one on top: taps that arrive during the closing
+ * animation (or a second, quick tap on a back button) would otherwise pop the screens below it, and finally the
+ * start screen, which leaves nothing to show.
+ */
+fun NavController.back(entry: NavBackStackEntry) {
+    if (currentBackStackEntry?.id == entry.id && previousBackStackEntry != null) popBackStack()
+}
+
 @Composable
 fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, modifier: Modifier = Modifier) {
     val navController = rememberNavController()
@@ -142,27 +152,27 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
                 onOpenServer = { navController.navigate(ServerRoute()) },
             )
         }
-        composable<ElevatedAccessRoute> {
-            ElevatedAccessScreen(onBack = { navController.popBackStack() })
+        composable<ElevatedAccessRoute> { entry ->
+            ElevatedAccessScreen(onBack = { navController.back(entry) })
         }
-        composable<ServerRoute> {
-            ServerScreen(onBack = { navController.popBackStack() })
+        composable<ServerRoute> { entry ->
+            ServerScreen(onBack = { navController.back(entry) })
         }
-        composable<ConnectionEditRoute> {
-            ConnectionEditScreen(onDone = { navController.popBackStack() })
+        composable<ConnectionEditRoute> { entry ->
+            ConnectionEditScreen(onDone = { navController.back(entry) })
         }
-        composable<BrowserRoute> {
+        composable<BrowserRoute> { entry ->
             BrowserScreen(
-                onExit = { navController.popBackStack() },
+                onExit = { navController.back(entry) },
                 onSearch = { navController.navigate(SearchRoute(it.toString())) },
                 onEditConnection = { navController.navigate(ConnectionEditRoute(it)) },
                 onShareOnNetwork = { navController.navigate(ServerRoute(share = it.toString())) },
                 onSetUpElevatedAccess = { navController.navigate(ElevatedAccessRoute) },
             )
         }
-        composable<SettingsRoute> {
+        composable<SettingsRoute> { entry ->
             SettingsScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.back(entry) },
                 onOpenCategory = { navController.navigate(SettingsCategoryRoute(it.name)) },
                 onOpenHomeLayout = { navController.navigate(HomeLayoutRoute) },
                 onOpenPlayerSettings = { navController.navigate(PlayerSettingsRoute) },
@@ -174,41 +184,41 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
             val route = entry.toRoute<SettingsCategoryRoute>()
             SettingsCategoryScreen(
                 category = SettingsCategory.valueOf(route.category),
-                onBack = { navController.popBackStack() },
+                onBack = { navController.back(entry) },
                 onOpenFolderOverrides = { navController.navigate(FolderOverridesRoute) },
                 onOpenDefaultViewOptions = { navController.navigate(DefaultViewOptionsRoute) },
                 onOpenDefaultApps = { navController.navigate(DefaultAppsRoute) },
             )
         }
-        composable<FolderOverridesRoute> {
+        composable<FolderOverridesRoute> { entry ->
             FolderOverridesScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.back(entry) },
                 onOpenFolder = { navController.navigate(BrowserRoute(it)) },
             )
         }
-        composable<DefaultViewOptionsRoute> {
-            DefaultViewOptionsScreen(onBack = { navController.popBackStack() })
+        composable<DefaultViewOptionsRoute> { entry ->
+            DefaultViewOptionsScreen(onBack = { navController.back(entry) })
         }
-        composable<SearchRoute> {
+        composable<SearchRoute> { entry ->
             SearchScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.back(entry) },
                 onOpenFolder = { navController.navigate(BrowserRoute(it.toString())) },
             )
         }
-        composable<TrashRoute> {
-            TrashScreen(onBack = { navController.popBackStack() })
+        composable<TrashRoute> { entry ->
+            TrashScreen(onBack = { navController.back(entry) })
         }
-        composable<DefaultAppsRoute> {
-            DefaultAppsScreen(onBack = { navController.popBackStack() })
+        composable<DefaultAppsRoute> { entry ->
+            DefaultAppsScreen(onBack = { navController.back(entry) })
         }
-        composable<HomeLayoutRoute> {
-            HomeLayoutScreen(onBack = { navController.popBackStack() })
+        composable<HomeLayoutRoute> { entry ->
+            HomeLayoutScreen(onBack = { navController.back(entry) })
         }
-        composable<PlayerSettingsRoute> {
-            PlayerSettingsScreen(onBack = { navController.popBackStack() })
+        composable<PlayerSettingsRoute> { entry ->
+            PlayerSettingsScreen(onBack = { navController.back(entry) })
         }
-        composable<ImageViewerRoute> {
-            ImageViewerScreen(onBack = { navController.popBackStack() })
+        composable<ImageViewerRoute> { entry ->
+            ImageViewerScreen(onBack = { navController.back(entry) })
         }
     }
 }
