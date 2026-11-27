@@ -21,7 +21,7 @@ class TrashCleanerTest {
     )
 
     private fun expired(items: List<TrashRecord>, days: Int, sizeGib: Int) =
-        TrashCleaner.expired(items, OperationSettings(trashMaxAgeDays = days, trashMaxSizeGib = sizeGib), now).map { it.id }
+        TrashCleaner.expired(items, OperationSettings(trashMaxAgeDays = days, trashMaxSizeBytes = sizeGib * gib), now).map { it.id }
 
     @Test
     fun noLimitsKeepEverything() {

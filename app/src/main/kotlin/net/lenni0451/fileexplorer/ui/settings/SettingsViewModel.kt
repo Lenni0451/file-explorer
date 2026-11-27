@@ -41,7 +41,7 @@ class SettingsViewModel @Inject constructor(
 
     fun setUseRecycleBin(value: Boolean) = viewModelScope.launch { settings.setUseRecycleBin(value) }
     fun setTrashMaxAgeDays(value: Int) = viewModelScope.launch { settings.setTrashMaxAgeDays(value) }
-    fun setTrashMaxSizeGib(value: Int) = viewModelScope.launch { settings.setTrashMaxSizeGib(value) }
+    fun setTrashMaxSizeBytes(value: Long) = viewModelScope.launch { settings.setTrashMaxSizeBytes(value) }
     fun setConfirmDelete(value: Boolean) = viewModelScope.launch { settings.setConfirmDelete(value) }
     fun setProgressDisplay(value: ProgressDisplay) = viewModelScope.launch { settings.setProgressDisplay(value) }
     fun setConflictDefault(value: ConflictDefault) = viewModelScope.launch { settings.setConflictDefault(value) }

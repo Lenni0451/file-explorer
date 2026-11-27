@@ -285,15 +285,9 @@ fun SettingsCategoryScreen(
                     )
                 }
                 item {
-                    SettingsRadioItem(
-                        title = stringResource(R.string.settings_trash_max_size),
-                        options = listOf(0, 1, 5, 10, 50).map { gib ->
-                            gib to if (gib == 0) stringResource(R.string.settings_trash_no_limit)
-                            else formatSize(gib * 1024L * 1024 * 1024)
-                        },
-                        selected = operations.trashMaxSizeGib,
-                        onSelect = { viewModel.setTrashMaxSizeGib(it) },
-                        dismissLabel = close,
+                    TrashSizeItem(
+                        bytes = operations.trashMaxSizeBytes,
+                        onChange = { viewModel.setTrashMaxSizeBytes(it) },
                         enabled = operations.useRecycleBin,
                     )
                 }

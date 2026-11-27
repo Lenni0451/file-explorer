@@ -314,6 +314,10 @@
     </plurals>
     <string name="settings_trash_max_size">Maximum recycle bin size</string>
     <string name="settings_trash_no_limit">No limit</string>
+    <string name="settings_trash_limit_size">Limit the size</string>
+    <string name="settings_trash_size_label">Size</string>
+    <string name="unit_mib">MiB</string>
+    <string name="unit_gib">GiB</string>
     <string name="settings_progress_display">When an operation starts</string>
     <string name="settings_progress_minimized">Small indicator, keep browsing</string>
     <string name="settings_progress_panel">Open the operations panel</string>

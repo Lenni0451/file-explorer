@@ -74,7 +74,6 @@ class TrashCleaner @Inject constructor(
         private const val CHECK_INTERVAL_MS = 60 * 60 * 1000L
         private const val SETTLE_MS = 3_000L
         private const val DAY_MS = 24 * 60 * 60 * 1000L
-        private const val GIB = 1024L * 1024 * 1024
 
         /**
          * The items that have to go: everything older than the age limit, then the oldest of the rest until the
@@ -83,8 +82,8 @@ class TrashCleaner @Inject constructor(
         fun expired(items: List<TrashRecord>, limits: OperationSettings, now: Long): List<TrashRecord> {
             val cutoff = if (limits.trashMaxAgeDays > 0) now - limits.trashMaxAgeDays * DAY_MS else Long.MIN_VALUE
             val (old, kept) = items.partition { it.deletedAt < cutoff }
-            if (limits.trashMaxSizeGib <= 0) return old
-            val maxBytes = limits.trashMaxSizeGib * GIB
+            if (limits.trashMaxSizeBytes <= 0) return old
+            val maxBytes = limits.trashMaxSizeBytes
             var total = 0L
             val tooMuch = kept.sortedByDescending { it.deletedAt }.filter { record ->
                 total += record.size.coerceAtLeast(0)

@@ -22,8 +22,8 @@ data class OperationSettings(
     val conflictDefault: ConflictDefault = ConflictDefault.ASK,
     /** Items older than this many days leave the recycle bin for good; 0 keeps them forever. */
     val trashMaxAgeDays: Int = 30,
-    /** The oldest items leave the recycle bin while it holds more than this many GiB; 0 means no limit. */
-    val trashMaxSizeGib: Int = 0,
+    /** The oldest items leave the recycle bin while it holds more than this many bytes; 0 means no limit. */
+    val trashMaxSizeBytes: Long = 0,
 )
 
 data class OpenWithSettings(
