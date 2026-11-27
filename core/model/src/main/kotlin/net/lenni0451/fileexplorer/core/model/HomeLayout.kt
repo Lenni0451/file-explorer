@@ -31,6 +31,7 @@ data class HomeLayout(
 object HomeKeys {
     const val ROOT = "root"
     const val TRASH = "trash"
+    const val STORAGE_TOOLS = "storage_tools"
     const val SERVER = "server"
     const val ADD_CONNECTION = "conn:add"
     fun volume(rootPath: String) = "vol:$rootPath"

@@ -24,6 +24,12 @@ interface FileSystem {
     val capabilities: Set<Capability>
 
     suspend fun list(dir: VfsPath): List<FileEntry>
+
+    /**
+     * Lists [dir] for adding up sizes (storage tools): only name, [FileEntry.isDirectory], size, lastModified and
+     * [FileEntry.isSymlink] have to be right, which some file systems can do much faster than [list].
+     */
+    suspend fun scan(dir: VfsPath): List<FileEntry> = list(dir)
     suspend fun stat(path: VfsPath): FileEntry?
     suspend fun createDirectory(path: VfsPath)
     suspend fun createFile(path: VfsPath)

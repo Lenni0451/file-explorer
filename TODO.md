@@ -33,7 +33,9 @@
 - [ ] Stream audio and video from network shares and other external devices (if possible even zip files)
 
 ## Storage tools
-- [ ] Storage analysis (TreeSize/Filelight-style)
+- [x] Storage analysis (TreeSize/Filelight-style)
+- [x] Largest files list
+- [ ] Duplicate file finder (a further tool on the shared scan)
 
 ## Cache
 - [x] Clear the preview and temp download cache automatically (by age/size)

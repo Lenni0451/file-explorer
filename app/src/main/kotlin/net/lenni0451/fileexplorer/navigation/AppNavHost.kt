@@ -32,6 +32,8 @@ import net.lenni0451.fileexplorer.ui.settings.SettingsCategoryScreen
 import net.lenni0451.fileexplorer.ui.home.HomeLayoutScreen
 import net.lenni0451.fileexplorer.ui.settings.DefaultViewOptionsScreen
 import net.lenni0451.fileexplorer.ui.trash.TrashScreen
+import net.lenni0451.fileexplorer.ui.storage.StorageToolScreen
+import net.lenni0451.fileexplorer.ui.storage.StorageToolsScreen
 import net.lenni0451.fileexplorer.ui.settings.FolderOverridesScreen
 import net.lenni0451.fileexplorer.ui.settings.PlayerSettingsScreen
 import net.lenni0451.fileexplorer.ui.settings.SettingsScreen
@@ -58,6 +60,14 @@ data class SearchRoute(val root: String)
 
 @Serializable
 data object TrashRoute
+
+/** [root] (a VfsPath string) is offered as the location besides the storage volumes. */
+@Serializable
+data class StorageToolsRoute(val root: String? = null)
+
+/** [tool] is a StorageTool name, [root] the VfsPath string of the scanned folder. */
+@Serializable
+data class StorageToolRoute(val tool: String, val root: String)
 
 @Serializable
 data object DefaultAppsRoute
@@ -155,6 +165,7 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
                 onEditLayout = { navController.navigate(HomeLayoutRoute) },
                 onOpenFolder = { navController.navigate(BrowserRoute(it.toString())) },
                 onOpenTrash = { navController.navigate(TrashRoute) },
+                onOpenStorageTools = { navController.navigate(StorageToolsRoute()) },
                 onEditConnection = { navController.navigate(ConnectionEditRoute(it)) },
                 onOpenServer = { navController.navigate(ServerRoute()) },
             )
@@ -175,6 +186,7 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
                 onEditConnection = { navController.navigate(ConnectionEditRoute(it)) },
                 onShareOnNetwork = { navController.navigate(ServerRoute(share = it.toString())) },
                 onSetUpElevatedAccess = { navController.navigate(ElevatedAccessRoute) },
+                onStorageTools = { navController.navigate(StorageToolsRoute(it.toString())) },
             )
         }
         composable<SettingsRoute> { entry ->
@@ -208,6 +220,18 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
         }
         composable<SearchRoute> { entry ->
             SearchScreen(
+                onBack = { navController.back(entry) },
+                onOpenFolder = { navController.navigate(BrowserRoute(it.toString())) },
+            )
+        }
+        composable<StorageToolsRoute> { entry ->
+            StorageToolsScreen(
+                onBack = { navController.back(entry) },
+                onOpenTool = { tool, root -> navController.navigate(StorageToolRoute(tool.name, root.toString())) },
+            )
+        }
+        composable<StorageToolRoute> { entry ->
+            StorageToolScreen(
                 onBack = { navController.back(entry) },
                 onOpenFolder = { navController.navigate(BrowserRoute(it.toString())) },
             )

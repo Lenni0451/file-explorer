@@ -746,4 +746,44 @@
     <string name="server_share_folder">Share on network</string>
     <string name="server_channel">Network access</string>
     <string name="server_notification_title">Sharing files on the network</string>
+
+    <!-- Storage tools -->
+    <string name="storage_tools">Storage tools</string>
+    <string name="storage_tools_subtitle">Storage analysis, largest files</string>
+    <string name="storage_tools_location">Location</string>
+    <string name="storage_tools_tools">Tools</string>
+    <string name="storage_analysis">Storage analysis</string>
+    <string name="storage_analysis_desc">What takes up the space, folder by folder</string>
+    <string name="storage_large_files">Largest files</string>
+    <string name="storage_large_files_desc">The biggest files anywhere in the location</string>
+    <string name="storage_scanning">Scanning…</string>
+    <string name="storage_scan_progress">%1$s · %2$s</string>
+    <string name="storage_scan_failed">Couldn\'t scan this location</string>
+    <string name="storage_rescan">Scan again</string>
+    <string name="storage_show_chart">Ring chart</string>
+    <string name="storage_chart">Ring chart of the folder\'s content by size</string>
+    <string name="storage_chart_up">Tap to go up</string>
+    <string name="storage_open_in_browser">Open in browser</string>
+    <string name="storage_analyze_folder">Analyze this folder</string>
+    <string name="storage_show_in_folder">Show in folder</string>
+    <string name="action_open">Open</string>
+    <string name="storage_tab_contents">Contents</string>
+    <string name="storage_tab_types">File types</string>
+    <string name="storage_folder_empty">Nothing in here</string>
+    <string name="storage_no_files">No files of this type</string>
+    <string name="storage_part_files">Files found</string>
+    <string name="storage_part_other">System, apps and folders that can\'t be read</string>
+    <string name="storage_part_free">Free</string>
+    <string name="storage_moved_to_trash">Moved to the recycle bin</string>
+    <string name="storage_filter_other">Other</string>
+    <string name="storage_kind_pdf">PDFs</string>
+    <string name="storage_kind_text">Text</string>
+    <string name="storage_kind_document">Documents</string>
+    <string name="storage_kind_spreadsheet">Spreadsheets</string>
+    <string name="storage_kind_presentation">Presentations</string>
+    <string name="storage_kind_code">Code</string>
+    <plurals name="storage_files"><item quantity="one">%s file</item><item quantity="other">%s files</item></plurals>
+    <plurals name="storage_folders"><item quantity="one">%s folder</item><item quantity="other">%s folders</item></plurals>
+    <plurals name="storage_unreadable"><item quantity="one">%d folder couldn\'t be read, its content is missing</item><item quantity="other">%d folders couldn\'t be read, their content is missing</item></plurals>
+    <plurals name="storage_show_count"><item quantity="one">Show %d file</item><item quantity="other">Show %d files</item></plurals>
 </resources>

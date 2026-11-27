@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import net.lenni0451.fileexplorer.core.model.CacheSettings
+import net.lenni0451.fileexplorer.core.model.StorageToolSettings
 import net.lenni0451.fileexplorer.core.model.BackBehavior
 import net.lenni0451.fileexplorer.core.model.CompressFormat
 import net.lenni0451.fileexplorer.core.model.CompressLevel
@@ -177,6 +178,19 @@ class SettingsRepository @Inject constructor(
     suspend fun setCacheMaxAgeHours(value: Int) = dataStore.edit { it[Keys.CACHE_MAX_AGE_HOURS] = value.coerceAtLeast(0) }
     suspend fun setCacheMaxSizeBytes(value: Long) = dataStore.edit { it[Keys.CACHE_MAX_SIZE] = value.coerceAtLeast(0) }
 
+    // --- Storage tools ---
+
+    val storageTools: Flow<StorageToolSettings> = dataStore.data.map { p ->
+        val d = StorageToolSettings()
+        StorageToolSettings(
+            showChart = p[Keys.STORAGE_SHOW_CHART] ?: d.showChart,
+            largeFilesCount = p[Keys.STORAGE_LARGE_FILES_COUNT] ?: d.largeFilesCount,
+        )
+    }.distinctUntilChanged()
+
+    suspend fun setStorageShowChart(value: Boolean) = dataStore.edit { it[Keys.STORAGE_SHOW_CHART] = value }
+    suspend fun setStorageLargeFilesCount(value: Int) = dataStore.edit { it[Keys.STORAGE_LARGE_FILES_COUNT] = value.coerceIn(1, 10_000) }
+
     // --- Open with ---
 
     val openWith: Flow<OpenWithSettings> = dataStore.data.map { p ->
@@ -337,6 +351,8 @@ class SettingsRepository @Inject constructor(
         val TRASH_MAX_SIZE = longPreferencesKey("ops.trash_max_size_bytes")
         val CACHE_MAX_AGE_HOURS = intPreferencesKey("cache.max_age_hours")
         val CACHE_MAX_SIZE = longPreferencesKey("cache.max_size_bytes")
+        val STORAGE_SHOW_CHART = booleanPreferencesKey("storage.show_chart")
+        val STORAGE_LARGE_FILES_COUNT = intPreferencesKey("storage.large_files_count")
         val CONFIRM_DELETE = booleanPreferencesKey("ops.confirm_delete")
         val PROGRESS_DISPLAY = stringPreferencesKey("ops.progress_display")
         val CONFLICT_DEFAULT = stringPreferencesKey("ops.conflict_default")

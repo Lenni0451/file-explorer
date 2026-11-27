@@ -14,7 +14,11 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.nio.file.AccessDeniedException
 import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.NoSuchFileException
+import java.nio.file.attribute.BasicFileAttributes
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -61,6 +65,45 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
             }
             children.map { it.toEntry(dir.child(it.name)) }
         }) { it.list(dir.path).map { e -> e.toEntry(dir.child(e.name)) } }
+    }
+
+    /** One `lstat` per entry instead of the half dozen calls (and a listing of every subfolder) of [list]. */
+    override suspend fun scan(dir: VfsPath): List<FileEntry> {
+        if (dir.isRoot || elevatedFor(dir) != null) return list(dir)
+        return try {
+            io { fastList(dir) }
+        } catch (e: VfsException.AccessDenied) {
+            if (elevated.current() != null) list(dir) else throw e
+        }
+    }
+
+    private fun fastList(dir: VfsPath): List<FileEntry> {
+        val out = ArrayList<FileEntry>()
+        try {
+            Files.newDirectoryStream(dir.toFile().toPath()).use { stream ->
+                for (child in stream) {
+                    val attrs = try {
+                        Files.readAttributes(child, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+                    } catch (_: IOException) {
+                        continue // Gone in the meantime.
+                    }
+                    out += FileEntry(
+                        path = dir.child(child.fileName.toString()),
+                        isDirectory = attrs.isDirectory,
+                        size = if (attrs.isDirectory) -1 else attrs.size(),
+                        lastModified = attrs.lastModifiedTime().toMillis(),
+                        isSymlink = attrs.isSymbolicLink,
+                    )
+                }
+            }
+        } catch (_: NoSuchFileException) {
+            throw VfsException.NotFound(dir)
+        } catch (_: AccessDeniedException) {
+            throw VfsException.AccessDenied(dir)
+        } catch (e: IOException) {
+            throw VfsException.Io("Could not list $dir", e)
+        }
+        return out
     }
 
     private fun rootFolders(): Array<File> = ROOT_FOLDERS.map { File("/", it) }.filter { it.exists() }.toTypedArray()

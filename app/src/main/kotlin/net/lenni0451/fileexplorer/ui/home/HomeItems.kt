@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.DonutLarge
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.material.icons.outlined.PhoneAndroid
@@ -102,6 +103,7 @@ internal fun homeItems(
     hasServer: Boolean,
     onOpenFolder: (VfsPath) -> Unit = {},
     onOpenTrash: () -> Unit = {},
+    onOpenStorageTools: () -> Unit = {},
     onOpenServer: () -> Unit = {},
     onOpenConnection: (RemoteConnection) -> Unit = {},
     onConnectionMenu: (RemoteConnection) -> Unit = {},
@@ -143,6 +145,19 @@ internal fun homeItems(
                         ?.let { stringResource(R.string.home_storage_with_fs, free, it) } ?: free,
                     volume = volume,
                     onClick = { onOpenFolder(volume.root) },
+                ),
+            )
+        }
+        if (external == null) {
+            add(
+                HomeItem(
+                    key = HomeKeys.STORAGE_TOOLS,
+                    label = stringResource(R.string.storage_tools),
+                    icon = Icons.Outlined.DonutLarge,
+                    tint = primary,
+                    wide = true,
+                    subtitle = stringResource(R.string.storage_tools_subtitle),
+                    onClick = onOpenStorageTools,
                 ),
             )
         }

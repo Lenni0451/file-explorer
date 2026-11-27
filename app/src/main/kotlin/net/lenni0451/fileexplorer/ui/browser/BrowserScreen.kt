@@ -140,6 +140,7 @@ import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.WifiTethering
+import androidx.compose.material.icons.outlined.DonutLarge
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -151,6 +152,8 @@ fun BrowserScreen(
     onShareOnNetwork: ((VfsPath) -> Unit)? = null,
     /** Opens the "Extended access" settings (Shizuku/root); null hides the button on Android/data. */
     onSetUpElevatedAccess: (() -> Unit)? = null,
+    /** Opens the storage tools for the given folder; null hides the menu entry. */
+    onStorageTools: ((VfsPath) -> Unit)? = null,
     viewModel: BrowserViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -324,6 +327,7 @@ fun BrowserScreen(
                     onProperties = { propertiesFor = listOf(state.path.toString()) },
                     onRefresh = viewModel::refresh,
                     onShareOnNetwork = onShareOnNetwork?.let { share -> { share(state.path) } },
+                    onStorageTools = onStorageTools?.let { open -> { open(state.path) } },
                 )
             }
         },
@@ -636,6 +640,7 @@ private fun BrowserTopBar(
     onProperties: () -> Unit,
     onRefresh: () -> Unit,
     onShareOnNetwork: (() -> Unit)?,
+    onStorageTools: (() -> Unit)?,
 ) {
     var menu by remember { mutableStateOf(false) }
     TopAppBar(
@@ -671,6 +676,9 @@ private fun BrowserTopBar(
                     }
                     if (onShareOnNetwork != null) {
                         MenuItem(R.string.server_share_folder, Icons.Outlined.WifiTethering) { menu = false; onShareOnNetwork() }
+                    }
+                    if (onStorageTools != null) {
+                        MenuItem(R.string.storage_tools, Icons.Outlined.DonutLarge) { menu = false; onStorageTools() }
                     }
                     MenuItem(R.string.action_properties, Icons.Outlined.Info) { menu = false; onProperties() }
                     MenuItem(R.string.action_refresh, Icons.Outlined.Refresh) { menu = false; onRefresh() }
