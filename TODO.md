@@ -21,8 +21,8 @@
 - [ ] Compress settings (minimum level and format)
 
 ## Recycle bin
-- [ ] Better recycle bin location
-- [ ] Auto-delete from the recycle bin (by size/age)
+- [x] Better recycle bin location
+- [x] Auto-delete from the recycle bin (by size/age)
 
 ## Viewers & opening files
 - [ ] Text editor

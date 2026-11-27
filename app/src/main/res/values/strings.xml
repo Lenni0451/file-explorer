@@ -306,6 +306,14 @@
     <string name="settings_use_recycle_bin">Use recycle bin</string>
     <string name="settings_use_recycle_bin_summary">Deleted files on this device go to the recycle bin first</string>
     <string name="settings_confirm_delete">Confirm before deleting</string>
+    <string name="settings_trash_max_age">Empty the recycle bin after</string>
+    <string name="settings_trash_keep_forever">Never</string>
+    <plurals name="settings_trash_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="settings_trash_max_size">Maximum recycle bin size</string>
+    <string name="settings_trash_no_limit">No limit</string>
     <string name="settings_progress_display">When an operation starts</string>
     <string name="settings_progress_minimized">Small indicator, keep browsing</string>
     <string name="settings_progress_panel">Open the operations panel</string>

@@ -20,6 +20,10 @@ data class OperationSettings(
     val confirmDelete: Boolean = true,
     val progressDisplay: ProgressDisplay = ProgressDisplay.MINIMIZED,
     val conflictDefault: ConflictDefault = ConflictDefault.ASK,
+    /** Items older than this many days leave the recycle bin for good; 0 keeps them forever. */
+    val trashMaxAgeDays: Int = 30,
+    /** The oldest items leave the recycle bin while it holds more than this many GiB; 0 means no limit. */
+    val trashMaxSizeGib: Int = 0,
 )
 
 data class OpenWithSettings(

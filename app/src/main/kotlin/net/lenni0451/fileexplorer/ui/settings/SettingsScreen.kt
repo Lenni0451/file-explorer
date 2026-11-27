@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
+import net.lenni0451.fileexplorer.ui.common.formatSize
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -268,6 +269,32 @@ fun SettingsCategoryScreen(
                         summary = stringResource(R.string.settings_use_recycle_bin_summary),
                         checked = operations.useRecycleBin,
                         onCheckedChange = viewModel::setUseRecycleBin,
+                    )
+                }
+                item {
+                    SettingsRadioItem(
+                        title = stringResource(R.string.settings_trash_max_age),
+                        options = listOf(0, 7, 30, 90).map { days ->
+                            days to if (days == 0) stringResource(R.string.settings_trash_keep_forever)
+                            else pluralStringResource(R.plurals.settings_trash_days, days, days)
+                        },
+                        selected = operations.trashMaxAgeDays,
+                        onSelect = { viewModel.setTrashMaxAgeDays(it) },
+                        dismissLabel = close,
+                        enabled = operations.useRecycleBin,
+                    )
+                }
+                item {
+                    SettingsRadioItem(
+                        title = stringResource(R.string.settings_trash_max_size),
+                        options = listOf(0, 1, 5, 10, 50).map { gib ->
+                            gib to if (gib == 0) stringResource(R.string.settings_trash_no_limit)
+                            else formatSize(gib * 1024L * 1024 * 1024)
+                        },
+                        selected = operations.trashMaxSizeGib,
+                        onSelect = { viewModel.setTrashMaxSizeGib(it) },
+                        dismissLabel = close,
+                        enabled = operations.useRecycleBin,
                     )
                 }
                 item {

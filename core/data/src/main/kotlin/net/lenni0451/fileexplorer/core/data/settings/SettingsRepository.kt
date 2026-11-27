@@ -136,11 +136,15 @@ class SettingsRepository @Inject constructor(
             confirmDelete = p[Keys.CONFIRM_DELETE] ?: d.confirmDelete,
             progressDisplay = p[Keys.PROGRESS_DISPLAY].toEnum(d.progressDisplay),
             conflictDefault = p[Keys.CONFLICT_DEFAULT].toEnum(d.conflictDefault),
+            trashMaxAgeDays = p[Keys.TRASH_MAX_AGE_DAYS] ?: d.trashMaxAgeDays,
+            trashMaxSizeGib = p[Keys.TRASH_MAX_SIZE_GIB] ?: d.trashMaxSizeGib,
         )
     }.distinctUntilChanged()
 
     suspend fun setUseRecycleBin(value: Boolean) = dataStore.edit { it[Keys.USE_RECYCLE_BIN] = value }
     suspend fun setConfirmDelete(value: Boolean) = dataStore.edit { it[Keys.CONFIRM_DELETE] = value }
+    suspend fun setTrashMaxAgeDays(value: Int) = dataStore.edit { it[Keys.TRASH_MAX_AGE_DAYS] = value }
+    suspend fun setTrashMaxSizeGib(value: Int) = dataStore.edit { it[Keys.TRASH_MAX_SIZE_GIB] = value }
     suspend fun setProgressDisplay(value: ProgressDisplay) = dataStore.edit { it[Keys.PROGRESS_DISPLAY] = value.name }
     suspend fun setConflictDefault(value: ConflictDefault) = dataStore.edit { it[Keys.CONFLICT_DEFAULT] = value.name }
 
@@ -300,6 +304,8 @@ class SettingsRepository @Inject constructor(
         val VIEW_SHEET_TAB = stringPreferencesKey("browser.view_sheet_tab")
 
         val USE_RECYCLE_BIN = booleanPreferencesKey("ops.use_recycle_bin")
+        val TRASH_MAX_AGE_DAYS = intPreferencesKey("ops.trash_max_age_days")
+        val TRASH_MAX_SIZE_GIB = intPreferencesKey("ops.trash_max_size_gib")
         val CONFIRM_DELETE = booleanPreferencesKey("ops.confirm_delete")
         val PROGRESS_DISPLAY = stringPreferencesKey("ops.progress_display")
         val CONFLICT_DEFAULT = stringPreferencesKey("ops.conflict_default")

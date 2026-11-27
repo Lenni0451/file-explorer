@@ -1,6 +1,7 @@
 package net.lenni0451.fileexplorer.data
 
 import kotlinx.coroutines.flow.Flow
+import net.lenni0451.fileexplorer.BuildConfig
 import kotlinx.coroutines.flow.map
 import net.lenni0451.fileexplorer.core.data.db.TrashDao
 import net.lenni0451.fileexplorer.core.data.db.TrashItemEntity
@@ -12,8 +13,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Recycle bin: each storage volume gets a hidden [TRASH_DIR_NAME] folder, so trashing is an instant
- * rename on the same volume. Metadata (original location, date) lives in Room.
+ * Recycle bin: each storage volume gets its own folder at `Android/.Trash/<package>` (the same place Samsung's
+ * file manager uses), so trashing is an instant rename on the same volume and nothing clutters the top-level
+ * folder. Not inside `Android/data`: that is a separate mount, so every delete would become a full copy.
+ * Metadata (original location, date) lives in Room.
  */
 @Singleton
 class TrashRepository @Inject constructor(
@@ -28,7 +31,7 @@ class TrashRepository @Inject constructor(
     override suspend fun trashDirFor(path: VfsPath): VfsPath? {
         if (!supports(path)) return null
         val volume = volumes.volumeOf(path, volumes.mounted()) ?: return null
-        return volume.root.child(TRASH_DIR_NAME)
+        return volume.root.child("Android").child(".Trash").child(BuildConfig.APPLICATION_ID)
     }
 
     override suspend fun add(record: TrashRecord) = dao.upsert(
@@ -47,8 +50,4 @@ class TrashRepository @Inject constructor(
     private fun TrashItemEntity.toRecord(): TrashRecord? = runCatching {
         TrashRecord(id, VfsPath.parse(originalPath), VfsPath.parse(trashPath), isDirectory, size, deletedAt)
     }.getOrNull()
-
-    companion object {
-        const val TRASH_DIR_NAME = ".FileExplorerTrash"
-    }
 }

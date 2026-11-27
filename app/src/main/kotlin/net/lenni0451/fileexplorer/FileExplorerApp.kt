@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer
 
+import net.lenni0451.fileexplorer.data.TrashCleaner
 import android.app.Application
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -28,6 +29,7 @@ class FileExplorerApp : Application(), SingletonImageLoader.Factory {
     @Inject lateinit var registry: Provider<VfsRegistry>
     @Inject lateinit var settings: SettingsRepository
     @Inject lateinit var elevated: ElevatedAccessManager
+    @Inject lateinit var trashCleaner: TrashCleaner
     @Inject @ApplicationScope lateinit var scope: CoroutineScope
 
     override fun onCreate() {
@@ -36,6 +38,7 @@ class FileExplorerApp : Application(), SingletonImageLoader.Factory {
         operations.attach()
         scope.launch { settings.display.collect(DisplayFormat::update) }
         elevated.start()
+        trashCleaner.start()
         pruneCopies()
     }
 
