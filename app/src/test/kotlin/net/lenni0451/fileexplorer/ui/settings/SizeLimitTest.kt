@@ -3,7 +3,7 @@ package net.lenni0451.fileexplorer.ui.settings
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
-class TrashSizeTest {
+class SizeLimitTest {
     private val mib = 1024L * 1024
     private val gib = 1024 * mib
 

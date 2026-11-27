@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import net.lenni0451.fileexplorer.core.model.CacheSettings
 import net.lenni0451.fileexplorer.core.model.BackBehavior
 import net.lenni0451.fileexplorer.core.model.ConflictDefault
 import net.lenni0451.fileexplorer.core.model.ElevatedMode
@@ -148,6 +149,19 @@ class SettingsRepository @Inject constructor(
     suspend fun setTrashMaxSizeBytes(value: Long) = dataStore.edit { it[Keys.TRASH_MAX_SIZE] = value.coerceAtLeast(0) }
     suspend fun setProgressDisplay(value: ProgressDisplay) = dataStore.edit { it[Keys.PROGRESS_DISPLAY] = value.name }
     suspend fun setConflictDefault(value: ConflictDefault) = dataStore.edit { it[Keys.CONFLICT_DEFAULT] = value.name }
+
+    // --- Cache ---
+
+    val cache: Flow<CacheSettings> = dataStore.data.map { p ->
+        val d = CacheSettings()
+        CacheSettings(
+            maxAgeHours = p[Keys.CACHE_MAX_AGE_HOURS] ?: d.maxAgeHours,
+            maxSizeBytes = p[Keys.CACHE_MAX_SIZE] ?: d.maxSizeBytes,
+        )
+    }.distinctUntilChanged()
+
+    suspend fun setCacheMaxAgeHours(value: Int) = dataStore.edit { it[Keys.CACHE_MAX_AGE_HOURS] = value.coerceAtLeast(0) }
+    suspend fun setCacheMaxSizeBytes(value: Long) = dataStore.edit { it[Keys.CACHE_MAX_SIZE] = value.coerceAtLeast(0) }
 
     // --- Open with ---
 
@@ -307,6 +321,8 @@ class SettingsRepository @Inject constructor(
         val USE_RECYCLE_BIN = booleanPreferencesKey("ops.use_recycle_bin")
         val TRASH_MAX_AGE_DAYS = intPreferencesKey("ops.trash_max_age_days")
         val TRASH_MAX_SIZE = longPreferencesKey("ops.trash_max_size_bytes")
+        val CACHE_MAX_AGE_HOURS = intPreferencesKey("cache.max_age_hours")
+        val CACHE_MAX_SIZE = longPreferencesKey("cache.max_size_bytes")
         val CONFIRM_DELETE = booleanPreferencesKey("ops.confirm_delete")
         val PROGRESS_DISPLAY = stringPreferencesKey("ops.progress_display")
         val CONFLICT_DEFAULT = stringPreferencesKey("ops.conflict_default")

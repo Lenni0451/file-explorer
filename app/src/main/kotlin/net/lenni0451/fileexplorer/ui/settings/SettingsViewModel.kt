@@ -19,7 +19,9 @@ import net.lenni0451.fileexplorer.core.model.OpenWithRanking
 import net.lenni0451.fileexplorer.core.model.OpenWithSettings
 import net.lenni0451.fileexplorer.core.model.OperationSettings
 import net.lenni0451.fileexplorer.core.model.ProgressDisplay
+import net.lenni0451.fileexplorer.data.LocalCopies
 import net.lenni0451.fileexplorer.data.OpenWithRepository
+import net.lenni0451.fileexplorer.core.model.CacheSettings
 import net.lenni0451.fileexplorer.core.model.ViewOptions
 import net.lenni0451.fileexplorer.core.model.ViewSheetTab
 import net.lenni0451.fileexplorer.core.model.ViewerSettings
@@ -31,7 +33,20 @@ class SettingsViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val viewOptions: ViewOptionsRepository,
     private val openWithRepository: OpenWithRepository,
+    private val copies: LocalCopies,
 ) : ViewModel() {
+    val cache: StateFlow<CacheSettings> = settings.cache
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CacheSettings())
+
+    /** Bytes the cached copies take up; null until measured. */
+    val cacheUsage: StateFlow<Long?> = copies.changes
+        .map { copies.usage() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setCacheMaxAgeHours(value: Int) = viewModelScope.launch { settings.setCacheMaxAgeHours(value) }
+    fun setCacheMaxSizeBytes(value: Long) = viewModelScope.launch { settings.setCacheMaxSizeBytes(value) }
+    fun clearCache() = viewModelScope.launch { copies.clear() }
+
     val operations: StateFlow<OperationSettings> = settings.operations
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OperationSettings())
     val openWith: StateFlow<OpenWithSettings> = settings.openWith

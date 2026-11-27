@@ -313,9 +313,9 @@
         <item quantity="other">%d days</item>
     </plurals>
     <string name="settings_trash_max_size">Maximum recycle bin size</string>
-    <string name="settings_trash_no_limit">No limit</string>
-    <string name="settings_trash_limit_size">Limit the size</string>
-    <string name="settings_trash_size_label">Size</string>
+    <string name="settings_size_no_limit">No limit</string>
+    <string name="settings_size_limit">Limit the size</string>
+    <string name="settings_size_label">Size</string>
     <string name="unit_mib">MiB</string>
     <string name="unit_gib">GiB</string>
     <string name="settings_progress_display">When an operation starts</string>
@@ -342,6 +342,19 @@
     <string name="image_position">%1$d of %2$d</string>
     <string name="settings_section_viewers">Viewers</string>
     <string name="settings_section_opening">Opening files</string>
+    <string name="settings_section_cache">Cache</string>
+    <string name="settings_cache_summary">Copies of files opened from network shares and archives</string>
+    <string name="settings_cache_intro">Files from network shares and archives are copied to the phone so other apps and the viewers can open them. These copies are deleted automatically by the rules below.</string>
+    <string name="settings_cache_usage">In use</string>
+    <string name="settings_cache_clear">Clear now</string>
+    <string name="settings_section_cache_cleanup">Automatic cleanup</string>
+    <string name="settings_cache_max_age">Delete copies unused for</string>
+    <string name="settings_cache_keep">Keep them</string>
+    <plurals name="settings_cache_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <string name="settings_cache_max_size">Maximum cache size</string>
     <string name="settings_opening_summary">Viewers, archives and the app chooser</string>
     <string name="settings_appearance_summary">Theme, colors, size units and language</string>
     <string name="settings_browser_summary">View options, previews and the back button</string>

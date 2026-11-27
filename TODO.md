@@ -36,7 +36,7 @@
 - [ ] Storage analysis (TreeSize/Filelight-style)
 
 ## Cache
-- [ ] Clear the preview and temp download cache automatically (by age/size)
+- [x] Clear the preview and temp download cache automatically (by age/size)
 
 ## Notifications
 - [x] Make the file operation and network access notifications persistent (can't be swiped away while running)

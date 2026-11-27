@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import net.lenni0451.fileexplorer.core.model.CacheSettings
 import net.lenni0451.fileexplorer.di.ApplicationScope
 import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.VfsPath
@@ -53,6 +54,11 @@ class LocalCopies @Inject constructor(
 
     private val _download = MutableStateFlow<Download?>(null)
     val download: StateFlow<Download?> = _download.asStateFlow()
+
+    private val _changes = MutableStateFlow(0L)
+
+    /** Changes whenever a copy was made or used, so the cache cleanup can run. */
+    val changes: StateFlow<Long> = _changes.asStateFlow()
 
     private val _uploads = MutableSharedFlow<UploadEvent>(extraBufferCapacity = 8)
     val uploads: SharedFlow<UploadEvent> = _uploads.asSharedFlow()
@@ -103,6 +109,9 @@ class LocalCopies @Inject constructor(
                 }
             }
             if (RemotePaths.isRemote(path)) watch(target, path)
+            // The folder's time is when the copy was last used: the cache cleanup goes by it.
+            target.parentFile?.setLastModified(System.currentTimeMillis())
+            _changes.value++
             target
         }
     }
@@ -158,11 +167,63 @@ class LocalCopies @Inject constructor(
         }
     }
 
+    /** Bytes the copies take up. */
+    suspend fun usage(): Long = withContext(Dispatchers.IO) { cached().sumOf { it.size } }
+
+    /** Deletes the copies [CachePolicy] picks for [limits]. */
+    suspend fun prune(limits: CacheSettings) = withContext(Dispatchers.IO) {
+        delete(CachePolicy.toDelete(cached(), limits, System.currentTimeMillis()))
+    }
+
+    /** Deletes every copy that isn't being downloaded right now. */
+    suspend fun clear() = withContext(Dispatchers.IO) {
+        delete(cached().filterNot { it.downloading })
+    }
+
+    private fun cached(): List<CachedCopy> = dir.listFiles()?.filter { it.isDirectory }?.map { folder ->
+        val files = folder.walkBottomUp().filter { it.isFile }.toList()
+        CachedCopy(folder, folder.lastModified(), files.sumOf { it.length() }, files.any { it.name.endsWith(".part") })
+    }.orEmpty()
+
+    private fun delete(copies: List<CachedCopy>) {
+        if (copies.isEmpty()) return
+        for (copy in copies) {
+            synchronized(watchers) { watchers.remove(copy.folder)?.stopWatching() }
+            copy.folder.deleteRecursively()
+        }
+        _changes.value++
+    }
+
     private fun hash(value: String): String =
         MessageDigest.getInstance("SHA-1").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }.take(16)
 
     private companion object {
         const val PROGRESS_STEP = 256 * 1024L
         const val UPLOAD_DELAY_MILLIS = 1_000L
+    }
+}
+
+/** One cached copy: its folder, when it was last used, its size, and whether it is still being downloaded. */
+data class CachedCopy(val folder: File, val lastUsed: Long, val size: Long, val downloading: Boolean)
+
+object CachePolicy {
+    /** Copies used this recently stay, so the file another app just got doesn't vanish under it. */
+    const val IN_USE_MS = 10 * 60 * 1000L
+    private const val HOUR_MS = 60 * 60 * 1000L
+
+    /**
+     * The copies to delete: everything unused for longer than the age limit, then the least recently used of the
+     * rest until the cache fits the size limit. Copies being downloaded or used in the last [IN_USE_MS] stay.
+     */
+    fun toDelete(copies: List<CachedCopy>, limits: CacheSettings, now: Long): List<CachedCopy> {
+        val candidates = copies.filter { !it.downloading && now - it.lastUsed >= IN_USE_MS }
+        val cutoff = if (limits.maxAgeHours > 0) now - limits.maxAgeHours * HOUR_MS else Long.MIN_VALUE
+        val old = candidates.filter { it.lastUsed < cutoff }
+        if (limits.maxSizeBytes <= 0) return old
+        var total = copies.sumOf { it.size } - old.sumOf { it.size }
+        val lru = (candidates - old.toSet()).sortedBy { it.lastUsed }.takeWhile { copy ->
+            (total > limits.maxSizeBytes).also { if (it) total -= copy.size }
+        }
+        return old + lru
     }
 }

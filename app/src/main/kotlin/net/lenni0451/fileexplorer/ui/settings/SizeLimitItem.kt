@@ -35,7 +35,7 @@ import net.lenni0451.fileexplorer.ui.common.formatSize
 import java.math.BigDecimal
 import java.math.RoundingMode
 
-/** The size units the recycle bin limit can be typed in. */
+/** The size units a size limit can be typed in. */
 internal enum class SizeUnit(val bytes: Long) {
     MIB(1024L * 1024),
     GIB(1024L * 1024 * 1024),
@@ -56,15 +56,21 @@ internal fun sizeForEditing(bytes: Long): Pair<String, SizeUnit> {
     return text to unit
 }
 
-/** "Maximum recycle bin size": a typed size in MiB or GiB, or no limit. */
+/** A size limit setting (e.g. "Maximum recycle bin size"): a typed size in MiB or GiB, or no limit (0). */
 @Composable
-internal fun TrashSizeItem(bytes: Long, onChange: (Long) -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
+internal fun SizeLimitItem(
+    title: String,
+    bytes: Long,
+    onChange: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
     var open by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     ListItem(
-        headlineContent = { Text(stringResource(R.string.settings_trash_max_size)) },
+        headlineContent = { Text(title) },
         supportingContent = {
-            Text(if (bytes <= 0) stringResource(R.string.settings_trash_no_limit) else formatSize(context, bytes, binary = true))
+            Text(if (bytes <= 0) stringResource(R.string.settings_size_no_limit) else formatSize(context, bytes, binary = true))
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier
@@ -72,7 +78,8 @@ internal fun TrashSizeItem(bytes: Long, onChange: (Long) -> Unit, enabled: Boole
             .clickable(enabled = enabled) { open = true },
     )
     if (open) {
-        TrashSizeDialog(
+        SizeLimitDialog(
+            title = title,
             bytes = bytes,
             onDismiss = { open = false },
             onSave = {
@@ -84,7 +91,7 @@ internal fun TrashSizeItem(bytes: Long, onChange: (Long) -> Unit, enabled: Boole
 }
 
 @Composable
-private fun TrashSizeDialog(bytes: Long, onDismiss: () -> Unit, onSave: (Long) -> Unit) {
+private fun SizeLimitDialog(title: String, bytes: Long, onDismiss: () -> Unit, onSave: (Long) -> Unit) {
     val initial = if (bytes > 0) sizeForEditing(bytes) else "" to SizeUnit.GIB
     var limited by rememberSaveable { mutableStateOf(bytes > 0) }
     var text by rememberSaveable { mutableStateOf(initial.first) }
@@ -94,7 +101,7 @@ private fun TrashSizeDialog(bytes: Long, onDismiss: () -> Unit, onSave: (Long) -
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_trash_max_size)) },
+        title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
@@ -103,7 +110,7 @@ private fun TrashSizeDialog(bytes: Long, onDismiss: () -> Unit, onSave: (Long) -
                         .fillMaxWidth()
                         .clickable { limited = !limited },
                 ) {
-                    Text(stringResource(R.string.settings_trash_limit_size), Modifier.weight(1f))
+                    Text(stringResource(R.string.settings_size_limit), Modifier.weight(1f))
                     Switch(checked = limited, onCheckedChange = { limited = it })
                 }
                 Row(
@@ -116,7 +123,7 @@ private fun TrashSizeDialog(bytes: Long, onDismiss: () -> Unit, onSave: (Long) -
                         enabled = limited,
                         singleLine = true,
                         isError = limited && text.isNotEmpty() && parsed == null,
-                        label = { Text(stringResource(R.string.settings_trash_size_label)) },
+                        label = { Text(stringResource(R.string.settings_size_label)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
                     )

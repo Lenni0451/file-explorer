@@ -22,6 +22,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.outlined.Cached
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -54,6 +62,7 @@ enum class SettingsCategory(@StringRes val title: Int, @StringRes val summary: I
     BROWSER(R.string.settings_section_browser, R.string.settings_browser_summary, Icons.Outlined.Folder),
     OPERATIONS(R.string.settings_section_operations, R.string.settings_operations_summary, Icons.Outlined.ContentCopy),
     OPENING(R.string.settings_section_opening, R.string.settings_opening_summary, Icons.AutoMirrored.Outlined.OpenInNew),
+    CACHE(R.string.settings_section_cache, R.string.settings_cache_summary, Icons.Outlined.Cached),
 }
 
 /** Top level: one entry per category. */
@@ -80,6 +89,7 @@ fun SettingsScreen(
         item { CategoryItem(SettingsCategory.BROWSER, onOpenCategory) }
         item { CategoryItem(SettingsCategory.OPERATIONS, onOpenCategory) }
         item { CategoryItem(SettingsCategory.OPENING, onOpenCategory) }
+        item { CategoryItem(SettingsCategory.CACHE, onOpenCategory) }
         item {
             SettingsClickItem(
                 title = stringResource(R.string.settings_player),
@@ -135,6 +145,8 @@ fun SettingsCategoryScreen(
     val sheetTab by viewModel.viewSheetTab.collectAsStateWithLifecycle()
     val viewers by viewModel.viewers.collectAsStateWithLifecycle()
     val display by viewModel.display.collectAsStateWithLifecycle()
+    val cache by viewModel.cache.collectAsStateWithLifecycle()
+    val cacheUsage by viewModel.cacheUsage.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val close = stringResource(R.string.action_close)
 
@@ -285,7 +297,8 @@ fun SettingsCategoryScreen(
                     )
                 }
                 item {
-                    TrashSizeItem(
+                    SizeLimitItem(
+                        title = stringResource(R.string.settings_trash_max_size),
                         bytes = operations.trashMaxSizeBytes,
                         onChange = { viewModel.setTrashMaxSizeBytes(it) },
                         enabled = operations.useRecycleBin,
@@ -390,6 +403,52 @@ fun SettingsCategoryScreen(
                         title = stringResource(R.string.settings_default_apps),
                         summary = pluralStringResource(R.plurals.settings_default_apps_summary, defaultApps.size, defaultApps.size),
                         onClick = onOpenDefaultApps,
+                    )
+                }
+            }
+
+            SettingsCategory.CACHE -> {
+                item {
+                    Text(
+                        stringResource(R.string.settings_cache_intro),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+                item {
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.settings_cache_usage)) },
+                        supportingContent = { Text(cacheUsage?.let { formatSize(it) } ?: "…") },
+                        trailingContent = {
+                            OutlinedButton(onClick = viewModel::clearCache, enabled = (cacheUsage ?: 0) > 0) {
+                                Text(stringResource(R.string.settings_cache_clear))
+                            }
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    )
+                }
+                item { SettingsSectionHeader(stringResource(R.string.settings_section_cache_cleanup)) }
+                item {
+                    SettingsRadioItem(
+                        title = stringResource(R.string.settings_cache_max_age),
+                        options = listOf(1, 24, 7 * 24, 30 * 24, 0).map { hours ->
+                            hours to when {
+                                hours == 0 -> stringResource(R.string.settings_cache_keep)
+                                hours < 24 -> pluralStringResource(R.plurals.settings_cache_hours, hours, hours)
+                                else -> pluralStringResource(R.plurals.settings_trash_days, hours / 24, hours / 24)
+                            }
+                        },
+                        selected = cache.maxAgeHours,
+                        onSelect = { viewModel.setCacheMaxAgeHours(it) },
+                        dismissLabel = close,
+                    )
+                }
+                item {
+                    SizeLimitItem(
+                        title = stringResource(R.string.settings_cache_max_size),
+                        bytes = cache.maxSizeBytes,
+                        onChange = { viewModel.setCacheMaxSizeBytes(it) },
                     )
                 }
             }
