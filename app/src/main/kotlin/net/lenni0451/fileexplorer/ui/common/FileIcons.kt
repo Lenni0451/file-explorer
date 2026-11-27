@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
@@ -90,7 +91,8 @@ fun FileThumbnail(
     val isApk = kind == FileKind.APK && source.extension == "apk"
     val canThumb = thumbnails && (kind == FileKind.IMAGE || ((kind == FileKind.VIDEO || isApk) && local))
     val shape = RoundedCornerShape(size / 8)
-    Box(modifier.size(size).clip(shape), contentAlignment = Alignment.Center) {
+    // Only pictures need clipping (a graphics layer); icons just draw a rounded background.
+    Box(modifier.size(size).then(if (canThumb) Modifier.clip(shape) else Modifier), contentAlignment = Alignment.Center) {
         if (canThumb) key(LocalThumbnailGeneration.current) {
             SubcomposeAsyncImage(
                 model = if (isApk) ApkIcon(source.toFile()) else imageModel(source),
@@ -98,22 +100,22 @@ fun FileThumbnail(
                 // App icons keep their shape; pictures fill the tile.
                 contentScale = if (isApk) ContentScale.Fit else ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
-                loading = { KindIcon(kind, size) },
-                error = { KindIcon(kind, size) },
+                loading = { KindIcon(kind, size, shape) },
+                error = { KindIcon(kind, size, shape) },
             )
         } else {
-            KindIcon(kind, size)
+            KindIcon(kind, size, shape)
         }
     }
 }
 
 @Composable
-private fun KindIcon(kind: FileKind, size: Dp) {
+private fun KindIcon(kind: FileKind, size: Dp, shape: Shape) {
     val isFolder = kind == FileKind.FOLDER
     Box(
         Modifier
             .fillMaxSize()
-            .background(if (isFolder) Color.Transparent else kind.tint().copy(alpha = 0.14f)),
+            .then(if (isFolder) Modifier else Modifier.background(kind.tint().copy(alpha = 0.14f), shape)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

@@ -48,6 +48,7 @@ import net.lenni0451.fileexplorer.data.TrashRepository
 import net.lenni0451.fileexplorer.navigation.BrowserRoute
 import net.lenni0451.fileexplorer.ops.OperationRequest
 import net.lenni0451.fileexplorer.ops.OperationsController
+import net.lenni0451.fileexplorer.data.FolderListings
 import net.lenni0451.fileexplorer.ui.open.FileOpener
 import net.lenni0451.fileexplorer.ui.openwith.OpenWithController
 import net.lenni0451.fileexplorer.vfs.Capability
@@ -148,6 +149,7 @@ class BrowserViewModel @Inject constructor(
     private val connections: ConnectionRepository,
     private val copies: LocalCopies,
     private val elevated: ElevatedAccessManager,
+    private val listingCache: FolderListings,
 ) : ViewModel() {
     private val startPath = VfsPath.parse(savedStateHandle.toRoute<BrowserRoute>().path)
 
@@ -157,17 +159,14 @@ class BrowserViewModel @Inject constructor(
     private val current: StateFlow<VfsPath> = history.map { it.last() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, history.value.last())
 
-    private val listing = MutableStateFlow(Listing(current.value, entries = null, refreshing = false, error = null))
+    // A folder seen before starts with its last listing, so the screen opens complete (see FolderListings).
+    private val listing = MutableStateFlow(Listing(current.value, entries = listingCache[current.value], refreshing = false, error = null))
     private val reloadRequests = MutableSharedFlow<Boolean>(extraBufferCapacity = 1) // value = user-initiated
     private val selection = MutableStateFlow<Set<VfsPath>>(emptySet())
     private val reveal = MutableStateFlow<VfsPath?>(null)
-    private val volumes = MutableStateFlow<List<VolumeInfo>>(emptyList())
+    private val volumes = MutableStateFlow(storageVolumes.lastKnown)
     private val scrollPositions = mutableMapOf<VfsPath, Pair<Int, Int>>()
 
-    /** Recently shown listings: revisited folders appear instantly and refresh quietly in the background. */
-    private val listingCache = object : LinkedHashMap<VfsPath, List<FileEntry>>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<VfsPath, List<FileEntry>>) = size > LISTING_CACHE_SIZE
-    }
     private var resumedOnce = false
 
     private val _events = Channel<BrowserEvent>(Channel.BUFFERED)
@@ -198,8 +197,7 @@ class BrowserViewModel @Inject constructor(
     val canTrashSelection: Boolean get() = selection.value.let { sel -> sel.isNotEmpty() && sel.all(trash::supports) }
 
     /** Null until loaded; entries are never shown with options that weren't resolved for their folder. */
-    private val optionsSnapshot: StateFlow<ViewOptionsSnapshot?> =
-        viewOptionsRepository.snapshot.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val optionsSnapshot: StateFlow<ViewOptionsSnapshot?> = listingCache.viewOptions
 
     val uiState: StateFlow<BrowserUiState> = combine(
         combine(history, listing, reveal, ::Triple),
@@ -210,14 +208,23 @@ class BrowserViewModel @Inject constructor(
         buildState(hist, list, revealPath, snapshot, selected, vols)
     }
         .flowOn(Dispatchers.Default)
-        .stateIn(
-            viewModelScope,
-            SharingStarted.Eagerly,
-            BrowserUiState(
-                path = current.value, title = current.value.name, crumbs = emptyList(), entries = null,
-                isRefreshing = false, error = null, viewOptions = DEFAULT_RESOLVED, selection = emptySet(),
-            ),
+        .stateIn(viewModelScope, SharingStarted.Eagerly, initialState())
+
+    /**
+     * Built right here (on the main thread) when everything is already known, so the first frame shows the
+     * folder's content instead of a loading screen that is replaced in the middle of the opening animation.
+     */
+    private fun initialState(): BrowserUiState {
+        val snapshot = optionsSnapshot.value
+        val vols = volumes.value
+        if (listing.value.entries != null && snapshot != null && (vols.isNotEmpty() || current.value.scheme != VfsPath.SCHEME_FILE)) {
+            return buildState(history.value, listing.value, null, snapshot, emptySet(), vols)
+        }
+        return BrowserUiState(
+            path = current.value, title = current.value.name, crumbs = emptyList(), entries = null,
+            isRefreshing = false, error = null, viewOptions = DEFAULT_RESOLVED, selection = emptySet(),
         )
+    }
 
     /**
      * Whether the browser handles a back press itself (instead of leaving the screen). Kept apart from
@@ -254,10 +261,9 @@ class BrowserViewModel @Inject constructor(
                 load(path, userInitiated)
             }
         }
-        // Reload when a background operation changed the folder on screen; drop stale cached listings.
+        // Reload when a background operation changed the folder on screen (FolderListings drops what it cached).
         viewModelScope.launch {
             operations.engine.changes.collect { changed ->
-                changed.forEach(listingCache::remove)
                 // Library categories gather files from everywhere, so any change may affect them.
                 if (current.value in changed || isLibrary(current.value)) reloadRequests.emit(false)
             }
@@ -265,7 +271,6 @@ class BrowserViewModel @Inject constructor(
         // An archive got its password: show its content now.
         viewModelScope.launch {
             passwords.unlocked.collect { archive ->
-                listingCache.keys.removeAll { it.scheme == ArchivePaths.SCHEME && ArchivePaths.archiveOf(it) == archive }
                 val path = current.value
                 if (path.scheme == ArchivePaths.SCHEME && ArchivePaths.archiveOf(path) == archive) reloadRequests.emit(false)
             }
@@ -692,7 +697,6 @@ class BrowserViewModel @Inject constructor(
     private companion object {
         const val KEY_HISTORY = "history"
         const val MIN_REFRESH_MILLIS = 600L
-        const val LISTING_CACHE_SIZE = 32
         const val UNDO_WAIT_MILLIS = 5_000L
         val DEFAULT_RESOLVED = ResolvedViewOptions(ViewOptions(), isFolderOverride = false)
     }

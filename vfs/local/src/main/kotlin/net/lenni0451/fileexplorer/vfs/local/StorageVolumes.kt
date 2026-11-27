@@ -45,6 +45,14 @@ data class VolumeInfo(
 class StorageVolumes @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
+    /**
+     * What [mounted] found last (empty before its first call), for screens that want to draw their first frame
+     * without waiting. May be a moment out of date; [observe] has the current state.
+     */
+    @Volatile
+    var lastKnown: List<VolumeInfo> = emptyList()
+        private set
+
     /** Currently mounted, readable volumes: internal storage first, then SD cards and USB drives. */
     suspend fun mounted(): List<VolumeInfo> = withContext(Dispatchers.IO) {
         val storageManager = context.getSystemService<StorageManager>() ?: return@withContext emptyList()
@@ -52,6 +60,7 @@ class StorageVolumes @Inject constructor(
             .filter { it.state == Environment.MEDIA_MOUNTED || it.state == Environment.MEDIA_MOUNTED_READ_ONLY }
             .mapNotNull { volume -> volume.directoryCompat()?.let { dir -> volume.toInfo(dir) } }
             .sortedByDescending { it.isPrimary }
+            .also { lastKnown = it }
     }
 
     /**

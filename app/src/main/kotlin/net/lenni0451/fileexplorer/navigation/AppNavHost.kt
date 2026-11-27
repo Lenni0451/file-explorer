@@ -90,12 +90,19 @@ data class ImageViewerRoute(val container: String, val path: String)
 private const val DURATION = 320
 private val EASING = FastOutSlowInEasing
 
+/**
+ * How long a newly opened screen holds still before it slides in. Its first frames (building the whole screen,
+ * then rendering it for the first time) take a few times as long as a normal frame, and the slide's clock is
+ * already running then: without the hold, the first visible step jumps a good part of the way in.
+ */
+private const val ENTER_HOLD = 60
+
 // Full slide: a new screen slides in completely over the current one, which drifts slightly left;
 // back is the exact reverse (NavHost draws the popped screen on top). No crossfade.
 internal val slideEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
-    { slideInHorizontally(tween(DURATION, easing = EASING)) { it } }
+    { slideInHorizontally(tween(DURATION, delayMillis = ENTER_HOLD, easing = EASING)) { it } }
 internal val slideExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
-    { slideOutHorizontally(tween(DURATION, easing = EASING)) { -it / 4 } }
+    { slideOutHorizontally(tween(DURATION, delayMillis = ENTER_HOLD, easing = EASING)) { -it / 4 } }
 internal val slidePopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
     { slideInHorizontally(tween(DURATION, easing = EASING)) { -it / 4 } }
 internal val slidePopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =

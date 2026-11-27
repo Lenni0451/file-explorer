@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import net.lenni0451.fileexplorer.core.ui.theme.LocalDisplaySettings
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -49,9 +50,11 @@ data class ItemCallbacks(
 private fun Modifier.itemInteraction(entry: FileEntry, selected: Boolean, callbacks: ItemCallbacks, shapeRadius: Int = 0): Modifier {
     val haptics = LocalHapticFeedback.current
     @OptIn(ExperimentalFoundationApi::class)
+    // A clip is a graphics layer of its own; square rows only need the background (and the ripple stays inside them).
+    val shape = if (shapeRadius > 0) RoundedCornerShape(shapeRadius.dp) else RectangleShape
     return this
-        .clip(RoundedCornerShape(shapeRadius.dp))
-        .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
+        .then(if (shapeRadius > 0) Modifier.clip(shape) else Modifier)
+        .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface, shape)
         .combinedClickable(
             onClick = { callbacks.onClick(entry) },
             onLongClick = {
@@ -61,10 +64,13 @@ private fun Modifier.itemInteraction(entry: FileEntry, selected: Boolean, callba
         )
 }
 
-/** Hidden files (".name") are drawn faded, unless the user turned that off. */
+/**
+ * Hidden files (".name") are drawn faded, unless the user turned that off. Other files get no modifier at all:
+ * even a fully opaque alpha costs a graphics layer, which adds up over a screen of rows built in one frame.
+ */
 @Composable
-private fun hiddenAlpha(entry: FileEntry): Float =
-    if (LocalDisplaySettings.current.dimHidden && entry.name.startsWith(".")) HIDDEN_ALPHA else 1f
+private fun hiddenFade(entry: FileEntry): Modifier =
+    if (LocalDisplaySettings.current.dimHidden && entry.name.startsWith(".")) Modifier.alpha(HIDDEN_ALPHA) else Modifier
 
 private const val HIDDEN_ALPHA = 0.5f
 
@@ -89,10 +95,10 @@ fun ListFileItem(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val alpha = hiddenAlpha(entry)
-        FileThumbnail(entry, thumbnails, size = 40.dp, modifier = Modifier.alpha(alpha))
+        val fade = hiddenFade(entry)
+        FileThumbnail(entry, thumbnails, size = 40.dp, modifier = fade)
         Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f).alpha(alpha)) {
+        Column(Modifier.weight(1f).then(fade)) {
             Text(
                 entry.name,
                 style = MaterialTheme.typography.bodyLarge,
@@ -135,18 +141,18 @@ fun DetailedFileItem(
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val alpha = hiddenAlpha(entry)
-        FileThumbnail(entry, thumbnails, size = 28.dp, modifier = Modifier.alpha(alpha))
+        val fade = hiddenFade(entry)
+        FileThumbnail(entry, thumbnails, size = 28.dp, modifier = fade)
         Spacer(Modifier.width(12.dp))
         Text(
             entry.name,
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
             overflow = TextOverflow.MiddleEllipsis,
-            modifier = Modifier.weight(1f).alpha(alpha),
+            modifier = Modifier.weight(1f).then(fade),
         )
         Spacer(Modifier.width(8.dp))
-        Column(horizontalAlignment = Alignment.End, modifier = Modifier.alpha(alpha)) {
+        Column(horizontalAlignment = Alignment.End, modifier = fade) {
             Text(
                 if (entry.isDirectory) folderSubtitle(entry) else formatSize(entry.size),
                 style = MaterialTheme.typography.labelSmall,
@@ -181,7 +187,7 @@ fun GridFileItem(
             Modifier
                 .fillMaxWidth()
                 .padding(8.dp)
-                .alpha(hiddenAlpha(entry)),
+                .then(hiddenFade(entry)),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             FileThumbnail(entry, thumbnails, size = 72.dp)

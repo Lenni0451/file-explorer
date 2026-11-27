@@ -10,8 +10,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.first
 import net.lenni0451.fileexplorer.data.Bookmark
 import net.lenni0451.fileexplorer.data.BookmarkRepository
+import net.lenni0451.fileexplorer.data.FolderListings
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -56,6 +58,7 @@ class HomeViewModel @Inject constructor(
     private val connectionRepository: ConnectionRepository,
     private val remoteProviders: RemoteProviders,
     private val settings: SettingsRepository,
+    private val listings: FolderListings,
     serverController: ServerController,
 ) : ViewModel() {
     val layout: StateFlow<HomeLayout?> =
@@ -143,12 +146,14 @@ class HomeViewModel @Inject constructor(
     fun refresh() {
         viewModelScope.launch {
             val volumes = storageVolumes.mounted()
-            _state.update {
-                it.copy(
-                    hasStorageAccess = StorageAccess.isGranted(context),
-                    volumes = volumes,
-                    folders = standardFolders(),
-                )
+            val folders = standardFolders()
+            val hasAccess = StorageAccess.isGranted(context)
+            _state.update { it.copy(hasStorageAccess = hasAccess, volumes = volumes, folders = folders) }
+            // Local places on this screen open complete in their first frame (see FolderListings). Listing a
+            // few folders on this device takes milliseconds; network shares are left alone.
+            if (hasAccess) {
+                val local = bookmarkRepository.bookmarks.first().map { it.path }.filter { it.scheme == VfsPath.SCHEME_FILE }
+                listings.prefetch((volumes.map { it.root } + folders.map { it.path } + local).distinct())
             }
         }
     }

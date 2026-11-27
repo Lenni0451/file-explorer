@@ -18,6 +18,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -225,11 +226,15 @@ fun BrowserScreen(
         val origin = folderTransition.currentState
         backGestureActive = true
         var committed = false
+        var gestured = false
         try {
             folders[destination] = viewModel.previewState(destination)
             // Same model as Navigation's predictive back between screens: follow the system's progress, then
             // finish from exactly where the gesture left off with one decelerating motion (no restart, no stall).
-            events.collect { folderTransition.seekTo(it.progress, targetState = destination) }
+            events.collect {
+                if (it.progress > 0f) gestured = true
+                folderTransition.seekTo(it.progress, targetState = destination)
+            }
             viewModel.onBack()
             committed = true
         } finally {
@@ -239,7 +244,9 @@ fun BrowserScreen(
             settleTarget = target
             settle = settleScope.launch {
                 try {
-                    folderTransition.animateTo(target, finishSpec(remaining))
+                    // A back press without a gesture (a button, a key) has nothing to finish: the decelerating
+                    // finish would start at full speed and jump. It plays the normal slide instead.
+                    folderTransition.animateTo(target, if (gestured) finishSpec(remaining) else fullSpec())
                 } finally {
                     pruneFolders()
                 }
@@ -375,7 +382,9 @@ fun BrowserScreen(
                     val deeper = initialState in locationChain(targetState)
                     val z = (zIndices[initialState] ?: 0f) + if (deeper) 1f else -1f
                     zIndices[targetState] = z
-                    val spec = tween<IntOffset>(FOLDER_ANIM_MILLIS, easing = FastOutSlowInEasing)
+                    // A gesture scrubs the slide itself, so it must start moving with the finger right away.
+                    val hold = if (backGestureActive) 0 else FOLDER_HOLD_MILLIS
+                    val spec = tween<IntOffset>(FOLDER_ANIM_MILLIS, delayMillis = hold, easing = FastOutSlowInEasing)
                     if (deeper) {
                         slideInHorizontally(spec) { it } togetherWith slideOutHorizontally(spec) { -it / 4 }
                     } else {
@@ -384,7 +393,9 @@ fun BrowserScreen(
                 },
                 modifier = Modifier.fillMaxSize(),
             ) { path ->
-                val folderState = folders[path]
+                // The map is filled after composing (SideEffect); the current folder doesn't wait for that, so a
+                // folder that is known right away is drawn complete in the screen's first frame.
+                val folderState = folders[path] ?: state.takeIf { it.path == path }
                 PullToRefreshBox(
                     isRefreshing = folderState?.isRefreshing == true,
                     onRefresh = viewModel::refresh,
@@ -956,11 +967,20 @@ private const val FOLDER_ANIM_MILLIS = 320
 private const val FOLDER_LOAD_GRACE_MILLIS = 250L
 
 /**
+ * How long a folder holds still before it slides in: drawing a folder's rows for the first time takes a few
+ * frames' worth of time, which the slide's clock would otherwise skip over in one visible jump.
+ */
+private const val FOLDER_HOLD_MILLIS = 50
+
+/**
  * [path] and every location above it. Inside an archive that continues outside: the archive file and its
  * folders, so opening an archive counts as going deeper.
  */
 private fun locationChain(path: VfsPath): List<VfsPath> =
     if (path.scheme == ArchivePaths.SCHEME) locationChain(ArchivePaths.archiveOf(path)) + path.lineage() else path.lineage()
+
+/** The whole folder slide, as when navigating normally (the slides themselves bring the easing). */
+private fun fullSpec() = tween<Float>(FOLDER_ANIM_MILLIS, delayMillis = FOLDER_HOLD_MILLIS, easing = LinearEasing)
 
 /** Finishing (or cancelling) a predictive back from mid-way: only the remaining distance, decelerating. */
 private fun finishSpec(remaining: Float) =
