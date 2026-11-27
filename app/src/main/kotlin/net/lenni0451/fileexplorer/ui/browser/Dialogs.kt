@@ -155,6 +155,9 @@ sealed interface BrowserDialog {
     data object NewFolder : BrowserDialog
     data object NewFile : BrowserDialog
     data class Rename(val path: String) : BrowserDialog
+
+    /** Renames the whole selection. */
+    data object BatchRename : BrowserDialog
     data class Delete(val count: Int, val canTrash: Boolean, val trashByDefault: Boolean) : BrowserDialog
     data class OpenAs(val path: String) : BrowserDialog
 
@@ -173,6 +176,7 @@ private val BrowserDialogSaver = androidx.compose.runtime.saveable.Saver<Browser
             BrowserDialog.NewFolder -> "folder"
             BrowserDialog.NewFile -> "file"
             is BrowserDialog.Rename -> "rename:${d.path}"
+            BrowserDialog.BatchRename -> "batchrename"
             is BrowserDialog.Delete -> "delete:${d.count}:${d.canTrash}:${d.trashByDefault}"
             is BrowserDialog.OpenAs -> "openas:${d.path}"
             is BrowserDialog.Extract -> "extract:${d.archive}"
@@ -184,6 +188,7 @@ private val BrowserDialogSaver = androidx.compose.runtime.saveable.Saver<Browser
             s == "folder" -> BrowserDialog.NewFolder
             s == "file" -> BrowserDialog.NewFile
             s.startsWith("rename:") -> BrowserDialog.Rename(s.removePrefix("rename:"))
+            s == "batchrename" -> BrowserDialog.BatchRename
             s.startsWith("delete:") -> s.removePrefix("delete:").split(':').let {
                 BrowserDialog.Delete(it[0].toInt(), it[1].toBoolean(), it[2].toBoolean())
             }

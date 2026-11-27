@@ -183,6 +183,37 @@
     <string name="ops_panel_title">Operations</string>
     <string name="ops_clear_finished">Clear finished</string>
     <string name="ops_cancel_all">Cancel all</string>
+    <string name="ops_pause_all">Pause all</string>
+    <plurals name="batch_rename_title">
+        <item quantity="one">Rename %d item</item>
+        <item quantity="other">Rename %d items</item>
+    </plurals>
+    <string name="batch_rename_find">Find</string>
+    <string name="batch_rename_find_hint">Empty: the whole name</string>
+    <string name="batch_rename_replace">Replace with</string>
+    <string name="batch_rename_replace_hint">{n} inserts a number (1, 2, 3, …)</string>
+    <string name="batch_rename_replace_hint_regex">{n} inserts a number, $1 the first group</string>
+    <string name="batch_rename_regex">Regular expression</string>
+    <string name="batch_rename_match_case">Match case</string>
+    <string name="batch_rename_include_extension">Include the extension</string>
+    <string name="batch_rename_bad_pattern">Not a valid regular expression (or the replacement uses a missing group)</string>
+    <string name="batch_rename_unchanged">Unchanged</string>
+    <string name="batch_rename_problem_invalid">Not a valid name</string>
+    <string name="batch_rename_problem_duplicate">Another item gets the same name</string>
+    <string name="batch_rename_problem_exists">A file with this name already exists</string>
+    <plurals name="batch_rename_changes">
+        <item quantity="one">%d item will be renamed</item>
+        <item quantity="other">%d items will be renamed</item>
+    </plurals>
+    <plurals name="batch_rename_problems">
+        <item quantity="one">%d name doesn\'t work</item>
+        <item quantity="other">%d names don\'t work</item>
+    </plurals>
+    <plurals name="msg_rename_failed">
+        <item quantity="one">Couldn\'t rename %1$d item: %2$s</item>
+        <item quantity="other">Couldn\'t rename %1$d items: %2$s</item>
+    </plurals>
+    <string name="ops_resume_all">Resume all</string>
     <string name="ops_indicator">File operations</string>
     <string name="ops_to_folder">to %1$s</string>
     <plurals name="ops_copy"><item quantity="one">Copying %d item</item><item quantity="other">Copying %d items</item></plurals>
@@ -401,9 +432,26 @@
     <string name="archive_extract_destination">Destination: %1$s</string>
     <string name="archive_extract_into_folder">Into a new folder \"%1$s\"</string>
     <string name="archive_extract_here">Directly, without a new folder</string>
-    <string name="archive_compress_title">Compress to zip</string>
+    <string name="archive_compress_title">Compress</string>
     <string name="archive_compress_encrypt">Protect with a password</string>
     <string name="archive_compress_encrypt_hint">AES-256. File names stay readable.</string>
+    <string name="archive_compress_format">Format</string>
+    <string name="archive_compress_level">Compression</string>
+    <string name="archive_compress_no_password">Only zip archives can have a password.</string>
+    <string name="archive_format_zip">ZIP (.zip)</string>
+    <string name="archive_format_7z">7-Zip (.7z)</string>
+    <string name="archive_format_tar">TAR, uncompressed (.tar)</string>
+    <string name="archive_format_tar_gz">TAR + gzip (.tar.gz)</string>
+    <string name="archive_format_tar_bz2">TAR + bzip2 (.tar.bz2)</string>
+    <string name="archive_format_tar_xz">TAR + xz (.tar.xz)</string>
+    <string name="archive_level_store">Store only (no compression)</string>
+    <string name="archive_level_fastest">Fastest</string>
+    <string name="archive_level_fast">Fast</string>
+    <string name="archive_level_normal">Normal</string>
+    <string name="archive_level_maximum">Maximum</string>
+    <string name="settings_section_compress">Compressing</string>
+    <string name="settings_compress_format">Default archive format</string>
+    <string name="settings_compress_level">Default compression</string>
     <string name="archive_password_title">Password needed</string>
     <string name="archive_password">Password</string>
     <string name="archive_password_show">Show password</string>

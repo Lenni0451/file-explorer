@@ -8,12 +8,9 @@ import net.lenni0451.fileexplorer.vfs.FileSystem
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.vfs.archive.ArchivePaths
-import net.lingala.zip4j.io.outputstream.ZipOutputStream
-import net.lingala.zip4j.model.ZipParameters
-import net.lingala.zip4j.model.enums.AesKeyStrength
-import net.lingala.zip4j.model.enums.EncryptionMethod
+import java.io.File
 import java.io.IOException
-import java.util.UUID
+import java.io.OutputStream
 
 /** A scanned item: a file, or a folder with its scanned children. */
 internal class Node(val entry: FileEntry, val children: List<Node>?) {
@@ -38,7 +35,7 @@ internal object Operations {
             is OperationRequest.Restore -> restore(ctx, request.records)
             is OperationRequest.PurgeTrash -> purge(ctx, request.records)
             is OperationRequest.Extract -> extract(ctx, request.archive, request.destination, request.intoFolder)
-            is OperationRequest.Compress -> compress(ctx, request.sources, request.target, request.password)
+            is OperationRequest.Compress -> compress(ctx, request)
             is OperationRequest.Import -> import(ctx, request.items, request.destination)
         }
         ctx.finishProgress()
@@ -486,7 +483,9 @@ internal object Operations {
         transfer(ctx, entries.map { it.path }, target, move = false)
     }
 
-    private suspend fun compress(ctx: JobContext, sources: List<VfsPath>, requestedTarget: VfsPath, password: String?) {
+    private suspend fun compress(ctx: JobContext, request: OperationRequest.Compress) {
+        val sources = request.sources
+        val requestedTarget = request.target
         val nodes = mutableListOf<Pair<FileSystem, Node>>()
         for (source in sources) {
             val fs = ctx.registry.fileSystemFor(source)
@@ -517,12 +516,18 @@ internal object Operations {
         }
 
         val temp = target.sibling("." + target.name + TEMP_SUFFIX)
+        var scratch: File? = null
         try {
             if (dstFs.stat(temp) != null) dstFs.delete(temp)
             dstFs.openWrite(temp).use { out ->
-                ZipOutputStream(out, password?.toCharArray()).use { zip ->
-                    for ((fs, node) in nodes) addToZip(ctx, fs, zip, node, prefix = "", password != null)
+                val writer = ArchiveWriter.create(request.format, request.level, request.password, out) {
+                    File.createTempFile("compress", request.format.extension).also { scratch = it }
                 }
+                writer.use {
+                    for ((fs, node) in nodes) addToArchive(ctx, fs, writer, node, prefix = "")
+                    writer.finish()
+                }
+                writer.spooled?.let { file -> copyWithCheckpoints(ctx, file, out) }
             }
             if (overwrite) dstFs.delete(target)
             dstFs.rename(temp, target.name)
@@ -534,39 +539,57 @@ internal object Operations {
             }
             throw e
         } finally {
+            scratch?.delete()
             ctx.changed(dir)
         }
     }
 
-    private suspend fun addToZip(ctx: JobContext, fs: FileSystem, zip: ZipOutputStream, node: Node, prefix: String, encrypt: Boolean) {
+    /** Copies a 7z archive that was built in a scratch file to its destination. */
+    private suspend fun copyWithCheckpoints(ctx: JobContext, file: File, out: OutputStream) {
+        file.inputStream().use { input ->
+            val buffer = ByteArray(BUFFER_SIZE)
+            while (true) {
+                ctx.checkpoint()
+                val read = input.read(buffer)
+                if (read < 0) break
+                out.write(buffer, 0, read)
+            }
+        }
+    }
+
+    private suspend fun addToArchive(ctx: JobContext, fs: FileSystem, writer: ArchiveWriter, node: Node, prefix: String) {
         ctx.checkpoint()
         val entry = node.entry
         ctx.current(entry.name)
-        val params = ZipParameters().apply {
-            fileNameInZip = prefix + entry.name + if (entry.isDirectory) "/" else ""
-            if (entry.lastModified > 0) lastModifiedFileTime = entry.lastModified
-            if (encrypt && !entry.isDirectory) {
-                isEncryptFiles = true
-                encryptionMethod = EncryptionMethod.AES
-                aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256
-            }
-        }
-        zip.putNextEntry(params)
-        if (!entry.isDirectory) {
+        val name = prefix + entry.name + if (entry.isDirectory) "/" else ""
+        if (entry.isDirectory) {
+            writer.putEntry(name, isDirectory = true, size = 0, lastModified = entry.lastModified)
+            writer.closeEntry()
+        } else {
+            if (writer.needsExactSizes && entry.size < 0) throw IOException("The size of ${entry.name} is unknown")
             fs.openRead(entry.path).use { input ->
+                // Tar headers carry the size up front, so a file that changes while it is packed would break the
+                // archive; it gets exactly the size that was announced.
+                var left = entry.size.coerceAtLeast(0)
+                writer.putEntry(name, isDirectory = false, size = left, lastModified = entry.lastModified)
                 val buffer = ByteArray(BUFFER_SIZE)
                 while (true) {
                     ctx.checkpoint()
                     val read = input.read(buffer)
                     if (read < 0) break
-                    zip.write(buffer, 0, read)
+                    val usable = if (writer.needsExactSizes) minOf(read.toLong(), left).toInt() else read
+                    if (usable > 0) writer.write(buffer, 0, usable)
+                    left -= usable
                     ctx.addBytes(read.toLong())
                 }
+                if (writer.needsExactSizes && left > 0) {
+                    throw IOException("${entry.name} got smaller while it was packed")
+                }
             }
+            writer.closeEntry()
         }
-        zip.closeEntry()
         ctx.fileDone()
-        for (child in node.children.orEmpty()) addToZip(ctx, fs, zip, child, prefix + entry.name + "/", encrypt)
+        for (child in node.children.orEmpty()) addToArchive(ctx, fs, writer, child, name)
     }
 
     // --- Helpers ---

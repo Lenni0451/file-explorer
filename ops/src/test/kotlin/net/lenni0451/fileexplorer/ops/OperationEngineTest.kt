@@ -214,6 +214,42 @@ class OperationEngineTest {
     }
 
     @Test
+    fun pausedJobResumesAndFinishes() = runBlocking<Unit> {
+        val data = Random.nextBytes(4 * Operations.BUFFER_SIZE)
+        File(root, "big.bin").writeBytes(data)
+        dir("dst")
+        val id = engine.enqueue(OperationRequest.Copy(listOf(path("big.bin")), path("dst")))
+        engine.pause(id)
+        withTimeout(10_000) { engine.jobs.first { it.single().status == JobStatus.PAUSED } }
+        engine.resume(id)
+        val job = awaitDone(id)
+        assertThat(job.status).isEqualTo(JobStatus.COMPLETED)
+        assertThat(File(root, "dst/big.bin").readBytes()).isEqualTo(data)
+    }
+
+    @Test
+    fun pausedQueuedJobLetsOthersRun() = runBlocking<Unit> {
+        File(root, "big.bin").writeBytes(Random.nextBytes(4 * Operations.BUFFER_SIZE))
+        file("a.txt")
+        file("b.txt")
+        dir("dst")
+        // A running job holds the file system, so the next ones are queued behind it.
+        val blocker = engine.enqueue(OperationRequest.Copy(listOf(path("big.bin")), path("dst")))
+        engine.pause(blocker)
+        withTimeout(10_000) { engine.jobs.first { it.single().status == JobStatus.PAUSED } }
+        val first = engine.enqueue(OperationRequest.Copy(listOf(path("a.txt")), path("dst")))
+        engine.pause(first)
+        val second = engine.enqueue(OperationRequest.Copy(listOf(path("b.txt")), path("dst")))
+        engine.resume(blocker)
+        assertThat(awaitDone(blocker).status).isEqualTo(JobStatus.COMPLETED)
+        assertThat(awaitDone(second).status).isEqualTo(JobStatus.COMPLETED)
+        assertThat(engine.jobs.value.first { it.id == first }.status).isEqualTo(JobStatus.PAUSED)
+        engine.resumeAll()
+        assertThat(awaitDone(first).status).isEqualTo(JobStatus.COMPLETED)
+        assertThat(File(root, "dst").list()!!.sorted()).containsExactly("a.txt", "b.txt", "big.bin").inOrder()
+    }
+
+    @Test
     fun largeFileCopiesByteExact() {
         val data = Random.nextBytes(3 * Operations.BUFFER_SIZE + 123)
         File(root, "big.bin").writeBytes(data)

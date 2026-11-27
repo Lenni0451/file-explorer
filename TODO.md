@@ -16,9 +16,9 @@
 - [x] Access to `~/Android/data` (Shizuku or root)
 
 ## File operations
-- [ ] Pause and resume copy/move, also from the notification when the app is closed
-- [ ] Multi-file rename with regex
-- [ ] Compress settings (minimum level and format)
+- [x] Pause and resume copy/move, also from the notification when the app is closed
+- [x] Multi-file rename with regex
+- [x] Compress settings (minimum level and format)
 
 ## Recycle bin
 - [x] Better recycle bin location

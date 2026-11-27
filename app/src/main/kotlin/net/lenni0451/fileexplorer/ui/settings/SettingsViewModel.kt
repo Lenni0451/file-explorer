@@ -14,6 +14,8 @@ import net.lenni0451.fileexplorer.core.data.settings.ThemeMode
 import net.lenni0451.fileexplorer.core.data.settings.ViewOptionsRepository
 import net.lenni0451.fileexplorer.core.data.db.OpenWithDefaultEntity
 import net.lenni0451.fileexplorer.core.model.BackBehavior
+import net.lenni0451.fileexplorer.core.model.CompressFormat
+import net.lenni0451.fileexplorer.core.model.CompressLevel
 import net.lenni0451.fileexplorer.core.model.ConflictDefault
 import net.lenni0451.fileexplorer.core.model.OpenWithRanking
 import net.lenni0451.fileexplorer.core.model.OpenWithSettings
@@ -60,6 +62,8 @@ class SettingsViewModel @Inject constructor(
     fun setConfirmDelete(value: Boolean) = viewModelScope.launch { settings.setConfirmDelete(value) }
     fun setProgressDisplay(value: ProgressDisplay) = viewModelScope.launch { settings.setProgressDisplay(value) }
     fun setConflictDefault(value: ConflictDefault) = viewModelScope.launch { settings.setConflictDefault(value) }
+    fun setCompressFormat(value: CompressFormat) = viewModelScope.launch { settings.setCompressFormat(value) }
+    fun setCompressLevel(value: CompressLevel) = viewModelScope.launch { settings.setCompressLevel(value) }
     fun setOpenWithRanking(value: OpenWithRanking) = viewModelScope.launch { settings.setOpenWithRanking(value) }
     fun setUseSystemChooser(value: Boolean) = viewModelScope.launch { settings.setUseSystemChooser(value) }
     fun clearDefaultApp(key: String) = viewModelScope.launch { openWithRepository.clearDefault(key) }

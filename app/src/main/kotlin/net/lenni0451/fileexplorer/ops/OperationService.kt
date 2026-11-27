@@ -50,13 +50,14 @@ class OperationService : LifecycleService() {
             ACTION_CANCEL -> intent.getLongExtra(EXTRA_JOB_ID, -1).let { id ->
                 if (id >= 0) engine.cancel(id) else engine.jobs.value.filter { it.isActive }.forEach { engine.cancel(it.id) }
             }
+            ACTION_PAUSE -> intent.getLongExtra(EXTRA_JOB_ID, -1).let { id -> if (id >= 0) engine.pause(id) else engine.pauseAll() }
+            ACTION_RESUME -> intent.getLongExtra(EXTRA_JOB_ID, -1).let { id -> if (id >= 0) engine.resume(id) else engine.resumeAll() }
         }
         ensureChannels(this)
         sticky.register()
         startInForeground(buildOngoing(engine.jobs.value))
         if (!observing) {
             observing = true
-            acquireWakeLock()
             lifecycleScope.launch {
                 // StateFlow is conflated: while we sleep below, intermediate updates are dropped (= throttling).
                 engine.jobs.collect { jobs ->
@@ -65,6 +66,8 @@ class OperationService : LifecycleService() {
                         ServiceCompat.stopForeground(this@OperationService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                         stopSelf()
                     } else {
+                        // Nothing to do while everything is paused: let the phone sleep until something resumes.
+                        holdLocks(jobs.any { it.isActive && it.status != JobStatus.PAUSED })
                         notify(ONGOING_ID, buildOngoing(jobs))
                     }
                     delay(UPDATE_INTERVAL_MS)
@@ -99,8 +102,7 @@ class OperationService : LifecycleService() {
 
     override fun onDestroy() {
         sticky.unregister()
-        wakeLock?.takeIf { it.isHeld }?.release()
-        wifiLock?.takeIf { it.isHeld }?.release()
+        holdLocks(false)
         super.onDestroy()
     }
 
@@ -119,14 +121,27 @@ class OperationService : LifecycleService() {
             builder.setContentTitle(JobText.title(this, single))
                 .setContentText(listOfNotNull(single.currentName, JobText.detail(this, single)).joinToString(" · "))
                 .setProgress(1000, (single.fraction * 1000).toInt(), single.status == JobStatus.SCANNING || single.status == JobStatus.QUEUED)
-                .addAction(0, getString(R.string.action_cancel), cancelIntent(single.id))
+            if (single.status == JobStatus.PAUSED) {
+                builder.addAction(0, getString(R.string.action_resume), controlIntent(ACTION_RESUME, single.id))
+            } else if (single.status != JobStatus.WAITING) {
+                builder.addAction(0, getString(R.string.action_pause), controlIntent(ACTION_PAUSE, single.id))
+            }
+            builder.addAction(0, getString(R.string.action_cancel), controlIntent(ACTION_CANCEL, single.id))
         } else {
             val total = active.sumOf { it.bytesTotal }
             val done = active.sumOf { it.bytesDone }
             builder.setContentTitle(resources.getQuantityString(R.plurals.ops_notification_multiple, active.size, active.size))
                 .setContentText(active.joinToString(" · ") { JobText.title(this, it) })
                 .setProgress(1000, if (total > 0) (done * 1000 / total).toInt() else 0, total <= 0)
-                .addAction(0, getString(R.string.ops_cancel_all), cancelIntent(-1))
+            if (active.all { it.status == JobStatus.PAUSED }) {
+                builder.addAction(0, getString(R.string.ops_resume_all), controlIntent(ACTION_RESUME, -1))
+            } else {
+                if (active.any { it.status == JobStatus.PAUSED }) {
+                    builder.addAction(0, getString(R.string.ops_resume_all), controlIntent(ACTION_RESUME, -1))
+                }
+                builder.addAction(0, getString(R.string.ops_pause_all), controlIntent(ACTION_PAUSE, -1))
+            }
+            builder.addAction(0, getString(R.string.ops_cancel_all), controlIntent(ACTION_CANCEL, -1))
         }
         return builder.build()
     }
@@ -157,28 +172,40 @@ class OperationService : LifecycleService() {
         if (manager.areNotificationsEnabled()) manager.notify(id, notification)
     }
 
-    private fun cancelIntent(jobId: Long): PendingIntent = PendingIntent.getService(
+    /** Each action and job gets its own request code, or the intents would replace each other's extras. */
+    private fun controlIntent(action: String, jobId: Long): PendingIntent = PendingIntent.getService(
         this,
-        jobId.toInt() + 1,
-        Intent(this, OperationService::class.java).setAction(ACTION_CANCEL).putExtra(EXTRA_JOB_ID, jobId),
+        (action.hashCode() * 31 + jobId).toInt(),
+        Intent(this, OperationService::class.java).setAction(action).putExtra(EXTRA_JOB_ID, jobId),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    private fun acquireWakeLock() {
-        // Keeps the CPU running with the screen off; released when the service stops.
-        wakeLock = getSystemService<PowerManager>()?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "FileExplorer:operations")
-            ?.apply { acquire(WAKE_LOCK_TIMEOUT_MS) }
-        // Transfers from and to network shares must not stall when Wi-Fi would doze with the screen off.
-        @Suppress("DEPRECATION") // LOW_LATENCY is meant for foreground apps; HIGH_PERF still works for this.
-        wifiLock = applicationContext.getSystemService<WifiManager>()
-            ?.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "FileExplorer:operations")
-            ?.apply { setReferenceCounted(false); acquire() }
+    /** Keeps the CPU (and Wi-Fi) running with the screen off while there is work; released when there isn't. */
+    private fun holdLocks(hold: Boolean) {
+        if (!hold) {
+            wakeLock?.takeIf { it.isHeld }?.release()
+            wifiLock?.takeIf { it.isHeld }?.release()
+            return
+        }
+        if (wakeLock?.isHeld != true) {
+            wakeLock = getSystemService<PowerManager>()?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "FileExplorer:operations")
+                ?.apply { acquire(WAKE_LOCK_TIMEOUT_MS) }
+        }
+        if (wifiLock?.isHeld != true) {
+            // Transfers from and to network shares must not stall when Wi-Fi would doze with the screen off.
+            @Suppress("DEPRECATION") // LOW_LATENCY is meant for foreground apps; HIGH_PERF still works for this.
+            wifiLock = applicationContext.getSystemService<WifiManager>()
+                ?.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "FileExplorer:operations")
+                ?.apply { setReferenceCounted(false); acquire() }
+        }
     }
 
     companion object {
         const val CHANNEL_PROGRESS = "operations"
         const val CHANNEL_DONE = "operations_done"
         const val ACTION_CANCEL = "net.lenni0451.fileexplorer.action.CANCEL_OPERATION"
+        const val ACTION_PAUSE = "net.lenni0451.fileexplorer.action.PAUSE_OPERATION"
+        const val ACTION_RESUME = "net.lenni0451.fileexplorer.action.RESUME_OPERATION"
         const val EXTRA_JOB_ID = "job_id"
         const val EXTRA_SHOW_OPERATIONS = "show_operations"
         private const val ONGOING_ID = 1

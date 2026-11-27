@@ -36,6 +36,8 @@ import net.lenni0451.fileexplorer.core.data.settings.SettingsRepository
 import net.lenni0451.fileexplorer.core.data.settings.ViewOptionsRepository
 import net.lenni0451.fileexplorer.core.data.settings.ViewOptionsSnapshot
 import net.lenni0451.fileexplorer.core.model.BackBehavior
+import net.lenni0451.fileexplorer.core.model.CompressFormat
+import net.lenni0451.fileexplorer.core.model.CompressLevel
 import net.lenni0451.fileexplorer.core.model.OperationSettings
 import net.lenni0451.fileexplorer.core.model.ResolvedViewOptions
 import net.lenni0451.fileexplorer.core.model.ViewOptions
@@ -46,7 +48,10 @@ import net.lenni0451.fileexplorer.data.FileClipboard
 import net.lenni0451.fileexplorer.data.LocationLabels
 import net.lenni0451.fileexplorer.data.TrashRepository
 import net.lenni0451.fileexplorer.navigation.BrowserRoute
+import net.lenni0451.fileexplorer.ops.BatchRename
 import net.lenni0451.fileexplorer.ops.OperationRequest
+import net.lenni0451.fileexplorer.ops.RenamePreview
+import net.lenni0451.fileexplorer.ops.RenameRule
 import net.lenni0451.fileexplorer.ops.OperationsController
 import net.lenni0451.fileexplorer.data.FolderListings
 import net.lenni0451.fileexplorer.ui.open.FileOpener
@@ -92,6 +97,7 @@ sealed interface BrowserError {
 sealed interface BrowserEvent {
     data class AlreadyExists(val name: String) : BrowserEvent
     data class Failed(val reason: String) : BrowserEvent
+    data class RenameFailed(val count: Int, val firstReason: String) : BrowserEvent
 
     /** Items went to the recycle bin; offers undo. */
     data class Trashed(val paths: List<VfsPath>) : BrowserEvent
@@ -133,7 +139,7 @@ class BrowserViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val registry: VfsRegistry,
     private val viewOptionsRepository: ViewOptionsRepository,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
     private val storageVolumes: StorageVolumes,
     private val operations: OperationsController,
     private val clipboard: FileClipboard,
@@ -510,6 +516,30 @@ class BrowserViewModel @Inject constructor(
         selection.value = emptySet()
     }
 
+    /**
+     * What [rule] would do to the selected items, in the order they are shown. Clashes with other files are
+     * checked against the full listing (hidden files too) when the items are in the folder shown.
+     */
+    fun previewBatchRename(rule: RenameRule): Result<List<RenamePreview>> {
+        val selected = uiState.value.selectedEntries.map { it.path }
+        val dir = current.value
+        val names = listing.value.entries?.takeIf { listing.value.path == dir }?.mapTo(HashSet()) { it.name }
+        return BatchRename.preview(selected, rule) { path -> names.takeIf { path.parent == dir } }
+    }
+
+    fun batchRename(rule: RenameRule) {
+        val previews = previewBatchRename(rule).getOrNull() ?: return
+        selection.value = emptySet()
+        viewModelScope.launch {
+            settings.setRenameOptions(rule.regex, rule.matchCase, rule.includeExtension)
+            val failed = withContext(Dispatchers.IO) { BatchRename.apply(registry, previews) }
+            val renamed = previews.filter { it.changed && it.problem == null }
+            mediaIndex.scan(renamed.map { it.path } + renamed.mapNotNull { p -> p.path.parent?.child(p.newName) })
+            if (failed.isNotEmpty()) _events.send(BrowserEvent.RenameFailed(failed.size, failed.first().second))
+            reloadRequests.emit(false)
+        }
+    }
+
     fun onRevealed() {
         reveal.value = null
     }
@@ -631,11 +661,11 @@ class BrowserViewModel @Inject constructor(
     fun browseArchive(entry: FileEntry) = navigateTo(ArchivePaths.root(entry.path))
 
     /** Packs the selection into [name] (a zip) in the current folder. */
-    fun compressSelection(name: String, password: String?) {
+    fun compressSelection(name: String, password: String?, format: CompressFormat, level: CompressLevel) {
         val sources = selection.value.toList()
         if (sources.isEmpty()) return
         selection.value = emptySet()
-        operations.start(OperationRequest.Compress(sources, current.value.child(name), password))
+        operations.start(OperationRequest.Compress(sources, current.value.child(name), password?.takeIf { format.supportsPassword }, format, format.levelFor(level)))
     }
 
     /** Suggested zip name: the single selected item's name, or the current folder's. */

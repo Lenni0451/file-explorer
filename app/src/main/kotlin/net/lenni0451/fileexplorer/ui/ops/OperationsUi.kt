@@ -227,7 +227,7 @@ private fun JobCard(
                         IconButton(onClick = { onResume(job.id) }) {
                             Icon(Icons.Outlined.PlayArrow, contentDescription = stringResource(R.string.action_resume))
                         }
-                    } else if (job.status == JobStatus.RUNNING) {
+                    } else if (job.status != JobStatus.WAITING) {
                         IconButton(onClick = { onPause(job.id) }) {
                             Icon(Icons.Outlined.Pause, contentDescription = stringResource(R.string.action_pause))
                         }

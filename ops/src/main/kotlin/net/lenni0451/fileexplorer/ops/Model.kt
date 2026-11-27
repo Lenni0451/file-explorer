@@ -1,5 +1,7 @@
 package net.lenni0451.fileexplorer.ops
 
+import net.lenni0451.fileexplorer.core.model.CompressFormat
+import net.lenni0451.fileexplorer.core.model.CompressLevel
 import net.lenni0451.fileexplorer.vfs.VfsPath
 
 /** What the user asked for. Each request becomes one job. */
@@ -21,10 +23,21 @@ sealed interface OperationRequest {
     /** Copies files shared from other apps into [destination], under the names they were shared with. */
     data class Import(val items: List<ImportItem>, val destination: VfsPath) : OperationRequest
 
-    /** Packs [sources] into the zip file [target], AES-256 encrypted if a [password] is given. */
-    class Compress(val sources: List<VfsPath>, val target: VfsPath, val password: String? = null) : OperationRequest {
+    /** Packs [sources] into the archive [target]; zip files are AES-256 encrypted if a [password] is given. */
+    class Compress(
+        val sources: List<VfsPath>,
+        val target: VfsPath,
+        val password: String? = null,
+        val format: CompressFormat = CompressFormat.ZIP,
+        val level: CompressLevel = CompressLevel.NORMAL,
+    ) : OperationRequest {
+        init {
+            require(password == null || format.supportsPassword) { "$format archives can't have a password" }
+        }
+
         // Not a data class: the password must never show up in toString() (logs, crash reports).
-        override fun toString(): String = "Compress(sources=$sources, target=$target, encrypted=${password != null})"
+        override fun toString(): String =
+            "Compress(sources=$sources, target=$target, format=$format, level=$level, encrypted=${password != null})"
     }
 }
 

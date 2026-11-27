@@ -272,6 +272,9 @@ fun BrowserScreen(
             when (event) {
                 is BrowserEvent.AlreadyExists -> snackbar.showSnackbar(msgAlreadyExists.format(event.name))
                 is BrowserEvent.Failed -> snackbar.showSnackbar(msgFailed.format(event.reason))
+                is BrowserEvent.RenameFailed -> snackbar.showSnackbar(
+                    resources.getQuantityString(R.plurals.msg_rename_failed, event.count, event.count, event.firstReason),
+                )
                 is BrowserEvent.BookmarkChanged -> snackbar.showSnackbar(if (event.added) msgBookmarkAdded else msgBookmarkRemoved)
                 is BrowserEvent.Queued -> snackbar.showSnackbar(resources.getQuantityString(R.plurals.msg_queued, event.count, event.count))
                 is BrowserEvent.Trashed -> {
@@ -332,10 +335,10 @@ fun BrowserScreen(
                 val single = selected.singleOrNull()
                 SelectionActionBar(
                     canModify = state.selectionWritable,
-                    canRename = single != null && state.selectionWritable,
+                    canRename = selected.isNotEmpty() && state.selectionWritable,
                     onCopy = viewModel::copySelection,
                     onMove = viewModel::cutSelection,
-                    onRename = { single?.let { dialog = BrowserDialog.Rename(it.path.toString()) } },
+                    onRename = { dialog = single?.let { BrowserDialog.Rename(it.path.toString()) } ?: BrowserDialog.BatchRename },
                     onDelete = ::requestDelete,
                     more = {
                         SelectionMoreMenu(
@@ -483,6 +486,16 @@ fun BrowserScreen(
                 )
             }
         }
+        BrowserDialog.BatchRename -> if (state.selectedEntries.size < 2) {
+            dialog = null
+        } else {
+            BatchRenameDialog(
+                settings = viewModel.operationSettings.collectAsStateWithLifecycle().value,
+                preview = viewModel::previewBatchRename,
+                onConfirm = { viewModel.batchRename(it); dialog = null },
+                onDismiss = { dialog = null },
+            )
+        }
         is BrowserDialog.Delete -> DeleteDialog(
             count = d.count,
             canTrash = d.canTrash,
@@ -501,7 +514,8 @@ fun BrowserScreen(
         }
         BrowserDialog.Compress -> CompressDialog(
             defaultName = remember { viewModel.suggestedArchiveName() },
-            onConfirm = { name, password -> viewModel.compressSelection(name, password); dialog = null },
+            settings = viewModel.operationSettings.collectAsStateWithLifecycle().value,
+            onConfirm = { name, password, format, level -> viewModel.compressSelection(name, password, format, level); dialog = null },
             onDismiss = { dialog = null },
         )
         is BrowserDialog.OpenAs -> {

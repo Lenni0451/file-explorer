@@ -1,6 +1,7 @@
 package net.lenni0451.fileexplorer.ops
 
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -8,6 +9,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import net.lenni0451.fileexplorer.core.model.CompressFormat
+import net.lenni0451.fileexplorer.core.model.CompressLevel
 import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.vfs.VfsRegistry
 import net.lenni0451.fileexplorer.vfs.archive.ArchiveFileSystem
@@ -77,6 +80,38 @@ class ArchiveOperationsTest {
         // A second extraction doesn't merge into the existing folder.
         runJob(OperationRequest.Extract(path("out/pack.zip"), path("out"), intoFolder = true))
         assertThat(File(root, "out/pack (1)/a.txt").readText()).isEqualTo("A")
+    }
+
+    @Test
+    fun everyFormatAndLevelRoundTrips() {
+        createSources()
+        for (format in CompressFormat.entries) {
+            for (level in format.levels.ifEmpty { listOf(CompressLevel.NORMAL) }) {
+                val name = "pack-${level.name.lowercase()}${format.extension}"
+                val compress = runJob(OperationRequest.Compress(listOf(path("src/a.txt"), path("src/folder")), path("out/$name"), format = format, level = level))
+                assertWithMessage("$name: ${compress.errors}").that(compress.status).isEqualTo(JobStatus.COMPLETED)
+                val extract = runJob(OperationRequest.Extract(path("out/$name"), path("out"), intoFolder = true))
+                assertThat(extract.status).isEqualTo(JobStatus.COMPLETED)
+                assertThat(tree("out/" + ArchivePaths.baseName(name))).containsExactly(
+                    "a.txt=A", "folder/", "folder/b.txt=" + "B".repeat(5000), "folder/sub/", "folder/sub/c.txt=C",
+                )
+            }
+        }
+        assertThat(File(root, "out").list()!!.filter { it.endsWith(Operations.TEMP_SUFFIX) }).isEmpty()
+    }
+
+    @Test
+    fun strongerLevelsMakeSmallerArchives() {
+        file("src/text.txt", (1..20_000).joinToString("\n") { "line $it of some fairly repetitive text" })
+        File(root, "out").mkdirs()
+        for (format in CompressFormat.entries.filter { CompressLevel.STORE in it.levels }) {
+            val sizes = listOf(CompressLevel.STORE, CompressLevel.MAXIMUM).map { level ->
+                val target = "out/l-${level.name}${format.extension}"
+                runJob(OperationRequest.Compress(listOf(path("src/text.txt")), path(target), format = format, level = level))
+                File(root, target).length()
+            }
+            assertWithMessage("$format: $sizes").that(sizes[1]).isLessThan(sizes[0] / 4)
+        }
     }
 
     @Test

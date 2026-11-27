@@ -46,7 +46,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.lenni0451.fileexplorer.R
 import net.lenni0451.fileexplorer.core.data.settings.ThemeMode
 import net.lenni0451.fileexplorer.core.model.BackBehavior
+import net.lenni0451.fileexplorer.core.model.CompressFormat
+import net.lenni0451.fileexplorer.core.model.CompressLevel
 import net.lenni0451.fileexplorer.core.model.ConflictDefault
+import net.lenni0451.fileexplorer.ui.archive.compressFormatLabel
+import net.lenni0451.fileexplorer.ui.archive.compressLevelLabel
 import net.lenni0451.fileexplorer.core.model.OpenWithRanking
 import net.lenni0451.fileexplorer.core.model.ProgressDisplay
 import net.lenni0451.fileexplorer.core.model.ViewSheetTab
@@ -335,6 +339,25 @@ fun SettingsCategoryScreen(
                         ),
                         selected = operations.progressDisplay,
                         onSelect = viewModel::setProgressDisplay,
+                        dismissLabel = close,
+                    )
+                }
+                item { SettingsSectionHeader(stringResource(R.string.settings_section_compress)) }
+                item {
+                    SettingsRadioItem(
+                        title = stringResource(R.string.settings_compress_format),
+                        options = CompressFormat.entries.map { it to compressFormatLabel(it) },
+                        selected = operations.compressFormat,
+                        onSelect = viewModel::setCompressFormat,
+                        dismissLabel = close,
+                    )
+                }
+                item {
+                    SettingsRadioItem(
+                        title = stringResource(R.string.settings_compress_level),
+                        options = CompressLevel.entries.map { it to compressLevelLabel(it) },
+                        selected = operations.compressLevel,
+                        onSelect = viewModel::setCompressLevel,
                         dismissLabel = close,
                     )
                 }

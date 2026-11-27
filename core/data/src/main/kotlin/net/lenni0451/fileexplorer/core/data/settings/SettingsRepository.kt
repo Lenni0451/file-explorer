@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import net.lenni0451.fileexplorer.core.model.CacheSettings
 import net.lenni0451.fileexplorer.core.model.BackBehavior
+import net.lenni0451.fileexplorer.core.model.CompressFormat
+import net.lenni0451.fileexplorer.core.model.CompressLevel
 import net.lenni0451.fileexplorer.core.model.ConflictDefault
 import net.lenni0451.fileexplorer.core.model.ElevatedMode
 import net.lenni0451.fileexplorer.core.model.HomeLayout
@@ -140,6 +142,11 @@ class SettingsRepository @Inject constructor(
             conflictDefault = p[Keys.CONFLICT_DEFAULT].toEnum(d.conflictDefault),
             trashMaxAgeDays = p[Keys.TRASH_MAX_AGE_DAYS] ?: d.trashMaxAgeDays,
             trashMaxSizeBytes = p[Keys.TRASH_MAX_SIZE] ?: d.trashMaxSizeBytes,
+            compressFormat = p[Keys.COMPRESS_FORMAT].toEnum(d.compressFormat),
+            compressLevel = p[Keys.COMPRESS_LEVEL].toEnum(d.compressLevel),
+            renameRegex = p[Keys.RENAME_REGEX] ?: d.renameRegex,
+            renameMatchCase = p[Keys.RENAME_MATCH_CASE] ?: d.renameMatchCase,
+            renameIncludeExtension = p[Keys.RENAME_INCLUDE_EXTENSION] ?: d.renameIncludeExtension,
         )
     }.distinctUntilChanged()
 
@@ -149,6 +156,13 @@ class SettingsRepository @Inject constructor(
     suspend fun setTrashMaxSizeBytes(value: Long) = dataStore.edit { it[Keys.TRASH_MAX_SIZE] = value.coerceAtLeast(0) }
     suspend fun setProgressDisplay(value: ProgressDisplay) = dataStore.edit { it[Keys.PROGRESS_DISPLAY] = value.name }
     suspend fun setConflictDefault(value: ConflictDefault) = dataStore.edit { it[Keys.CONFLICT_DEFAULT] = value.name }
+    suspend fun setCompressFormat(value: CompressFormat) = dataStore.edit { it[Keys.COMPRESS_FORMAT] = value.name }
+    suspend fun setCompressLevel(value: CompressLevel) = dataStore.edit { it[Keys.COMPRESS_LEVEL] = value.name }
+    suspend fun setRenameOptions(regex: Boolean, matchCase: Boolean, includeExtension: Boolean) = dataStore.edit {
+        it[Keys.RENAME_REGEX] = regex
+        it[Keys.RENAME_MATCH_CASE] = matchCase
+        it[Keys.RENAME_INCLUDE_EXTENSION] = includeExtension
+    }
 
     // --- Cache ---
 
@@ -326,6 +340,11 @@ class SettingsRepository @Inject constructor(
         val CONFIRM_DELETE = booleanPreferencesKey("ops.confirm_delete")
         val PROGRESS_DISPLAY = stringPreferencesKey("ops.progress_display")
         val CONFLICT_DEFAULT = stringPreferencesKey("ops.conflict_default")
+        val COMPRESS_FORMAT = stringPreferencesKey("ops.compress_format")
+        val COMPRESS_LEVEL = stringPreferencesKey("ops.compress_level")
+        val RENAME_REGEX = booleanPreferencesKey("ops.rename_regex")
+        val RENAME_MATCH_CASE = booleanPreferencesKey("ops.rename_match_case")
+        val RENAME_INCLUDE_EXTENSION = booleanPreferencesKey("ops.rename_include_extension")
 
         val OPEN_WITH_RANKING = stringPreferencesKey("open_with.ranking")
         val USE_SYSTEM_CHOOSER = booleanPreferencesKey("open_with.system_chooser")

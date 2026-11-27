@@ -62,13 +62,25 @@ class OperationEngine(
         control.pendingConflict?.cancel()
     }
 
+    /**
+     * Pauses at the next checkpoint (between chunks of at most [Operations.BUFFER_SIZE]). A job that hasn't
+     * started yet stays queued without holding up other jobs until it is resumed.
+     */
     fun pause(id: Long) {
-        synchronized(controls) { controls[id] }?.paused?.value = true
+        val control = synchronized(controls) { controls[id] } ?: return
+        control.paused.value = true
+        if (!control.started) updateJob(id) { if (it.status == JobStatus.QUEUED) it.copy(status = JobStatus.PAUSED) else it }
     }
 
     fun resume(id: Long) {
-        synchronized(controls) { controls[id] }?.paused?.value = false
+        val control = synchronized(controls) { controls[id] } ?: return
+        control.paused.value = false
+        if (!control.started) updateJob(id) { if (it.status == JobStatus.PAUSED) it.copy(status = JobStatus.QUEUED) else it }
     }
+
+    fun pauseAll() = _jobs.value.filter { it.isActive }.forEach { pause(it.id) }
+
+    fun resumeAll() = _jobs.value.filter { it.status == JobStatus.PAUSED }.forEach { resume(it.id) }
 
     fun resolveConflict(id: Long, action: ConflictAction, applyToAll: Boolean) {
         val control = synchronized(controls) { controls[id] } ?: return
@@ -90,9 +102,19 @@ class OperationEngine(
     private suspend fun run(control: JobControl, request: OperationRequest) {
         val ctx = JobContext(control, this::updateJob, clock, registry, trash) { _changes.tryEmit(it) }
         try {
-            withLocks(lockKeys(request)) {
-                updateJob(control.id) { it.copy(status = JobStatus.SCANNING) }
-                Operations.execute(ctx, request)
+            val keys = lockKeys(request)
+            while (true) {
+                // Paused before it started: don't take the file systems away from other jobs meanwhile.
+                control.paused.first { !it }
+                val ran = withLocks(keys) {
+                    // Paused while it waited for the locks: give them back and wait again.
+                    if (control.paused.value) return@withLocks false
+                    control.started = true
+                    updateJob(control.id) { it.copy(status = JobStatus.SCANNING) }
+                    Operations.execute(ctx, request)
+                    true
+                }
+                if (ran) break
             }
             ctx.flushChanges()
             updateJob(control.id) {
@@ -164,6 +186,7 @@ class OperationEngine(
 internal class JobControl(val id: Long, val policy: ConflictPolicy) {
     var job: Job? = null
     val paused = MutableStateFlow(false)
+    @Volatile var started = false
     @Volatile var applyToAll: ConflictAction? = null
     @Volatile var pendingConflict: CompletableDeferred<ConflictAction>? = null
 }
@@ -233,11 +256,15 @@ internal class JobContext(
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
         if (control.paused.value) {
             publish(force = true)
-            update(control.id) { it.copy(status = JobStatus.PAUSED, bytesPerSecond = 0) }
+            var before = JobStatus.RUNNING
+            update(control.id) {
+                before = it.status.takeIf { s -> s == JobStatus.SCANNING } ?: JobStatus.RUNNING
+                it.copy(status = JobStatus.PAUSED, bytesPerSecond = 0)
+            }
             control.paused.first { !it }
             speedWindowStart = clock()
             speedWindowBytes = 0
-            update(control.id) { it.copy(status = JobStatus.RUNNING) }
+            update(control.id) { it.copy(status = before) }
         }
     }
 

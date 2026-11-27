@@ -24,6 +24,13 @@ data class OperationSettings(
     val trashMaxAgeDays: Int = 30,
     /** The oldest items leave the recycle bin while it holds more than this many bytes; 0 means no limit. */
     val trashMaxSizeBytes: Long = 0,
+    /** Preselected in the compress dialog. */
+    val compressFormat: CompressFormat = CompressFormat.ZIP,
+    val compressLevel: CompressLevel = CompressLevel.NORMAL,
+    /** The batch rename dialog's last used options. */
+    val renameRegex: Boolean = false,
+    val renameMatchCase: Boolean = false,
+    val renameIncludeExtension: Boolean = false,
 )
 
 data class OpenWithSettings(

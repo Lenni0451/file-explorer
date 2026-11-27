@@ -12,7 +12,16 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,6 +55,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import net.lenni0451.fileexplorer.R
+import net.lenni0451.fileexplorer.core.model.CompressFormat
+import net.lenni0451.fileexplorer.core.model.CompressLevel
+import net.lenni0451.fileexplorer.core.model.OperationSettings
 import net.lenni0451.fileexplorer.vfs.VfsPath
 import javax.inject.Inject
 
@@ -168,53 +180,144 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
 
 /** Name of the new zip (".zip" is added if missing) and an optional password. */
 @Composable
-fun CompressDialog(defaultName: String, onConfirm: (name: String, password: String?) -> Unit, onDismiss: () -> Unit) {
+fun CompressDialog(
+    defaultName: String,
+    settings: OperationSettings,
+    onConfirm: (name: String, password: String?, format: CompressFormat, level: CompressLevel) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var name by remember { mutableStateOf(TextFieldValue(defaultName, TextRange(0, defaultName.length))) }
+    var format by rememberSaveable { mutableStateOf(settings.compressFormat) }
+    var level by rememberSaveable { mutableStateOf(settings.compressLevel) }
     var encrypt by rememberSaveable { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
-    val fileName = name.text.trim().let { if (it.endsWith(".zip", ignoreCase = true)) it else "$it.zip" }
-    val valid = name.text.isNotBlank() && VfsPath.isValidName(fileName) && (!encrypt || password.isNotEmpty())
+    val hasExtension = name.text.trim().endsWith(format.extension, ignoreCase = true)
+    val fileName = name.text.trim().let { if (hasExtension) it else it + format.extension }
+    val encrypted = encrypt && format.supportsPassword
+    val valid = name.text.isNotBlank() && VfsPath.isValidName(fileName) && (!encrypted || password.isNotEmpty())
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
+    val confirm = { onConfirm(fileName, password.takeIf { encrypted }, format, format.levelFor(level)) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.archive_compress_title)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.browser_name_label)) },
-                    suffix = if (name.text.endsWith(".zip", ignoreCase = true)) null else { { Text(".zip") } },
+                    suffix = if (hasExtension) null else { { Text(format.extension) } },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .toggleable(value = encrypt, role = Role.Checkbox, onValueChange = { encrypt = it })
-                        .padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(checked = encrypt, onCheckedChange = null)
-                    Text(stringResource(R.string.archive_compress_encrypt), modifier = Modifier.padding(start = 12.dp))
+                Spacer(Modifier.height(8.dp))
+                ChoiceField(
+                    label = stringResource(R.string.archive_compress_format),
+                    options = CompressFormat.entries.map { it to compressFormatLabel(it) },
+                    selected = format,
+                    onSelect = { format = it },
+                )
+                if (format.levels.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    ChoiceField(
+                        label = stringResource(R.string.archive_compress_level),
+                        options = format.levels.map { it to compressLevelLabel(it) },
+                        selected = format.levelFor(level),
+                        onSelect = { level = it },
+                    )
                 }
-                if (encrypt) {
-                    PasswordField(
-                        value = password,
-                        onValueChange = { password = it },
-                        supportingText = stringResource(R.string.archive_compress_encrypt_hint),
-                        onDone = { if (valid) onConfirm(fileName, password) },
+                if (format.supportsPassword) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .toggleable(value = encrypt, role = Role.Checkbox, onValueChange = { encrypt = it })
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = encrypt, onCheckedChange = null)
+                        Text(stringResource(R.string.archive_compress_encrypt), modifier = Modifier.padding(start = 12.dp))
+                    }
+                    if (encrypt) {
+                        PasswordField(
+                            value = password,
+                            onValueChange = { password = it },
+                            supportingText = stringResource(R.string.archive_compress_encrypt_hint),
+                            onDone = { if (valid) confirm() },
+                        )
+                    }
+                } else {
+                    Text(
+                        stringResource(R.string.archive_compress_no_password),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 12.dp),
                     )
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(fileName, password.takeIf { encrypt }) }, enabled = valid) {
+            TextButton(onClick = confirm, enabled = valid) {
                 Text(stringResource(R.string.action_compress))
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
+}
+
+@Composable
+fun compressFormatLabel(format: CompressFormat): String = when (format) {
+    CompressFormat.ZIP -> stringResource(R.string.archive_format_zip)
+    CompressFormat.SEVEN_Z -> stringResource(R.string.archive_format_7z)
+    CompressFormat.TAR -> stringResource(R.string.archive_format_tar)
+    CompressFormat.TAR_GZ -> stringResource(R.string.archive_format_tar_gz)
+    CompressFormat.TAR_BZ2 -> stringResource(R.string.archive_format_tar_bz2)
+    CompressFormat.TAR_XZ -> stringResource(R.string.archive_format_tar_xz)
+}
+
+@Composable
+fun compressLevelLabel(level: CompressLevel): String = stringResource(
+    when (level) {
+        CompressLevel.STORE -> R.string.archive_level_store
+        CompressLevel.FASTEST -> R.string.archive_level_fastest
+        CompressLevel.FAST -> R.string.archive_level_fast
+        CompressLevel.NORMAL -> R.string.archive_level_normal
+        CompressLevel.MAXIMUM -> R.string.archive_level_maximum
+    },
+)
+
+/** A read-only field that opens a menu of [options]. */
+@Composable
+private fun <T> ChoiceField(label: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedTextField(
+            value = options.firstOrNull { it.first == selected }?.second.orEmpty(),
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            label = { Text(label) },
+            trailingIcon = { Icon(Icons.Outlined.ArrowDropDown, contentDescription = null) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        // The text field would take the taps for itself; this opens the menu instead.
+        Box(
+            Modifier
+                .matchParentSize()
+                .padding(top = 8.dp)
+                .clickable(role = Role.DropdownList, onClickLabel = label) { expanded = true },
+        )
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { (value, text) ->
+                DropdownMenuItem(
+                    text = { Text(text) },
+                    onClick = {
+                        onSelect(value)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
 }
