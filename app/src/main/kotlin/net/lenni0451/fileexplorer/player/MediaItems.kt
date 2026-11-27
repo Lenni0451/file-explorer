@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer.player
 
+import androidx.core.net.toUri
 import android.net.Uri
 import android.os.Bundle
 import androidx.media3.common.MediaItem
@@ -24,9 +25,9 @@ object MediaItems {
     /**
      * [siblings] is the folder content, used to find sidecar subtitles (`movie.srt`, `movie.en.srt`) for videos.
      */
-    fun from(entry: FileEntry, siblings: List<FileEntry>): MediaItem {
-        val isVideo = entry.kind == FileKind.VIDEO
-        val baseName = entry.name.substringBeforeLast('.')
+    fun from(entry: FileEntry, siblings: List<FileEntry>, video: Boolean? = null, name: String? = null): MediaItem {
+        val isVideo = video ?: (entry.kind == FileKind.VIDEO)
+        val baseName = (name ?: entry.name).substringBeforeLast('.')
         val metadata = MediaMetadata.Builder()
             // Display title only: a title from the file's tags (if any) still wins for "title".
             .setDisplayTitle(baseName)
@@ -46,7 +47,12 @@ object MediaItems {
         return builder.build()
     }
 
-    fun uriFor(path: VfsPath): Uri = if (path.scheme == VfsPath.SCHEME_FILE) Uri.fromFile(path.toFile()) else VfsDataSource.uriFor(path)
+    fun uriFor(path: VfsPath): Uri = when (path.scheme) {
+        VfsPath.SCHEME_FILE -> Uri.fromFile(path.toFile())
+        // Shared by another app: the player reads content URIs itself.
+        "content" -> path.toString().toUri()
+        else -> VfsDataSource.uriFor(path)
+    }
 
     fun pathOf(item: MediaItem?): VfsPath? = item?.mediaId?.let { runCatching { VfsPath.parse(it) }.getOrNull() }
 

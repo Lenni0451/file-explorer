@@ -2,7 +2,10 @@ package net.lenni0451.fileexplorer.vfs.local
 
 import android.content.ContentResolver
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -19,13 +22,13 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Read access to single `content://` URIs that other apps shared with us, so they can be copied like any
- * other file. The URI is the VfsPath (`content://authority/segments`).
+ * Single `content://` URIs that other apps shared with us (to copy them, or to show them in a built-in viewer).
+ * The URI is the VfsPath (`content://authority/segments`). Writing works if the other app allowed it.
  */
 @Singleton
 class ContentFileSystem @Inject constructor(@ApplicationContext private val context: Context) : FileSystem, FileSystemProvider {
     override val scheme: String = ContentResolver.SCHEME_CONTENT
-    override val capabilities: Set<Capability> = emptySet()
+    override val capabilities: Set<Capability> = setOf(Capability.WRITE, Capability.SEEKABLE_READ)
 
     override fun fileSystemFor(path: VfsPath): FileSystem = this
 
@@ -45,11 +48,23 @@ class ContentFileSystem @Inject constructor(@ApplicationContext private val cont
     }
 
     override suspend fun stat(path: VfsPath): FileEntry {
-        val (_, size) = describe(path.toString().toUri())
-        return FileEntry(path, isDirectory = false, size = size, canWrite = false)
+        val uri = path.toString().toUri()
+        val (_, size) = describe(uri)
+        val writable = context.checkCallingOrSelfUriPermission(uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION) ==
+            PackageManager.PERMISSION_GRANTED
+        return FileEntry(path, isDirectory = false, size = size, canWrite = writable)
     }
 
     override suspend fun openRead(path: VfsPath, offset: Long): InputStream {
+        // A real file behind the URI can jump to the offset; other providers (pipes) have to read their way there.
+        if (offset > 0) {
+            val descriptor = runCatching { context.contentResolver.openFileDescriptor(path.toString().toUri(), "r") }.getOrNull()
+            if (descriptor != null) {
+                val stream = ParcelFileDescriptor.AutoCloseInputStream(descriptor)
+                if (runCatching { stream.channel.position(offset) }.isSuccess) return stream
+                stream.close()
+            }
+        }
         val input = try {
             context.contentResolver.openInputStream(path.toString().toUri())
         } catch (_: FileNotFoundException) {
@@ -57,16 +72,40 @@ class ContentFileSystem @Inject constructor(@ApplicationContext private val cont
         } catch (_: SecurityException) {
             throw VfsException.AccessDenied(path)
         } ?: throw VfsException.NotFound(path)
-        if (offset > 0) input.skip(offset)
+        var remaining = offset
+        while (remaining > 0) {
+            val skipped = input.skip(remaining)
+            if (skipped <= 0) {
+                if (input.read() < 0) break
+                remaining--
+            } else {
+                remaining -= skipped
+            }
+        }
         return input
     }
 
     override suspend fun list(dir: VfsPath): List<FileEntry> = throw VfsException.Unsupported("listing content URIs")
+
+    override suspend fun openWrite(path: VfsPath, append: Boolean): OutputStream {
+        val uri = path.toString().toUri()
+        val modes = if (append) listOf("wa") else listOf("wt", "w")
+        for (mode in modes) {
+            try {
+                context.contentResolver.openOutputStream(uri, mode)?.let { return it }
+            } catch (_: SecurityException) {
+                throw VfsException.AccessDenied(path)
+            } catch (_: FileNotFoundException) {
+                // Mode not supported by this provider: try the next one.
+            } catch (_: IllegalArgumentException) {
+            }
+        }
+        throw VfsException.AccessDenied(path)
+    }
     override suspend fun createDirectory(path: VfsPath) = readOnly()
     override suspend fun createFile(path: VfsPath) = readOnly()
     override suspend fun rename(path: VfsPath, newName: String): VfsPath = readOnly()
     override suspend fun delete(path: VfsPath) = readOnly()
-    override suspend fun openWrite(path: VfsPath, append: Boolean): OutputStream = readOnly()
 
     private fun readOnly(): Nothing = throw VfsException.Unsupported("shared files are read-only")
 }

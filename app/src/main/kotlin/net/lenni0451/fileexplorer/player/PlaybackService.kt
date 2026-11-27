@@ -11,6 +11,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -57,14 +58,17 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        player = ExoPlayer.Builder(this)
+        // Decoder fallback: if the preferred (hardware) decoder can't be set up for a stream, the next one
+        // the device has is tried (e.g. a software HEVC decoder for a profile the hardware one rejects).
+        val renderers = DefaultRenderersFactory(this).setEnableDecoderFallback(true)
+        player = ExoPlayer.Builder(this, renderers)
             .setAudioAttributes(
                 AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_UNKNOWN).build(),
                 /* handleAudioFocus = */ true,
             )
             .setHandleAudioBecomingNoisy(true)
             // Local files and content URIs as usual; files on network shares stream through the VFS.
-            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, VfsDataSource.Factory(registry))))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(M2tsDataSource.Factory(DefaultDataSource.Factory(this, VfsDataSource.Factory(registry)))))
             // Keeps CPU and Wi-Fi (network shares) awake with the screen off.
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()

@@ -10,7 +10,21 @@ data class ViewerSettings(
     val apkDirectInstall: Boolean = true,
     /** Image previews in folders on network shares (each one downloads the image). */
     val networkThumbnails: Boolean = true,
+    /** Tapping a text file opens the built-in text editor instead of the "Open with" chooser. */
+    val builtInTextEditor: Boolean = true,
 )
+
+/** The built-in text editor. [fontSize] in sp. */
+data class EditorSettings(
+    val wordWrap: Boolean = true,
+    val lineNumbers: Boolean = true,
+    val fontSize: Int = 14,
+) {
+    companion object {
+        const val MIN_FONT_SIZE = 8
+        const val MAX_FONT_SIZE = 32
+    }
+}
 
 /** What happens when the current item ends. Shuffle is separate and combines with every mode. */
 enum class PlayMode {

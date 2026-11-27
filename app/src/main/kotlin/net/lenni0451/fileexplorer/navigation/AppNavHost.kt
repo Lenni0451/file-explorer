@@ -21,6 +21,8 @@ import net.lenni0451.fileexplorer.ui.browser.BrowserScreen
 import net.lenni0451.fileexplorer.ui.connections.ConnectionEditScreen
 import net.lenni0451.fileexplorer.ui.home.HomeScreen
 import net.lenni0451.fileexplorer.ui.image.ImageViewerScreen
+import net.lenni0451.fileexplorer.ui.editor.HexEditorScreen
+import net.lenni0451.fileexplorer.ui.editor.TextEditorScreen
 import net.lenni0451.fileexplorer.ui.open.FileOpener
 import net.lenni0451.fileexplorer.ui.open.OpenAction
 import net.lenni0451.fileexplorer.ui.search.SearchScreen
@@ -97,6 +99,13 @@ data class ServerRoute(val share: String? = null)
 @Serializable
 data class ImageViewerRoute(val container: String, val path: String)
 
+/** [title] replaces the file name (files shared by other apps: their URI rarely ends in the name). */
+@Serializable
+data class TextEditorRoute(val path: String, val title: String? = null)
+
+@Serializable
+data class HexEditorRoute(val path: String, val title: String? = null)
+
 private const val DURATION = 320
 private val EASING = FastOutSlowInEasing
 
@@ -143,6 +152,8 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
             when (action) {
                 is OpenAction.ShowImage -> navController.navigate(ImageViewerRoute(action.container.toString(), action.file.toString()))
                 is OpenAction.Browse -> navController.navigate(BrowserRoute(action.path.toString()))
+                is OpenAction.EditText -> navController.navigate(TextEditorRoute(action.file.toString()))
+                is OpenAction.EditHex -> navController.navigate(HexEditorRoute(action.file.toString()))
             }
         }
     }
@@ -250,6 +261,18 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
         }
         composable<ImageViewerRoute> { entry ->
             ImageViewerScreen(onBack = { navController.back(entry) })
+        }
+        composable<TextEditorRoute> { entry ->
+            TextEditorScreen(
+                onBack = { navController.back(entry) },
+                onOpenHex = { path, title -> navController.navigate(HexEditorRoute(path.toString(), title)) },
+            )
+        }
+        composable<HexEditorRoute> { entry ->
+            HexEditorScreen(
+                onBack = { navController.back(entry) },
+                onOpenText = { path, title -> navController.navigate(TextEditorRoute(path.toString(), title)) },
+            )
         }
     }
 }

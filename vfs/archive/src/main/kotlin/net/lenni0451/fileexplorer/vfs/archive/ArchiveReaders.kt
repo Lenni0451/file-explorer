@@ -7,6 +7,7 @@ import com.github.junrar.exception.WrongPasswordException
 import com.github.junrar.rarfile.FileHeader
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.exception.ZipException
+import net.lingala.zip4j.model.enums.CompressionMethod
 import net.lingala.zip4j.model.FileHeader as ZipHeader
 import org.apache.commons.compress.PasswordRequiredException
 import org.apache.commons.compress.archivers.sevenz.SevenZArchiveEntry
@@ -24,6 +25,9 @@ import java.io.FileInputStream
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.io.RandomAccessFile
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /** One entry as stored in the archive. [path] is normalized: `dir/sub/file`, no leading or trailing slash. */
 internal class ArcEntry(
@@ -50,6 +54,41 @@ internal interface ArchiveReader : Closeable {
      * while formats that can't seek read their way to the entry.
      */
     fun open(entry: ArcEntry, check: () -> Unit = {}): InputStream
+
+    /**
+     * Opens a file entry at [offset] without reading what comes before it, or returns null if this entry can't
+     * be read that way (compressed or encrypted). Lets media players seek in uncompressed entries.
+     */
+    fun openAt(entry: ArcEntry, offset: Long): InputStream? = null
+}
+
+/** [length] bytes of [file] from [start] on, read straight from the file. */
+private class RangeInputStream(file: File, start: Long, private var remaining: Long) : InputStream() {
+    private val raf = RandomAccessFile(file, "r").apply { seek(start) }
+
+    override fun read(): Int {
+        if (remaining <= 0) return -1
+        return raf.read().also { if (it >= 0) remaining-- }
+    }
+
+    override fun read(b: ByteArray, off: Int, len: Int): Int {
+        if (len == 0) return 0
+        if (remaining <= 0) return -1
+        val read = raf.read(b, off, minOf(len.toLong(), remaining).toInt())
+        if (read > 0) remaining -= read
+        return read
+    }
+
+    override fun skip(n: Long): Long {
+        val skip = n.coerceIn(0, remaining)
+        raf.seek(raf.filePointer + skip)
+        remaining -= skip
+        return skip
+    }
+
+    override fun available(): Int = remaining.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
+    override fun close() = raf.close()
 }
 
 /** [check] throws once the caller gave up; it is called regularly while the archive is indexed. */
@@ -121,7 +160,7 @@ private fun spool(input: InputStream, tempDir: File, check: () -> Unit): InputSt
 
 // --- zip (zip4j: also reads ZipCrypto and AES encrypted entries) ---
 
-private class ZipReader(file: File, private val password: String?) : ArchiveReader {
+private class ZipReader(private val file: File, private val password: String?) : ArchiveReader {
     private val zip = ZipFile(file, password?.toCharArray())
 
     override val entries: List<ArcEntry> = try {
@@ -143,7 +182,27 @@ private class ZipReader(file: File, private val password: String?) : ArchiveRead
         }
     }
 
+    override fun openAt(entry: ArcEntry, offset: Long): InputStream? {
+        val header = entry.ref as ZipHeader
+        if (header.isEncrypted || header.compressionMethod != CompressionMethod.STORE || offset > entry.size) return null
+        // The data follows the local header, whose name and extra field may differ from the central directory's.
+        val dataStart = RandomAccessFile(file, "r").use { raf ->
+            raf.seek(header.offsetLocalHeader)
+            val local = ByteArray(LOCAL_HEADER_SIZE)
+            raf.readFully(local)
+            val le = ByteBuffer.wrap(local).order(ByteOrder.LITTLE_ENDIAN)
+            if (le.getInt(0) != LOCAL_HEADER_SIGNATURE) return null
+            header.offsetLocalHeader + LOCAL_HEADER_SIZE + (le.getShort(26).toInt() and 0xFFFF) + (le.getShort(28).toInt() and 0xFFFF)
+        }
+        return RangeInputStream(file, dataStart + offset, entry.size - offset)
+    }
+
     override fun close() = zip.close()
+
+    private companion object {
+        const val LOCAL_HEADER_SIZE = 30
+        const val LOCAL_HEADER_SIGNATURE = 0x04034b50
+    }
 }
 
 // --- 7z: not thread-safe and solid, so entries are read one at a time into temp files ---
@@ -224,7 +283,7 @@ private class RarReader(file: File, private val password: String?, private val t
 
 // --- plain tar: random access, so listing only reads the headers and entries open without extracting ---
 
-private class PlainTarReader(file: File) : ArchiveReader {
+private class PlainTarReader(private val file: File) : ArchiveReader {
     private val tar = TarFile(file)
 
     override val entries: List<ArcEntry> = tar.entries.mapIndexedNotNull { i, e ->
@@ -242,6 +301,12 @@ private class PlainTarReader(file: File) : ArchiveReader {
             override fun read(b: ByteArray, off: Int, len: Int): Int = synchronized(lock) { super.read(b, off, len) }
             override fun skip(n: Long): Long = synchronized(lock) { super.skip(n) }
         }
+    }
+
+    override fun openAt(entry: ArcEntry, offset: Long): InputStream? {
+        val tarEntry = entry.ref as TarArchiveEntry
+        if (tarEntry.isSparse || offset > entry.size || tarEntry.dataOffset < 0) return null
+        return RangeInputStream(file, tarEntry.dataOffset + offset, entry.size - offset)
     }
 
     override fun close() = tar.close()

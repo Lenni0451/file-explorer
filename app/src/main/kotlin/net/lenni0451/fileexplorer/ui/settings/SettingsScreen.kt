@@ -22,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -148,6 +149,7 @@ fun SettingsCategoryScreen(
     val backBehavior by viewModel.backBehavior.collectAsStateWithLifecycle()
     val sheetTab by viewModel.viewSheetTab.collectAsStateWithLifecycle()
     val viewers by viewModel.viewers.collectAsStateWithLifecycle()
+    val systemViewers by viewModel.systemViewersEnabled.collectAsStateWithLifecycle()
     val display by viewModel.display.collectAsStateWithLifecycle()
     val cache by viewModel.cache.collectAsStateWithLifecycle()
     val cacheUsage by viewModel.cacheUsage.collectAsStateWithLifecycle()
@@ -383,6 +385,14 @@ fun SettingsCategoryScreen(
                 }
                 item {
                     SettingsSwitchItem(
+                        title = stringResource(R.string.settings_viewer_text),
+                        summary = stringResource(R.string.settings_viewer_text_summary),
+                        checked = viewers.builtInTextEditor,
+                        onCheckedChange = viewModel::setBuiltInTextEditor,
+                    )
+                }
+                item {
+                    SettingsSwitchItem(
                         title = stringResource(R.string.settings_viewer_archives),
                         summary = stringResource(R.string.settings_viewer_archives_summary),
                         checked = viewers.browseArchives,
@@ -395,6 +405,22 @@ fun SettingsCategoryScreen(
                         summary = stringResource(R.string.settings_viewer_apk_summary),
                         checked = viewers.apkDirectInstall,
                         onCheckedChange = viewModel::setApkDirectInstall,
+                    )
+                }
+                item { SettingsSectionHeader(stringResource(R.string.settings_section_system_viewers)) }
+                item {
+                    Text(
+                        stringResource(R.string.settings_system_viewers_summary),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                }
+                items(net.lenni0451.fileexplorer.ui.open.InternalViewer.entries.toList(), key = { "system:" + it.name }) { viewer ->
+                    SettingsSwitchItem(
+                        title = stringResource(viewer.label),
+                        checked = viewer in systemViewers,
+                        onCheckedChange = { viewModel.setSystemViewer(viewer, it) },
                     )
                 }
                 item { SettingsSectionHeader(stringResource(R.string.settings_section_open_with)) }

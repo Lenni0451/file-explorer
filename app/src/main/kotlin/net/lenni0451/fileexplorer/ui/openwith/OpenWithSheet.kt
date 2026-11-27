@@ -2,6 +2,14 @@ package net.lenni0451.fileexplorer.ui.openwith
 
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import net.lenni0451.fileexplorer.ui.open.InternalViewer
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -96,6 +104,26 @@ private fun OpenWithSheet(request: OpenRequest, controller: OpenWithController) 
             } else {
                 Spacer(Modifier.height(12.dp))
             }
+            val builtIn = request.viewers
+            if (builtIn.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.open_with_built_in),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp),
+                )
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+                    builtIn.forEach { viewer ->
+                        ViewerTile(viewer) { controller.choose(request, viewer, always) }
+                    }
+                }
+                Text(
+                    stringResource(R.string.open_with_other_apps),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp),
+                )
+            }
             val list = apps
             when {
                 list == null -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
@@ -120,6 +148,33 @@ private fun OpenWithSheet(request: OpenRequest, controller: OpenWithController) 
 }
 
 private fun keyLabel(key: String) = if ('/' in key) key else ".$key"
+
+@Composable
+private fun ViewerTile(viewer: InternalViewer, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .width(88.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(viewer.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            stringResource(viewer.label),
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
 
 @Composable
 private fun AppTile(app: AppChoice, onClick: () -> Unit) {

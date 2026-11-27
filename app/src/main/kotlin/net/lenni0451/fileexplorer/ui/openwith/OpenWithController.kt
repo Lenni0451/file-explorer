@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer.ui.openwith
 
+import androidx.core.net.toUri
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -29,20 +30,34 @@ import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.data.OpenWithRepository
 import net.lenni0451.fileexplorer.ui.common.FileShare
 import net.lenni0451.fileexplorer.vfs.FileEntry
+import net.lenni0451.fileexplorer.vfs.VfsPath
+import net.lenni0451.fileexplorer.ui.open.InternalViewer
+import net.lenni0451.fileexplorer.ui.open.InternalViewers
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** A pending "Open with" choice. [mimeOverride] is set for "Open as". */
-data class OpenRequest(val entry: FileEntry, val mimeOverride: String?) {
+/**
+ * A pending "Open with" choice. [mimeOverride] is set for "Open as". [container] and [visible] are where the
+ * file is shown, for the built-in viewers (image viewer and player page through the neighbours).
+ */
+class OpenRequest(
+    val entry: FileEntry,
+    val mimeOverride: String?,
+    val container: VfsPath? = null,
+    val visible: List<FileEntry>? = null,
+) {
     val mime: String get() = mimeOverride ?: entry.mimeType
 
     /** Usage and defaults are remembered per extension, or per MIME type for files without one. */
-    val key: String get() = if (mimeOverride != null) mimeOverride else entry.extension.ifEmpty { entry.mimeType }
+    val key: String get() = mimeOverride ?: entry.extension.ifEmpty { entry.mimeType }
+
+    /** The built-in viewers that fit, offered before other apps. */
+    val viewers: List<InternalViewer> get() = InternalViewer.entries.filter { it.accepts(mime, entry.kind) }
 }
 
 /**
- * Opens files with other apps. Uses the stored default for the file type if there is one, otherwise shows
- * the own chooser (ranked by usage) or, if configured, the system chooser.
+ * Opens files with the built-in viewers or other apps. Uses the stored default for the file type if there is
+ * one, otherwise shows the own chooser (ranked by usage) or, if configured, the system chooser.
  */
 @Singleton
 class OpenWithController @Inject constructor(
@@ -52,6 +67,7 @@ class OpenWithController @Inject constructor(
     @ApplicationScope private val scope: CoroutineScope,
     private val copies: LocalCopies,
     private val passwords: ArchivePasswords,
+    private val viewers: InternalViewers,
 ) {
     private val _request = MutableStateFlow<OpenRequest?>(null)
     val request: StateFlow<OpenRequest?> = _request.asStateFlow()
@@ -60,24 +76,37 @@ class OpenWithController @Inject constructor(
     /** Emitted when no app can open a file. */
     val noAppFound: SharedFlow<Unit> = _errors.asSharedFlow()
 
-    /** Opens [entry] with its default app, or asks. [forceChooser] skips the default ("Open with" menu). */
-    suspend fun open(entry: FileEntry, forceChooser: Boolean = false) {
-        val request = OpenRequest(local(entry) { open(entry, forceChooser) } ?: return, mimeOverride = null)
+    /** True if the user chose an app (or built-in viewer) to always open files like [entry] with. */
+    suspend fun hasDefault(entry: FileEntry): Boolean = repository.defaultFor(OpenRequest(entry, null).key) != null
+
+    /**
+     * Opens [entry] with its default app, or asks. [forceChooser] skips the default ("Open with" menu).
+     * [container] and [visible]: see [OpenRequest].
+     */
+    suspend fun open(entry: FileEntry, forceChooser: Boolean = false, container: VfsPath? = null, visible: List<FileEntry>? = null) {
+        val request = OpenRequest(entry, mimeOverride = null, container, visible)
         if (!forceChooser) repository.defaultFor(request.key)?.let { default ->
+            val viewer = InternalViewer.of(default.component)
+            if (viewer != null) {
+                viewers.open(viewer, entry, container, visible)
+                return
+            }
             val component = ComponentName.unflattenFromString(default.component)
-            if (component != null && launch(request, component)) return
-            repository.clearDefault(request.key) // app was uninstalled
+            if (component != null && launchLocal(request, component)) return
+            if (component == null || !isInstalled(component)) repository.clearDefault(request.key) // app was uninstalled
+            else return
         }
         show(request)
     }
 
     suspend fun openAs(entry: FileEntry, mime: String) {
-        show(OpenRequest(local(entry) { openAs(entry, mime) } ?: return, mime))
+        show(OpenRequest(entry, mime))
     }
 
     private suspend fun show(request: OpenRequest) {
         if (settings.openWith.first().useSystemChooser) {
-            val chooser = Intent.createChooser(viewIntent(request), null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val local = local(request.entry) { show(request) } ?: return
+            val chooser = Intent.createChooser(viewIntent(local.path, request.mime), null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             try {
                 context.startActivity(chooser)
             } catch (_: ActivityNotFoundException) {
@@ -90,11 +119,11 @@ class OpenWithController @Inject constructor(
 
     /** Hands an APK to the system package installer. Returns false if there is none. */
     suspend fun install(entry: FileEntry): Boolean {
-        val request = OpenRequest(local(entry) { install(entry) } ?: return true, mimeOverride = APK_MIME)
-        val installer = query(viewIntent(request)).firstOrNull {
+        val local = local(entry) { install(entry) } ?: return true
+        val installer = query(queryIntent(APK_MIME)).firstOrNull {
             it.activityInfo.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0
         } ?: return false
-        return launch(request, ComponentName(installer.activityInfo.packageName, installer.activityInfo.name))
+        return launch(viewIntent(local.path, APK_MIME), ComponentName(installer.activityInfo.packageName, installer.activityInfo.name))
     }
 
     /**
@@ -118,7 +147,7 @@ class OpenWithController @Inject constructor(
     /** Apps able to open [request], ranked by the user's setting. Excludes this app. */
     suspend fun appsFor(request: OpenRequest): List<AppChoice> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
-        val apps = query(viewIntent(request))
+        val apps = query(queryIntent(request.mime))
             .filter { it.activityInfo.packageName != context.packageName }
             .map {
                 AppChoice(
@@ -133,18 +162,37 @@ class OpenWithController @Inject constructor(
 
     /**
      * Runs in the application scope: closing the chooser (first step) disposes its UI scope, which must not
-     * cancel recording the usage and the default.
+     * cancel copying the file, recording the usage and the default.
      */
     fun choose(request: OpenRequest, app: AppChoice, always: Boolean) {
         _request.value = null
         val component = ComponentName.unflattenFromString(app.component) ?: return
         scope.launch {
-            if (launch(request, component)) {
+            if (launchLocal(request, component)) {
                 repository.recordUse(request.key, app)
                 if (always) repository.setDefault(request.key, app)
             }
         }
     }
+
+    fun choose(request: OpenRequest, viewer: InternalViewer, always: Boolean) {
+        _request.value = null
+        val app = AppChoice(viewer.component, context.getString(viewer.label), context.packageName)
+        scope.launch {
+            repository.recordUse(request.key, app)
+            if (always) repository.setDefault(request.key, app)
+            viewers.open(viewer, request.entry, request.container, request.visible, request.mime)
+        }
+    }
+
+    /** Other apps get a real file: files inside archives (or remote ones) are copied to the cache first. */
+    private suspend fun launchLocal(request: OpenRequest, component: ComponentName): Boolean {
+        val local = local(request.entry) { launchLocal(request, component) } ?: return false
+        return launch(viewIntent(local.path, request.mime), component)
+    }
+
+    private fun isInstalled(component: ComponentName): Boolean =
+        runCatching { context.packageManager.getActivityInfo(component, 0) }.isSuccess
 
     private fun query(intent: Intent): List<ResolveInfo> {
         val pm = context.packageManager
@@ -156,10 +204,10 @@ class OpenWithController @Inject constructor(
         }
     }
 
-    private fun launch(request: OpenRequest, component: ComponentName): Boolean {
-        val intent = viewIntent(request).setComponent(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    private fun launch(intent: Intent, component: ComponentName): Boolean {
+        val explicit = Intent(intent).setComponent(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
-            context.startActivity(intent)
+            context.startActivity(explicit)
             true
         } catch (_: ActivityNotFoundException) {
             false
@@ -168,12 +216,14 @@ class OpenWithController @Inject constructor(
         }.also { if (!it) _errors.tryEmit(Unit) }
     }
 
-    private fun viewIntent(request: OpenRequest): Intent {
-        val uri: Uri = FileShare.contentUri(context, request.entry.path)
-        return Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, request.mime)
+    private fun viewIntent(local: VfsPath, mime: String): Intent =
+        Intent(Intent.ACTION_VIEW)
+            .setDataAndType(FileShare.contentUri(context, local), mime)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-    }
+
+    /** For finding the apps: only the scheme and the type matter, the file doesn't have to exist (yet). */
+    private fun queryIntent(mime: String): Intent =
+        Intent(Intent.ACTION_VIEW).setDataAndType("content://${context.packageName}.files/query".toUri(), mime)
 
     private companion object {
         const val APK_MIME = "application/vnd.android.package-archive"

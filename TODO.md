@@ -25,12 +25,12 @@
 - [x] Auto-delete from the recycle bin (by size/age)
 
 ## Viewers & opening files
-- [ ] Text editor
-- [ ] Hex editor with ASCII column
-- [ ] Internal viewers in "Open with" / "Open as"
-- [ ] Register the internal viewers as apps system-wide (option if possible)
-- [ ] Support the file types Android's built-in codecs can play (e.g. HEVC)
-- [ ] Stream audio and video from network shares and other external devices (if possible even zip files)
+- [x] Text editor
+- [x] Hex editor with ASCII column
+- [x] Internal viewers in "Open with" / "Open as"
+- [x] Register the internal viewers as apps system-wide (option if possible)
+- [x] Support the file types Android's built-in codecs can play (e.g. HEVC)
+- [x] Stream audio and video from network shares and other external devices (if possible even zip files)
 
 ## Storage tools
 - [x] Storage analysis (TreeSize/Filelight-style)

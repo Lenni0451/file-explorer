@@ -33,6 +33,7 @@ import net.lenni0451.fileexplorer.core.data.security.CredentialVault
 import java.security.SecureRandom
 import net.lenni0451.fileexplorer.core.model.ResumeMode
 import net.lenni0451.fileexplorer.core.model.VideoBackAction
+import net.lenni0451.fileexplorer.core.model.EditorSettings
 import net.lenni0451.fileexplorer.core.model.ViewerSettings
 import net.lenni0451.fileexplorer.core.model.ProgressDisplay
 import net.lenni0451.fileexplorer.core.model.SortBy
@@ -216,8 +217,28 @@ class SettingsRepository @Inject constructor(
             browseArchives = p[Keys.BROWSE_ARCHIVES] ?: d.browseArchives,
             apkDirectInstall = p[Keys.APK_DIRECT_INSTALL] ?: d.apkDirectInstall,
             networkThumbnails = p[Keys.NETWORK_THUMBNAILS] ?: d.networkThumbnails,
+            builtInTextEditor = p[Keys.BUILT_IN_TEXT] ?: d.builtInTextEditor,
         )
     }.distinctUntilChanged()
+
+    suspend fun setBuiltInTextEditor(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_TEXT] = value }
+
+    // --- Text editor ---
+
+    val editor: Flow<EditorSettings> = dataStore.data.map { p ->
+        val d = EditorSettings()
+        EditorSettings(
+            wordWrap = p[Keys.EDITOR_WORD_WRAP] ?: d.wordWrap,
+            lineNumbers = p[Keys.EDITOR_LINE_NUMBERS] ?: d.lineNumbers,
+            fontSize = p[Keys.EDITOR_FONT_SIZE] ?: d.fontSize,
+        )
+    }.distinctUntilChanged()
+
+    suspend fun setEditorWordWrap(value: Boolean) = dataStore.edit { it[Keys.EDITOR_WORD_WRAP] = value }
+    suspend fun setEditorLineNumbers(value: Boolean) = dataStore.edit { it[Keys.EDITOR_LINE_NUMBERS] = value }
+    suspend fun setEditorFontSize(value: Int) = dataStore.edit {
+        it[Keys.EDITOR_FONT_SIZE] = value.coerceIn(EditorSettings.MIN_FONT_SIZE, EditorSettings.MAX_FONT_SIZE)
+    }
 
     suspend fun setBuiltInImageViewer(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_IMAGES] = value }
     suspend fun setBuiltInPlayer(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_PLAYER] = value }
@@ -370,6 +391,10 @@ class SettingsRepository @Inject constructor(
 
         val BUILT_IN_IMAGES = booleanPreferencesKey("viewer.images")
         val BUILT_IN_PLAYER = booleanPreferencesKey("viewer.player")
+        val BUILT_IN_TEXT = booleanPreferencesKey("viewer.text")
+        val EDITOR_WORD_WRAP = booleanPreferencesKey("editor.word_wrap")
+        val EDITOR_LINE_NUMBERS = booleanPreferencesKey("editor.line_numbers")
+        val EDITOR_FONT_SIZE = intPreferencesKey("editor.font_size")
         val BROWSE_ARCHIVES = booleanPreferencesKey("viewer.archives")
         val APK_DIRECT_INSTALL = booleanPreferencesKey("viewer.apk_direct_install")
         val NETWORK_THUMBNAILS = booleanPreferencesKey("viewer.network_thumbnails")

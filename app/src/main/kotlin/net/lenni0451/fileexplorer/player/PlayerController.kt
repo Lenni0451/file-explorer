@@ -92,7 +92,11 @@ class PlayerController @Inject constructor(
      * Plays [entry] with its folder as the queue: [visible] is the folder content in display order. Which
      * files join the queue depends on the queue setting.
      */
-    suspend fun playFrom(entry: FileEntry, visible: List<FileEntry>) {
+    /**
+     * [video] overrides whether [entry] is a video (opened "as" one, or a shared file without a usable name);
+     * [name] replaces its file name in the player (files shared by other apps).
+     */
+    suspend fun playFrom(entry: FileEntry, visible: List<FileEntry>, video: Boolean? = null, name: String? = null) {
         val prefs = settings.player.first()
         val queue = visible.filter {
             !it.isDirectory && when (prefs.queueScope) {
@@ -101,12 +105,12 @@ class PlayerController @Inject constructor(
             }
         }.ifEmpty { listOf(entry) }
         val start = queue.indexOfFirst { it.path == entry.path }
-        val items = (if (start >= 0) queue else listOf(entry)).map { MediaItems.from(it, visible) }
+        val items = (if (start >= 0) queue else listOf(entry)).map { MediaItems.from(it, visible, if (it == entry) video else null, if (it == entry) name else null) }
         val controller = controller()
         controller.setMediaItems(items, start.coerceAtLeast(0), C.TIME_UNSET)
         controller.prepare()
         controller.play()
-        if (entry.kind == FileKind.VIDEO || prefs.openPlayerForAudio) openPlayer()
+        if ((video ?: (entry.kind == FileKind.VIDEO)) || prefs.openPlayerForAudio) openPlayer()
     }
 
     /**

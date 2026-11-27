@@ -8,6 +8,7 @@ import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lingala.zip4j.io.outputstream.ZipOutputStream
 import net.lingala.zip4j.model.ZipParameters
 import net.lingala.zip4j.model.enums.AesKeyStrength
+import net.lingala.zip4j.model.enums.CompressionMethod
 import net.lingala.zip4j.model.enums.EncryptionMethod
 import org.apache.commons.compress.archivers.sevenz.SevenZOutputFile
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
@@ -118,6 +119,32 @@ class ArchiveFileSystemTest {
         runBlocking {
             assertThat(fs.openRead(b, offset = 9).use { it.readBytes().decodeToString() }).isEqualTo(files["docs/deep/b.txt"]!!.drop(9))
         }
+    }
+
+    @Test
+    fun zipEntriesOpenAtOffsets() = runBlocking {
+        val file = tmp.root.resolve("media.zip")
+        val data = ByteArray(300_000) { (it * 31 % 251).toByte() }
+        ZipOutputStream(file.outputStream()).use { zip ->
+            for ((name, method) in listOf("stored.bin" to CompressionMethod.STORE, "deflated.bin" to CompressionMethod.DEFLATE)) {
+                zip.putNextEntry(ZipParameters().apply {
+                    fileNameInZip = name
+                    compressionMethod = method
+                    if (method == CompressionMethod.STORE) entrySize = data.size.toLong()
+                })
+                zip.write(data)
+                zip.closeEntry()
+            }
+        }
+        val fs = fs()
+        val root = ArchivePaths.root(local(file))
+        for (name in listOf("stored.bin", "deflated.bin")) {
+            val path = root.child(name)
+            assertThat(fs.canStream(path)).isTrue()
+            assertThat(fs.openRead(path, offset = 123_457).use { it.readBytes() }).isEqualTo(data.copyOfRange(123_457, data.size))
+            assertThat(fs.openRead(path).use { it.readBytes() }).isEqualTo(data)
+        }
+        assertThat(fs.canStream(ArchivePaths.root(local(writeZip("locked.zip", password = "pw"))).child("readme.txt"))).isFalse()
     }
 
     @Test

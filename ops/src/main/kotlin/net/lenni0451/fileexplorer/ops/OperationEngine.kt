@@ -41,6 +41,11 @@ class OperationEngine(
     /** Folders whose content changed because of a job; browsers showing them should reload. */
     val changes: SharedFlow<Set<net.lenni0451.fileexplorer.vfs.VfsPath>> = _changes.asSharedFlow()
 
+    /** Reports [folders] as changed by something outside of a job (e.g. an editor saved a file in them). */
+    fun notifyChanged(folders: Set<net.lenni0451.fileexplorer.vfs.VfsPath>) {
+        _changes.tryEmit(folders)
+    }
+
     private val nextId = AtomicLong(1)
     private val controls = mutableMapOf<Long, JobControl>()
     private val fsLocks = mutableMapOf<String, Mutex>()

@@ -57,7 +57,9 @@ class ImageViewerViewModel @Inject constructor(
         viewModelScope.launch {
             // After rotation or process death, continue at the image that was shown last.
             val shown = savedStateHandle.get<String>(KEY_SHOWN)?.let(VfsPath::parse) ?: VfsPath.parse(route.path)
-            val images = contents.list(container).filter { it.kind == FileKind.IMAGE }
+            val listed = contents.list(container).filter { it.kind == FileKind.IMAGE || it.path == shown }
+            // Opened "as" an image, or shared by another app (no folder to list): just this one.
+            val images = listed.ifEmpty { listOfNotNull(contents.stat(shown)) }
             val settings = operations.operationSettings.value
             val canTrash = trash.supports(shown)
             _state.value = ImageViewerState(

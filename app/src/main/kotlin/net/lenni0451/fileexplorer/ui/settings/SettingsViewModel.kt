@@ -36,7 +36,14 @@ class SettingsViewModel @Inject constructor(
     private val viewOptions: ViewOptionsRepository,
     private val openWithRepository: OpenWithRepository,
     private val copies: LocalCopies,
+    private val systemViewers: net.lenni0451.fileexplorer.ui.external.SystemViewers,
 ) : ViewModel() {
+    /** Built-in viewers other apps can open files with. */
+    val systemViewersEnabled = systemViewers.enabled
+
+    fun setSystemViewer(viewer: net.lenni0451.fileexplorer.ui.open.InternalViewer, enabled: Boolean) =
+        systemViewers.setEnabled(viewer, enabled)
+
     val cache: StateFlow<CacheSettings> = settings.cache
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CacheSettings())
 
@@ -73,6 +80,7 @@ class SettingsViewModel @Inject constructor(
 
     fun setBuiltInImageViewer(value: Boolean) = viewModelScope.launch { settings.setBuiltInImageViewer(value) }
     fun setBuiltInPlayer(value: Boolean) = viewModelScope.launch { settings.setBuiltInPlayer(value) }
+    fun setBuiltInTextEditor(value: Boolean) = viewModelScope.launch { settings.setBuiltInTextEditor(value) }
     fun setBrowseArchives(value: Boolean) = viewModelScope.launch { settings.setBrowseArchives(value) }
     fun setApkDirectInstall(value: Boolean) = viewModelScope.launch { settings.setApkDirectInstall(value) }
     fun setNetworkThumbnails(value: Boolean) = viewModelScope.launch { settings.setNetworkThumbnails(value) }

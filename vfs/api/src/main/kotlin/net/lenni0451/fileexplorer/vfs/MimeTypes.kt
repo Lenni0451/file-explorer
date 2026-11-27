@@ -37,10 +37,16 @@ object MimeTypes {
         "mp4" to "video/mp4", "m4v" to "video/mp4", "mkv" to "video/x-matroska", "webm" to "video/webm",
         "avi" to "video/x-msvideo", "mov" to "video/quicktime", "3gp" to "video/3gpp", "wmv" to "video/x-ms-wmv",
         "flv" to "video/x-flv", "ts" to "video/mp2t", "mpg" to "video/mpeg", "mpeg" to "video/mpeg",
+        "m2ts" to "video/mp2t", "mts" to "video/mp2t", "m2t" to "video/mp2t", "tp" to "video/mp2t",
+        "vob" to "video/mpeg", "ogv" to "video/ogg", "3g2" to "video/3gpp2", "f4v" to "video/mp4", "divx" to "video/x-msvideo",
+        "asf" to "video/x-ms-asf",
         // audio
         "mp3" to "audio/mpeg", "m4a" to "audio/mp4", "aac" to "audio/aac", "flac" to "audio/flac",
         "ogg" to "audio/ogg", "oga" to "audio/ogg", "opus" to "audio/opus", "wav" to "audio/x-wav",
         "wma" to "audio/x-ms-wma", "mid" to "audio/midi", "midi" to "audio/midi", "amr" to "audio/amr",
+        "mka" to "audio/x-matroska", "weba" to "audio/webm", "m4b" to "audio/mp4", "ac3" to "audio/ac3",
+        "eac3" to "audio/eac3", "ec3" to "audio/eac3", "dts" to "audio/vnd.dts", "aif" to "audio/x-aiff",
+        "aiff" to "audio/x-aiff", "mp2" to "audio/mpeg", "spx" to "audio/ogg", "awb" to "audio/amr-wb",
         // archives
         "zip" to "application/zip", "7z" to "application/x-7z-compressed", "rar" to "application/vnd.rar",
         "tar" to "application/x-tar", "gz" to "application/gzip", "tgz" to "application/gzip",

@@ -66,6 +66,23 @@ class ArchiveFileSystem(
         true
     }
 
+    /**
+     * True if media at [path] can be played straight from the archive: zip and plain tar entries open quickly at
+     * any position (uncompressed ones without reading what comes before). Other formats unpack the whole entry
+     * on every open, which is too slow for a player that seeks; their files are better copied out once.
+     */
+    suspend fun canStream(path: VfsPath): Boolean {
+        val format = ArchiveFormat.of(ArchivePaths.archiveOf(path).name)
+        if (format != ArchiveFormat.ZIP && format != ArchiveFormat.TAR) return false
+        val opened = try {
+            index(ArchivePaths.archiveOf(path))
+        } catch (_: VfsException) {
+            return false
+        }
+        val entry = opened.byPath[innerPath(path)] ?: return false
+        return !entry.encrypted || opened.password != null
+    }
+
     /** One lock per archive, so parallel callers (listing, password check, thumbnails) index it only once. */
     private val indexLocks = ConcurrentHashMap<VfsPath, Mutex>()
 
@@ -144,6 +161,7 @@ class ArchiveFileSystem(
         val opened = index(archive)
         val entry = opened.byPath[innerPath(path)] ?: throw VfsException.NotFound(path)
         if (entry.isDirectory) throw VfsException.Io("Is a directory: $path")
+        opened.reader.openAt(entry, offset)?.let { return it }
         // Some formats extract the entry into a temp file here.
         return cancellableIo {
             val job = coroutineContext.job
