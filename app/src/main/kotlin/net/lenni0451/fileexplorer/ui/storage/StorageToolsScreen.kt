@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.outlined.DonutLarge
+import androidx.compose.material.icons.outlined.FileCopy
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.SdCard
 import androidx.compose.material3.ElevatedCard
@@ -53,6 +54,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import net.lenni0451.fileexplorer.R
+import net.lenni0451.fileexplorer.data.StorageScans
 import net.lenni0451.fileexplorer.navigation.StorageToolsRoute
 import net.lenni0451.fileexplorer.ui.common.formatSize
 import net.lenni0451.fileexplorer.vfs.VfsPath
@@ -67,6 +69,7 @@ import javax.inject.Inject
 enum class StorageTool(@StringRes val title: Int, @StringRes val description: Int, val icon: ImageVector) {
     ANALYSIS(R.string.storage_analysis, R.string.storage_analysis_desc, Icons.Outlined.DonutLarge),
     LARGE_FILES(R.string.storage_large_files, R.string.storage_large_files_desc, Icons.AutoMirrored.Outlined.Sort),
+    DUPLICATES(R.string.storage_duplicates, R.string.storage_duplicates_desc, Icons.Outlined.FileCopy),
 }
 
 /** A place the tools can look at: a storage volume, or the folder the tools were opened for. */
@@ -76,7 +79,11 @@ data class ToolLocation(val path: VfsPath, val label: String, val volume: Volume
 class StorageToolsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     volumes: StorageVolumes,
+    scans: StorageScans,
 ) : ViewModel() {
+    /** Locations with a kept scan: the tools will show its results instead of scanning again. */
+    val scannedAt: StateFlow<Map<VfsPath, Long>> = scans.scannedAt
+
     private val folder: VfsPath? = savedStateHandle.toRoute<StorageToolsRoute>().root?.let(VfsPath::parse)
     private val selected = savedStateHandle.getStateFlow<String?>(KEY_SELECTED, folder?.toString())
     private val handle = savedStateHandle
@@ -111,6 +118,7 @@ fun StorageToolsScreen(
 ) {
     val locations by viewModel.locations.collectAsStateWithLifecycle()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
+    val scannedAt by viewModel.scannedAt.collectAsStateWithLifecycle()
     // Without a choice yet: the folder the tools were opened for, else the internal storage.
     val chosen = locations.firstOrNull { it.path.toString() == selection } ?: locations.firstOrNull()
 
@@ -137,7 +145,7 @@ fun StorageToolsScreen(
         ) {
             item { SectionTitle(stringResource(R.string.storage_tools_location)) }
             items(locations, key = { "loc:" + it.path }) { location ->
-                LocationRow(location, selected = location == chosen) { viewModel.select(location.path) }
+                LocationRow(location, scannedAt[location.path], selected = location == chosen) { viewModel.select(location.path) }
             }
             item { SectionTitle(stringResource(R.string.storage_tools_tools)) }
             items(StorageTool.entries, key = { "tool:" + it.name }) { tool ->
@@ -158,7 +166,7 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun LocationRow(location: ToolLocation, selected: Boolean, onSelect: () -> Unit) {
+private fun LocationRow(location: ToolLocation, scannedAt: Long?, selected: Boolean, onSelect: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -197,6 +205,13 @@ private fun LocationRow(location: ToolLocation, selected: Boolean, onSelect: () 
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.MiddleEllipsis,
+                )
+            }
+            if (scannedAt != null) {
+                Text(
+                    stringResource(R.string.storage_scan_kept, scanAge(scannedAt)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
                 )
             }
         }

@@ -749,7 +749,7 @@
 
     <!-- Storage tools -->
     <string name="storage_tools">Storage tools</string>
-    <string name="storage_tools_subtitle">Storage analysis, largest files</string>
+    <string name="storage_tools_subtitle">Storage analysis, largest files, duplicates</string>
     <string name="storage_tools_location">Location</string>
     <string name="storage_tools_tools">Tools</string>
     <string name="storage_analysis">Storage analysis</string>
@@ -786,4 +786,27 @@
     <plurals name="storage_folders"><item quantity="one">%s folder</item><item quantity="other">%s folders</item></plurals>
     <plurals name="storage_unreadable"><item quantity="one">%d folder couldn\'t be read, its content is missing</item><item quantity="other">%d folders couldn\'t be read, their content is missing</item></plurals>
     <plurals name="storage_show_count"><item quantity="one">Show %d file</item><item quantity="other">Show %d files</item></plurals>
+    <string name="storage_duplicates">Duplicate files</string>
+    <string name="storage_duplicates_desc">Files stored more than once, compared by content</string>
+    <string name="storage_just_now">just now</string>
+    <string name="storage_scanned_at">Scanned %s</string>
+    <string name="storage_scan_kept">Scanned %s, results are reused</string>
+    <string name="storage_outdated">Files here were changed since the scan (%s), so these results may be off.</string>
+    <string name="storage_dup_none">No duplicates found</string>
+    <string name="storage_dup_freeable">%s can be freed</string>
+    <string name="storage_dup_candidates">Looking for files that may be equal…</string>
+    <string name="storage_dup_comparing">Comparing file contents…</string>
+    <string name="storage_dup_progress">%1$s of %2$s files · %3$s of %4$s</string>
+    <string name="storage_dup_keep_one">At least one copy of each file stays</string>
+    <string name="storage_dup_keep_oldest">Select all but the oldest</string>
+    <string name="storage_dup_keep_newest">Select all but the newest</string>
+    <string name="storage_dup_clear">Clear selection</string>
+    <string name="storage_dup_all_sizes">Include files of any size</string>
+    <string name="storage_dup_min_size">Skip files under %s</string>
+    <plurals name="storage_dup_groups"><item quantity="one">%d file with copies</item><item quantity="other">%d files with copies</item></plurals>
+    <plurals name="storage_dup_copies"><item quantity="one">%1$d copy of %2$s</item><item quantity="other">%1$d copies of %2$s</item></plurals>
+    <plurals name="storage_dup_selected"><item quantity="one">%d selected</item><item quantity="other">%d selected</item></plurals>
+    <plurals name="storage_minutes_ago"><item quantity="one">%d minute ago</item><item quantity="other">%d minutes ago</item></plurals>
+    <plurals name="storage_hours_ago"><item quantity="one">%d hour ago</item><item quantity="other">%d hours ago</item></plurals>
+    <plurals name="storage_days_ago"><item quantity="one">%d day ago</item><item quantity="other">%d days ago</item></plurals>
 </resources>

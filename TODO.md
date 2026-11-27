@@ -35,7 +35,8 @@
 ## Storage tools
 - [x] Storage analysis (TreeSize/Filelight-style)
 - [x] Largest files list
-- [ ] Duplicate file finder (a further tool on the shared scan)
+- [x] Duplicate file finder
+- [x] Show the age of a reused scan, warn when the app changed files since
 
 ## Cache
 - [x] Clear the preview and temp download cache automatically (by age/size)

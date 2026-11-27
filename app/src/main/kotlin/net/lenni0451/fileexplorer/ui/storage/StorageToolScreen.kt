@@ -34,6 +34,8 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomAppBar
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -84,7 +86,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
@@ -96,6 +101,7 @@ import net.lenni0451.fileexplorer.R
 import net.lenni0451.fileexplorer.core.data.settings.SettingsRepository
 import net.lenni0451.fileexplorer.core.model.OperationSettings
 import net.lenni0451.fileexplorer.core.model.StorageToolSettings
+import net.lenni0451.fileexplorer.data.DuplicateState
 import net.lenni0451.fileexplorer.data.ScanState
 import net.lenni0451.fileexplorer.data.StorageScans
 import net.lenni0451.fileexplorer.data.TrashRepository
@@ -205,6 +211,21 @@ class StorageToolViewModel @Inject constructor(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Compared once the scan is done; again when the size limit changes (the stored one, not a default first). */
+    val duplicates: StateFlow<DuplicateState> =
+        if (tool != StorageTool.DUPLICATES) {
+            MutableStateFlow(DuplicateState.Waiting)
+        } else {
+            settings.storageTools.map { it.duplicatesMinSize }.distinctUntilChanged()
+                .flatMapLatest { scans.duplicates(root, it) }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, DuplicateState.Waiting)
+        }
+
+    private val selected = savedStateHandle.getStateFlow(KEY_SELECTED, ArrayList<String>())
+
+    /** Copies picked for deleting (VfsPath strings). */
+    val selection: StateFlow<Set<String>> = selected.map { it.toSet() }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
     private val _messages = Channel<Int>(Channel.BUFFERED)
     val messages: Flow<Int> = _messages.receiveAsFlow()
 
@@ -230,6 +251,50 @@ class StorageToolViewModel @Inject constructor(
         viewModelScope.launch { settings.setStorageShowChart(value) }
     }
 
+    fun setDuplicatesMinSize(value: Long) {
+        savedStateHandle[KEY_SELECTED] = ArrayList<String>()
+        viewModelScope.launch { settings.setStorageDuplicatesMinSize(value) }
+    }
+
+    /** Picks or unpicks [node]; refuses to pick the last copy left of a file. */
+    fun toggle(node: SizeNode) {
+        val key = node.path.toString()
+        val current = selection.value
+        if (key in current) {
+            savedStateHandle[KEY_SELECTED] = ArrayList(current - key)
+            return
+        }
+        val group = (duplicates.value as? DuplicateState.Done)?.groups?.firstOrNull { node in it.files } ?: return
+        if (group.files.count { it.path.toString() !in current } <= 1) {
+            _messages.trySend(R.string.storage_dup_keep_one)
+            return
+        }
+        savedStateHandle[KEY_SELECTED] = ArrayList(current + key)
+    }
+
+    /** Picks every copy but the oldest (or newest) of each file. */
+    fun selectAllBut(keepNewest: Boolean) {
+        val groups = (duplicates.value as? DuplicateState.Done)?.groups ?: return
+        // Files are sorted oldest first.
+        savedStateHandle[KEY_SELECTED] = ArrayList(groups.flatMap { g -> (if (keepNewest) g.files.dropLast(1) else g.files.drop(1)).map { it.path.toString() } })
+    }
+
+    fun clearSelection() {
+        savedStateHandle[KEY_SELECTED] = ArrayList<String>()
+    }
+
+    /** The picked copies, still part of the result. */
+    fun selectedNodes(): List<SizeNode> {
+        val keys = selection.value
+        return (duplicates.value as? DuplicateState.Done)?.groups.orEmpty().flatMap { it.files }.filter { it.path.toString() in keys }
+    }
+
+    fun deleteSelected(permanently: Boolean) {
+        val nodes = selectedNodes()
+        clearSelection()
+        delete(nodes.map { it.path }, permanently)
+    }
+
     fun setLargeFilesCount(value: Int) {
         viewModelScope.launch { settings.setStorageLargeFilesCount(value) }
     }
@@ -239,17 +304,19 @@ class StorageToolViewModel @Inject constructor(
         viewModelScope.launch { opener.open(FileEntry(node.path, isDirectory = false, size = node.size, lastModified = node.lastModified), parent) }
     }
 
-    fun canTrash(node: SizeNode) = trash.supports(node.path)
+    fun canTrash(nodes: List<SizeNode>) = nodes.isNotEmpty() && nodes.all { trash.supports(it.path) }
 
-    fun delete(node: SizeNode, permanently: Boolean) {
-        val path = node.path
-        if (!permanently && trash.supports(path)) {
-            operations.start(OperationRequest.Trash(listOf(path)))
+    fun delete(node: SizeNode, permanently: Boolean) = delete(listOf(node.path), permanently)
+
+    private fun delete(paths: List<VfsPath>, permanently: Boolean) {
+        if (paths.isEmpty()) return
+        if (!permanently && paths.all(trash::supports)) {
+            operations.start(OperationRequest.Trash(paths))
             _messages.trySend(R.string.storage_moved_to_trash)
         } else {
-            operations.start(OperationRequest.Delete(listOf(path)))
+            operations.start(OperationRequest.Delete(paths))
         }
-        scans.removed(path)
+        paths.forEach(scans::removed)
     }
 
     override fun onCleared() {
@@ -259,6 +326,7 @@ class StorageToolViewModel @Inject constructor(
     private companion object {
         const val KEY_FOLDER = "folder"
         const val KEY_FILTER = "filter"
+        const val KEY_SELECTED = "selected"
     }
 }
 
@@ -276,19 +344,35 @@ fun StorageToolScreen(
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     var actionsFor by remember { mutableStateOf<SizeNode?>(null) }
-    var deleteFor by remember { mutableStateOf<SizeNode?>(null) }
+    var deleteFor by remember { mutableStateOf<List<SizeNode>?>(null) }
+    val duplicates by viewModel.duplicates.collectAsStateWithLifecycle()
+    val selection by viewModel.selection.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.messages.collect { snackbar.showSnackbar(resources.getString(it)) } }
 
     val atTop = folderView?.let { it.folder === it.tree.root } ?: true
     BackHandler(enabled = viewModel.tool == StorageTool.ANALYSIS && !atTop) { viewModel.up() }
 
-    fun requestDelete(node: SizeNode) {
-        val trashAvailable = viewModel.canTrash(node) && operationSettings.useRecycleBin
-        if (operationSettings.confirmDelete) deleteFor = node else viewModel.delete(node, permanently = !trashAvailable)
+    fun requestDelete(nodes: List<SizeNode>) {
+        if (nodes.isEmpty()) return
+        val trashAvailable = viewModel.canTrash(nodes) && operationSettings.useRecycleBin
+        when {
+            operationSettings.confirmDelete -> deleteFor = nodes
+            else -> deleteNodes(viewModel, nodes, permanently = !trashAvailable)
+        }
     }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = {
+            if (viewModel.tool == StorageTool.DUPLICATES && selection.isNotEmpty()) {
+                SelectionBar(
+                    count = selection.size,
+                    bytes = (duplicates as? DuplicateState.Done)?.groups.orEmpty()
+                        .sumOf { g -> g.size * g.files.count { it.path.toString() in selection } },
+                    onDelete = { requestDelete(viewModel.selectedNodes()) },
+                )
+            }
+        },
         topBar = {
             TopAppBar(
                 title = {
@@ -320,6 +404,9 @@ fun StorageToolScreen(
                         options = options,
                         onShowChart = viewModel::setShowChart,
                         onCount = viewModel::setLargeFilesCount,
+                        onMinSize = viewModel::setDuplicatesMinSize,
+                        onSelectAllBut = viewModel::selectAllBut,
+                        onClearSelection = viewModel::clearSelection,
                         onOpenInBrowser = { onOpenFolder(folderView?.folder?.path ?: viewModel.root) },
                     )
                 },
@@ -334,6 +421,8 @@ fun StorageToolScreen(
                 StorageTool.ANALYSIS -> folderView?.let { view ->
                     val volume by viewModel.volume.collectAsStateWithLifecycle()
                     AnalysisContent(
+                        scan = state,
+                        onRescan = viewModel::rescan,
                         view = view,
                         volume = volume.takeIf { view.folder === view.tree.root },
                         showChart = options.showChart,
@@ -348,6 +437,8 @@ fun StorageToolScreen(
                     val files by viewModel.largeFiles.collectAsStateWithLifecycle()
                     val filter by viewModel.filter.collectAsStateWithLifecycle()
                     LargeFilesContent(
+                        scan = state,
+                        onRescan = viewModel::rescan,
                         root = viewModel.root,
                         files = files,
                         filter = filter,
@@ -357,6 +448,16 @@ fun StorageToolScreen(
                         onLongClick = { actionsFor = it },
                     )
                 }
+                StorageTool.DUPLICATES -> DuplicatesContent(
+                    scan = state,
+                    state = duplicates,
+                    root = viewModel.root,
+                    selection = selection,
+                    padding = contentPadding,
+                    onRescan = viewModel::rescan,
+                    onToggle = viewModel::toggle,
+                    onLongClick = { actionsFor = it },
+                )
             }
         }
     }
@@ -378,21 +479,22 @@ fun StorageToolScreen(
                             ActionRow(R.string.storage_show_in_folder, Icons.Outlined.FolderOpen) { actionsFor = null; onOpenFolder(parent) }
                         }
                     }
-                    if (node.parent != null) {
-                        ActionRow(R.string.action_delete, Icons.Outlined.Delete) { actionsFor = null; requestDelete(node) }
+                    // Duplicates are deleted by picking them, which keeps at least one copy.
+                    if (node.parent != null && viewModel.tool != StorageTool.DUPLICATES) {
+                        ActionRow(R.string.action_delete, Icons.Outlined.Delete) { actionsFor = null; requestDelete(listOf(node)) }
                     }
                 }
             },
             confirmButton = { TextButton(onClick = { actionsFor = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
-    deleteFor?.let { node ->
-        val canTrash = viewModel.canTrash(node)
+    deleteFor?.let { nodes ->
+        val canTrash = viewModel.canTrash(nodes)
         DeleteDialog(
-            count = 1,
+            count = nodes.size,
             canTrash = canTrash,
             trashByDefault = canTrash && operationSettings.useRecycleBin,
-            onConfirm = { permanently -> viewModel.delete(node, permanently); deleteFor = null },
+            onConfirm = { permanently -> deleteNodes(viewModel, nodes, permanently); deleteFor = null },
             onDismiss = { deleteFor = null },
         )
     }
@@ -404,6 +506,9 @@ private fun ToolMenu(
     options: StorageToolSettings,
     onShowChart: (Boolean) -> Unit,
     onCount: (Int) -> Unit,
+    onMinSize: (Long) -> Unit,
+    onSelectAllBut: (keepNewest: Boolean) -> Unit,
+    onClearSelection: () -> Unit,
     onOpenInBrowser: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
@@ -430,6 +535,21 @@ private fun ToolMenu(
                         leadingIcon = { RadioButton(selected = options.largeFilesCount == count, onClick = null) },
                         onClick = { menu = false; onCount(count) },
                     )
+                }
+                StorageTool.DUPLICATES -> {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.storage_dup_keep_oldest)) }, onClick = { menu = false; onSelectAllBut(false) })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.storage_dup_keep_newest)) }, onClick = { menu = false; onSelectAllBut(true) })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.storage_dup_clear)) }, onClick = { menu = false; onClearSelection() })
+                    HorizontalDivider()
+                    StorageToolSettings.DUPLICATES_MIN_SIZES.forEach { size ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(if (size == 0L) stringResource(R.string.storage_dup_all_sizes) else stringResource(R.string.storage_dup_min_size, formatSize(size)))
+                            },
+                            leadingIcon = { RadioButton(selected = options.duplicatesMinSize == size, onClick = null) },
+                            onClick = { menu = false; onMinSize(size) },
+                        )
+                    }
                 }
             }
         }
@@ -481,6 +601,8 @@ private fun FailedState(error: Throwable, onRetry: () -> Unit, modifier: Modifie
 
 @Composable
 private fun AnalysisContent(
+    scan: ScanState.Done,
+    onRescan: () -> Unit,
     view: FolderView,
     volume: VolumeInfo?,
     showChart: Boolean,
@@ -492,6 +614,7 @@ private fun AnalysisContent(
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     LazyColumn(contentPadding = padding) {
+        item(key = "info") { ScanInfo(scan, onRescan) }
         item(key = "summary") { Summary(view, volume) }
         if (showChart && view.size > 0) {
             item(key = "chart") {
@@ -603,6 +726,8 @@ private fun VolumeBar(volume: VolumeInfo, scanned: Long) {
 
 @Composable
 private fun LargeFilesContent(
+    scan: ScanState.Done,
+    onRescan: () -> Unit,
     root: VfsPath,
     files: LargeFilesView?,
     filter: FileFilter,
@@ -612,6 +737,7 @@ private fun LargeFilesContent(
     onLongClick: (SizeNode) -> Unit,
 ) {
     LazyColumn(contentPadding = padding) {
+        item(key = "info") { ScanInfo(scan, onRescan) }
         item(key = "filters") {
             Row(
                 Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
@@ -726,6 +852,26 @@ private fun ActionRow(@StringRes label: Int, icon: ImageVector, onClick: () -> U
         Icon(icon, contentDescription = null)
         Spacer(Modifier.width(16.dp))
         Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+private fun deleteNodes(viewModel: StorageToolViewModel, nodes: List<SizeNode>, permanently: Boolean) {
+    if (viewModel.tool == StorageTool.DUPLICATES) viewModel.deleteSelected(permanently) else nodes.forEach { viewModel.delete(it, permanently) }
+}
+
+@Composable
+private fun SelectionBar(count: Int, bytes: Long, onDelete: () -> Unit) {
+    BottomAppBar {
+        Text(
+            stringResource(R.string.storage_scan_progress, pluralStringResource(R.plurals.storage_dup_selected, count, count), formatSize(bytes)),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.weight(1f).padding(start = 16.dp),
+        )
+        Button(onClick = onDelete, modifier = Modifier.padding(end = 16.dp)) {
+            Icon(Icons.Outlined.Delete, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.action_delete))
+        }
     }
 }
 

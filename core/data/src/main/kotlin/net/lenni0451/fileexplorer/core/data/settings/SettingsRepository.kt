@@ -185,10 +185,12 @@ class SettingsRepository @Inject constructor(
         StorageToolSettings(
             showChart = p[Keys.STORAGE_SHOW_CHART] ?: d.showChart,
             largeFilesCount = p[Keys.STORAGE_LARGE_FILES_COUNT] ?: d.largeFilesCount,
+            duplicatesMinSize = p[Keys.STORAGE_DUPLICATES_MIN_SIZE] ?: d.duplicatesMinSize,
         )
     }.distinctUntilChanged()
 
     suspend fun setStorageShowChart(value: Boolean) = dataStore.edit { it[Keys.STORAGE_SHOW_CHART] = value }
+    suspend fun setStorageDuplicatesMinSize(value: Long) = dataStore.edit { it[Keys.STORAGE_DUPLICATES_MIN_SIZE] = value.coerceAtLeast(0) }
     suspend fun setStorageLargeFilesCount(value: Int) = dataStore.edit { it[Keys.STORAGE_LARGE_FILES_COUNT] = value.coerceIn(1, 10_000) }
 
     // --- Open with ---
@@ -353,6 +355,7 @@ class SettingsRepository @Inject constructor(
         val CACHE_MAX_SIZE = longPreferencesKey("cache.max_size_bytes")
         val STORAGE_SHOW_CHART = booleanPreferencesKey("storage.show_chart")
         val STORAGE_LARGE_FILES_COUNT = intPreferencesKey("storage.large_files_count")
+        val STORAGE_DUPLICATES_MIN_SIZE = longPreferencesKey("storage.duplicates_min_size")
         val CONFIRM_DELETE = booleanPreferencesKey("ops.confirm_delete")
         val PROGRESS_DISPLAY = stringPreferencesKey("ops.progress_display")
         val CONFLICT_DEFAULT = stringPreferencesKey("ops.conflict_default")

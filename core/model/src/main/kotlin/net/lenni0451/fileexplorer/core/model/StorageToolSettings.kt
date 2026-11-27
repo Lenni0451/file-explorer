@@ -6,8 +6,11 @@ data class StorageToolSettings(
     val showChart: Boolean = true,
     /** How many files "Largest files" lists. */
     val largeFilesCount: Int = 100,
+    /** Smaller files are left out of the duplicate search (lots of tiny equal files are rarely worth a look). */
+    val duplicatesMinSize: Long = 100 * 1024,
 ) {
     companion object {
         val LARGE_FILES_COUNTS = listOf(50, 100, 250, 500)
+        val DUPLICATES_MIN_SIZES = listOf(0L, 4L * 1024, 100L * 1024, 1024L * 1024, 10L * 1024 * 1024)
     }
 }
