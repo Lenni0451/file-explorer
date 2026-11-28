@@ -1,5 +1,10 @@
 package net.lenni0451.fileexplorer.ui.browser
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import net.lenni0451.fileexplorer.ui.connections.TrustDialog
 import net.lenni0451.fileexplorer.ui.connections.remoteErrorText
 import net.lenni0451.fileexplorer.vfs.VfsException
@@ -379,7 +384,8 @@ fun BrowserScreen(
         floatingActionButton = { OperationsIndicator() },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        Column(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize()) {
+        // Landscape: the navigation bar (or a display cutout) sits at the side.
+        Column(Modifier.padding(top = padding.calculateTopPadding()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).fillMaxSize()) {
             Breadcrumbs(state.crumbs, onClick = viewModel::navigateTo)
             HorizontalDivider()
             transition.AnimatedContent(

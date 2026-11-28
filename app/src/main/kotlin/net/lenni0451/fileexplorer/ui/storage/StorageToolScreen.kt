@@ -1,5 +1,10 @@
 package net.lenni0451.fileexplorer.ui.storage
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -414,50 +419,52 @@ fun StorageToolScreen(
         },
     ) { padding ->
         val contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 16.dp)
-        when (val state = scan) {
-            is ScanState.Scanning -> ScanningState(state, Modifier.padding(contentPadding))
-            is ScanState.Failed -> FailedState(state.error, onRetry = viewModel::rescan, Modifier.padding(contentPadding))
-            is ScanState.Done -> when (viewModel.tool) {
-                StorageTool.ANALYSIS -> folderView?.let { view ->
-                    val volume by viewModel.volume.collectAsStateWithLifecycle()
-                    AnalysisContent(
+        Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+            when (val state = scan) {
+                is ScanState.Scanning -> ScanningState(state, Modifier.padding(contentPadding))
+                is ScanState.Failed -> FailedState(state.error, onRetry = viewModel::rescan, Modifier.padding(contentPadding))
+                is ScanState.Done -> when (viewModel.tool) {
+                    StorageTool.ANALYSIS -> folderView?.let { view ->
+                        val volume by viewModel.volume.collectAsStateWithLifecycle()
+                        AnalysisContent(
+                            scan = state,
+                            onRescan = viewModel::rescan,
+                            view = view,
+                            volume = volume.takeIf { view.folder === view.tree.root },
+                            showChart = options.showChart,
+                            padding = contentPadding,
+                            onEnter = viewModel::enter,
+                            onUp = { viewModel.up() },
+                            onClick = { if (it.isDirectory) viewModel.enter(it) else viewModel.open(it) },
+                            onLongClick = { actionsFor = it },
+                        )
+                    }
+                    StorageTool.LARGE_FILES -> {
+                        val files by viewModel.largeFiles.collectAsStateWithLifecycle()
+                        val filter by viewModel.filter.collectAsStateWithLifecycle()
+                        LargeFilesContent(
+                            scan = state,
+                            onRescan = viewModel::rescan,
+                            root = viewModel.root,
+                            files = files,
+                            filter = filter,
+                            padding = contentPadding,
+                            onFilter = viewModel::setFilter,
+                            onClick = viewModel::open,
+                            onLongClick = { actionsFor = it },
+                        )
+                    }
+                    StorageTool.DUPLICATES -> DuplicatesContent(
                         scan = state,
-                        onRescan = viewModel::rescan,
-                        view = view,
-                        volume = volume.takeIf { view.folder === view.tree.root },
-                        showChart = options.showChart,
-                        padding = contentPadding,
-                        onEnter = viewModel::enter,
-                        onUp = { viewModel.up() },
-                        onClick = { if (it.isDirectory) viewModel.enter(it) else viewModel.open(it) },
-                        onLongClick = { actionsFor = it },
-                    )
-                }
-                StorageTool.LARGE_FILES -> {
-                    val files by viewModel.largeFiles.collectAsStateWithLifecycle()
-                    val filter by viewModel.filter.collectAsStateWithLifecycle()
-                    LargeFilesContent(
-                        scan = state,
-                        onRescan = viewModel::rescan,
+                        state = duplicates,
                         root = viewModel.root,
-                        files = files,
-                        filter = filter,
+                        selection = selection,
                         padding = contentPadding,
-                        onFilter = viewModel::setFilter,
-                        onClick = viewModel::open,
+                        onRescan = viewModel::rescan,
+                        onToggle = viewModel::toggle,
                         onLongClick = { actionsFor = it },
                     )
                 }
-                StorageTool.DUPLICATES -> DuplicatesContent(
-                    scan = state,
-                    state = duplicates,
-                    root = viewModel.root,
-                    selection = selection,
-                    padding = contentPadding,
-                    onRescan = viewModel::rescan,
-                    onToggle = viewModel::toggle,
-                    onLongClick = { actionsFor = it },
-                )
             }
         }
     }

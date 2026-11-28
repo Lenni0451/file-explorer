@@ -1,5 +1,7 @@
 package net.lenni0451.fileexplorer
 
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
 import net.lenni0451.fileexplorer.ui.open.DownloadHost
 import android.app.UiModeManager
 import android.content.Intent
@@ -73,8 +75,9 @@ class MainActivity : ComponentActivity() {
             FileExplorerTheme(appearance = current) {
                 val nowPlaying by player.nowPlaying.collectAsStateWithLifecycle()
                 Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                    // While the mini player is shown it owns the navigation bar inset.
-                    val insets = if (nowPlaying != null) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier
+                    // While the mini player is shown it owns the navigation bar inset (only the bottom: in landscape
+                    // the navigation bar can be at the side, which the screens still have to avoid).
+                    val insets = if (nowPlaying != null) Modifier.consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else Modifier
                     AppNavHost(pendingNavigation, fileOpener, Modifier.weight(1f).then(insets))
                     MiniPlayer(
                         nowPlaying = nowPlaying,
