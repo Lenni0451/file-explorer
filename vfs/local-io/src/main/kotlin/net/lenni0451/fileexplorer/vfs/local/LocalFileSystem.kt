@@ -121,7 +121,7 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
         elevatedFor(path)?.let { return@io it.stat(path.path)?.toEntry(path) }
         val file = path.toFile()
         when {
-            file.exists() -> file.toEntry(path)
+            file.exists() || isBrokenSymlink(file) -> file.toEntry(path)
             // Not visible to the app doesn't mean it isn't there: ask with more rights if possible.
             else -> elevated.current()?.takeIf { file.parentFile?.canRead() == false }?.stat(path.path)?.toEntry(path)
         }

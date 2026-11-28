@@ -164,8 +164,15 @@ class SftpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPr
             }
         }
 
-        override suspend fun stat(path: VfsPath): FileEntry? = withSftp(path) { sftp ->
-            sftp.statExistence(path.path)?.let { entry(path, it, symlink = false) }
+        override suspend fun stat(path: VfsPath): FileEntry? = try {
+            withSftp(path) { sftp ->
+                val attrs = sftp.lstat(path.path)
+                val link = attrs.type == FileMode.Type.SYMLINK
+                val target = if (link) runCatching { sftp.stat(path.path) }.getOrDefault(attrs) else attrs
+                entry(path, target, symlink = link)
+            }
+        } catch (_: VfsException.NotFound) {
+            null
         }
 
         override suspend fun createDirectory(path: VfsPath) = withSftp(path) { sftp ->

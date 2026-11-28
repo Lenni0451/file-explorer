@@ -20,6 +20,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.LinkOption
 import kotlin.random.Random
 
 class OperationEngineTest {
@@ -75,6 +77,104 @@ class OperationEngineTest {
         assertThat(job.filesDone).isEqualTo(5)
         assertThat(job.bytesDone).isEqualTo(3)
         assertThat(job.fraction).isEqualTo(1f)
+    }
+
+    @Test
+    fun deletingFolderDoesNotDeleteDirectorySymlinkTargets() {
+        val outside = dir("outside")
+        val kept = file("outside/keep.txt", "keep")
+        val selected = dir("selected")
+        file("selected/remove.txt")
+        Files.createSymbolicLink(File(selected, "link").toPath(), outside.toPath())
+
+        val job = runJob(OperationRequest.Delete(listOf(path("selected"))))
+
+        assertThat(job.status).isEqualTo(JobStatus.COMPLETED)
+        assertThat(selected.exists()).isFalse()
+        assertThat(kept.readText()).isEqualTo("keep")
+    }
+
+    @Test
+    fun deletingDirectorySymlinkDoesNotDeleteItsTarget() {
+        val outside = dir("outside")
+        val kept = file("outside/keep.txt", "keep")
+        val link = File(root, "link").toPath()
+        Files.createSymbolicLink(link, outside.toPath())
+
+        val job = runJob(OperationRequest.Delete(listOf(path("link"))))
+
+        assertThat(job.status).isEqualTo(JobStatus.COMPLETED)
+        assertThat(Files.exists(link, LinkOption.NOFOLLOW_LINKS)).isFalse()
+        assertThat(kept.readText()).isEqualTo("keep")
+    }
+
+    @Test
+    fun deletingFolderWithSymlinkCycleFinishes() {
+        val selected = dir("selected")
+        file("selected/remove.txt")
+        Files.createSymbolicLink(File(selected, "loop").toPath(), selected.toPath())
+
+        val job = runJob(OperationRequest.Delete(listOf(path("selected"))))
+
+        assertThat(job.status).isEqualTo(JobStatus.COMPLETED)
+        assertThat(selected.exists()).isFalse()
+    }
+
+    @Test
+    fun deletesDanglingSymlink() {
+        val link = File(root, "link").toPath()
+        Files.createSymbolicLink(link, File(root, "missing").toPath())
+
+        val job = runJob(OperationRequest.Delete(listOf(path("link"))))
+
+        assertThat(job.status).isEqualTo(JobStatus.COMPLETED)
+        assertThat(Files.exists(link, LinkOption.NOFOLLOW_LINKS)).isFalse()
+    }
+
+    @Test
+    fun copyingDirectorySymlinkFailsBeforeWriting() {
+        val source = dir("src")
+        file("src/keep.txt", "keep")
+        Files.createSymbolicLink(File(source, "loop").toPath(), source.toPath())
+        dir("dst")
+
+        val job = runJob(OperationRequest.Copy(listOf(path("src")), path("dst")))
+
+        assertThat(job.status).isEqualTo(JobStatus.FAILED)
+        assertThat(tree("dst")).isEmpty()
+        assertThat(File(source, "keep.txt").readText()).isEqualTo("keep")
+    }
+
+    @Test
+    fun compressingDirectorySymlinkFailsBeforeWriting() {
+        val source = dir("src")
+        file("src/keep.txt", "keep")
+        Files.createSymbolicLink(File(source, "loop").toPath(), source.toPath())
+        dir("dst")
+
+        val job = runJob(OperationRequest.Compress(listOf(path("src")), path("dst/archive.zip")))
+
+        assertThat(job.status).isEqualTo(JobStatus.FAILED)
+        assertThat(tree("dst")).isEmpty()
+        assertThat(File(source, "keep.txt").readText()).isEqualTo("keep")
+    }
+
+    @Test
+    fun movingDirectorySymlinkDoesNotMergeItsTargetsContents() {
+        val outside = dir("outside")
+        val kept = file("outside/keep.txt", "keep")
+        dir("src")
+        val link = File(root, "src/link").toPath()
+        Files.createSymbolicLink(link, outside.toPath())
+        file("dst/link/existing.txt", "existing")
+
+        val job = runJob(OperationRequest.Move(listOf(path("src/link")), path("dst")), ConflictPolicy.SKIP)
+
+        assertThat(job.status).isEqualTo(JobStatus.COMPLETED)
+        assertThat(job.skipped).isEqualTo(1)
+        assertThat(Files.isSymbolicLink(link)).isTrue()
+        assertThat(kept.readText()).isEqualTo("keep")
+        assertThat(tree("dst")).containsExactly("link/", "link/existing.txt=existing")
     }
 
     /** Local storage that reports only [free] bytes of free space. */

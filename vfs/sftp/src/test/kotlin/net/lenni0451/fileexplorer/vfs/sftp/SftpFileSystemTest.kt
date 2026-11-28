@@ -18,6 +18,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.LinkOption
 
 class SftpFileSystemTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -85,6 +87,29 @@ class SftpFileSystemTest {
         fs.delete(path("/new"))
         assertThat(File(home, "new").exists()).isFalse()
         assertThrows(VfsException.NotFound::class.java) { runBlocking { fs.list(path("/new")) } }
+    }
+
+    @Test
+    fun statPreservesDirectoryAndDanglingSymlinks(): Unit = runBlocking {
+        val fs = trust()
+        File(home, "target").mkdir()
+        File(home, "target/keep.txt").writeText("keep")
+        // Relative targets also resolve inside the embedded server's virtual root.
+        val link = File(home, "link").toPath()
+        val dangling = File(home, "dangling").toPath()
+        Files.createSymbolicLink(link, java.nio.file.Path.of("target"))
+        Files.createSymbolicLink(dangling, java.nio.file.Path.of("missing"))
+
+        val directory = fs.stat(path("/link"))!!
+        assertThat(directory.isSymlink).isTrue()
+        assertThat(directory.isDirectory).isTrue()
+        assertThat(fs.stat(path("/dangling"))!!.isSymlink).isTrue()
+
+        fs.delete(path("/link"))
+        fs.delete(path("/dangling"))
+        assertThat(Files.exists(link, LinkOption.NOFOLLOW_LINKS)).isFalse()
+        assertThat(Files.exists(dangling, LinkOption.NOFOLLOW_LINKS)).isFalse()
+        assertThat(File(home, "target/keep.txt").readText()).isEqualTo("keep")
     }
 
     @Test
