@@ -58,6 +58,35 @@ class ArchiveFileSystem(
         synchronized(open) { open.remove(archive)?.let { runCatching { it.reader.close() } } }
     }
 
+    /** Drops the password of [archive] again (e.g. a wrong one). */
+    fun forgetPassword(archive: VfsPath) {
+        passwords.remove(archive)
+        synchronized(open) { open.remove(archive)?.let { runCatching { it.reader.close() } } }
+    }
+
+    /**
+     * Whether the password set for [archive] is right. Zip archives only notice a wrong one when content is read
+     * (their file names aren't encrypted), so this reads the start of the smallest encrypted file. True if
+     * nothing in the archive needs a password, or if the check failed for another reason.
+     */
+    suspend fun passwordWorks(archive: VfsPath): Boolean {
+        val opened = try {
+            index(archive)
+        } catch (_: VfsException.PasswordRequired) {
+            return false
+        }
+        val sample = opened.byPath.values.filter { it.encrypted && !it.isDirectory }.minByOrNull { it.size } ?: return true
+        return cancellableIo(onAbandoned = {}) {
+            val job = coroutineContext.job
+            try {
+                opened.reader.open(sample) { job.ensureActive() }.use { it.read() }
+                true
+            } catch (e: IOException) {
+                e.toVfs(archive) !is VfsException.PasswordRequired
+            }
+        }
+    }
+
     /** True if [archive] can't be fully read without a password that isn't known yet. */
     suspend fun needsPassword(archive: VfsPath): Boolean = try {
         val opened = index(archive)

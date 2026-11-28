@@ -144,6 +144,19 @@ class ArchiveOperationsTest {
     }
 
     @Test
+    fun wrongZipPasswordIsNoticedRightAway() {
+        createSources()
+        runJob(OperationRequest.Compress(listOf(path("src")), path("out/secret.zip"), password = "s3cret"))
+        val archive = path("out/secret.zip")
+        runBlocking {
+            archives.setPassword(archive, "wrong")
+            assertThat(archives.passwordWorks(archive)).isFalse()
+            archives.setPassword(archive, "s3cret")
+            assertThat(archives.passwordWorks(archive)).isTrue()
+        }
+    }
+
+    @Test
     fun existingZipFollowsConflictPolicy() {
         createSources()
         file("out/pack.zip", "old")

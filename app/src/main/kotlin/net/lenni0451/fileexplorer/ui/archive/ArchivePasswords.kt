@@ -1,11 +1,15 @@
 package net.lenni0451.fileexplorer.ui.archive
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import net.lenni0451.fileexplorer.di.ApplicationScope
 import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.vfs.archive.ArchiveFileSystem
 import javax.inject.Inject
@@ -16,7 +20,10 @@ import javax.inject.Singleton
  * dialog. Passwords are kept in memory only, for as long as the app process lives.
  */
 @Singleton
-class ArchivePasswords @Inject constructor(private val archives: ArchiveFileSystem) {
+class ArchivePasswords @Inject constructor(
+    private val archives: ArchiveFileSystem,
+    @ApplicationScope private val scope: CoroutineScope,
+) {
     data class Request(val archive: VfsPath, val wrong: Boolean, val then: (() -> Unit)?)
 
     private val _request = MutableStateFlow<Request?>(null)
@@ -32,13 +39,21 @@ class ArchivePasswords @Inject constructor(private val archives: ArchiveFileSyst
         _request.value = Request(archive, wrong, then)
     }
 
+    /** Checks the password first: a wrong one is asked for again instead of failing later on every file. */
     fun submit(password: String) {
         val request = _request.value ?: return
         _request.value = null
         archives.setPassword(request.archive, password)
-        _generation.value++
-        _unlocked.tryEmit(request.archive)
-        request.then?.invoke()
+        scope.launch(Dispatchers.Main.immediate) {
+            if (!archives.passwordWorks(request.archive)) {
+                archives.forgetPassword(request.archive)
+                _request.value = request.copy(wrong = true)
+                return@launch
+            }
+            _generation.value++
+            _unlocked.tryEmit(request.archive)
+            request.then?.invoke()
+        }
     }
 
     fun dismiss() {

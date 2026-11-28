@@ -104,6 +104,16 @@ class InternalViewers @Inject constructor(
         mime: String? = null,
     ) {
         val parent = container ?: entry.path.parent ?: entry.path
+        // The editors read the file straight from the archive: a locked one needs its password first (the player
+        // and the image viewer ask on their own when they fail).
+        if ((viewer == InternalViewer.TEXT_EDITOR || viewer == InternalViewer.HEX_EDITOR) && entry.path.scheme == ArchivePaths.SCHEME) {
+            val archive = ArchivePaths.archiveOf(entry.path)
+            val archives = registry.fileSystemFor(entry.path) as? ArchiveFileSystem
+            if (archives?.needsPassword(archive) == true) {
+                passwords.ask(archive) { scope.launch { open(viewer, entry, container, visible, mime) } }
+                return
+            }
+        }
         when (viewer) {
             InternalViewer.TEXT_EDITOR -> actions.emit(OpenAction.EditText(entry.path))
             InternalViewer.HEX_EDITOR -> actions.emit(OpenAction.EditHex(entry.path))
