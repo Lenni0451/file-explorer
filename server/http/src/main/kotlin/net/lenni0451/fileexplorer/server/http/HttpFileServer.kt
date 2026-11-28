@@ -203,7 +203,8 @@ fun Application.fileServer(access: ServerAccess, web: WebOptions = WebOptions())
                 ZipOutputStream(this).use { zip ->
                     zip.setLevel(ZIP_LEVEL)
                     for (root in roots) {
-                        val entry = fs.stat(root) ?: continue
+                        // A link that may not be followed is left out, like inside a folder.
+                        val entry = runCatching { fs.stat(root) }.getOrNull() ?: continue
                         addToZip(access, zip, entry, if (names.isEmpty()) "" else entry.name)
                     }
                 }
@@ -353,17 +354,39 @@ private class LimitedInputStream(input: InputStream, private var remaining: Long
     }
 }
 
-private suspend fun addToZip(access: ServerAccess, zip: ZipOutputStream, entry: FileEntry, name: String) {
+/** [above] are the real folders being packed, so that a link back into one of them doesn't go round forever. */
+private suspend fun addToZip(
+    access: ServerAccess,
+    zip: ZipOutputStream,
+    entry: FileEntry,
+    name: String,
+    above: Set<VfsPath> = emptySet(),
+) {
     val fs = access.fileSystem
+    if (entry.isSymlink && !access.canOpen(entry.path)) return
     if (entry.isDirectory) {
+        val real = access.realPath(entry.path)
+        // Where a folder link leads can't always be told; then it isn't entered at all.
+        if (entry.isSymlink && (real == null || real in above)) return
         if (name.isNotEmpty()) zip.putNextEntry(ZipEntry("$name/").apply { if (entry.lastModified > 0) time = entry.lastModified })
         for (child in fs.list(entry.path).filter(access::isVisible).sortedBy { it.name }) {
-            addToZip(access, zip, child, if (name.isEmpty()) child.name else "$name/${child.name}")
+            addToZip(access, zip, child, if (name.isEmpty()) child.name else "$name/${child.name}", above + listOfNotNull(real))
         }
     } else {
-        zip.putNextEntry(ZipEntry(name).apply { if (entry.lastModified > 0) time = entry.lastModified })
-        withContext(Dispatchers.IO) { fs.openRead(entry.path).use { it.copyTo(zip, BUFFER) } }
-        zip.closeEntry()
+        withContext(Dispatchers.IO) {
+            // Opened first: a link that leads nowhere leaves no entry behind.
+            val input = try {
+                fs.openRead(entry.path)
+            } catch (e: VfsException) {
+                if (entry.isSymlink) return@withContext
+                throw e
+            }
+            input.use {
+                zip.putNextEntry(ZipEntry(name).apply { if (entry.lastModified > 0) time = entry.lastModified })
+                it.copyTo(zip, BUFFER)
+                zip.closeEntry()
+            }
+        }
     }
 }
 
@@ -413,6 +436,7 @@ private fun listJson(access: ServerAccess, web: WebOptions, dir: VfsPath, entrie
         append(",\"dir\":").append(e.isDirectory)
         append(",\"size\":").append(e.size)
         append(",\"modified\":").append(e.lastModified)
+        if (e.isSymlink) append(",\"link\":true")
         if (!e.isDirectory) append(",\"view\":").append(isViewable(MimeTypes.forExtension(e.extension)))
         append('}')
     }

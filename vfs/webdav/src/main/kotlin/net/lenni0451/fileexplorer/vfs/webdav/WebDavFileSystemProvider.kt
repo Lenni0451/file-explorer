@@ -239,7 +239,7 @@ class WebDavFileSystemProvider(connections: ConnectionSource) : RemoteFileSystem
     // --- File system ---
 
     private inner class WebDavFileSystem(private val id: Long) : FileSystem {
-        override val capabilities = setOf(Capability.WRITE, Capability.SEEKABLE_READ, Capability.MOVE_WITHIN, Capability.DELETE_TREE)
+        override val capabilities = setOf(Capability.WRITE, Capability.SEEKABLE_READ, Capability.MOVE_WITHIN, Capability.DELETE_TREE, Capability.NO_SYMLINKS)
 
         private suspend fun <T> withSession(path: VfsPath, block: (Session, RemoteConnection) -> T): T = remoteIo {
             val connection = connection(id, path)

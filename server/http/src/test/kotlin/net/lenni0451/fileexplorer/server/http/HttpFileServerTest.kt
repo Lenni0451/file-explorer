@@ -123,8 +123,8 @@ class HttpFileServerTest {
             header("X-Requested-With", "fe")
         }.status).isEqualTo(HttpStatusCode.Forbidden)
         val listing = client.get("/api/list?path=/").bodyAsText()
-        assertThat(listing).doesNotContain("link")
-        assertThat(listing).doesNotContain("alias.txt")
+        assertThat(listing).contains("alias.txt")
+        assertThat(listing).contains("\"link\":true")
         val bytes = client.get("/zip?path=/").bodyAsBytes()
         val names = ZipInputStream(bytes.inputStream()).use { zip ->
             generateSequence { zip.nextEntry }.map { it.name }.toList()
@@ -132,6 +132,20 @@ class HttpFileServerTest {
         assertThat(names).containsExactly("ordinary.txt")
         assertThat(secret.readText()).isEqualTo("keep")
         assertThat(outside.list()).asList().containsExactly("secret.txt")
+    }
+
+    @Test
+    fun zipFollowsLinksInsideTheShareWithoutGoingRoundInCircles() = serve { root ->
+        File(root, "A").mkdir()
+        File(root, "A/one.txt").writeText("1")
+        Files.createSymbolicLink(File(root, "A/back").toPath(), root.toPath())
+        Files.createSymbolicLink(File(root, "A/copy.txt").toPath(), File(root, "A/one.txt").toPath())
+        Files.createSymbolicLink(File(root, "A/broken").toPath(), File(root, "missing").toPath())
+
+        val bytes = client.get("/zip?path=/").bodyAsBytes()
+        val names = ZipInputStream(bytes.inputStream()).use { zip -> generateSequence { zip.nextEntry }.map { it.name }.toList() }
+
+        assertThat(names).containsExactly("A/", "A/copy.txt", "A/one.txt")
     }
 
     @Test

@@ -127,6 +127,12 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
         }
     }
 
+    // Not for paths read with elevated rights: this process may not see where their links lead.
+    override suspend fun realPath(path: VfsPath): VfsPath? = io {
+        if (elevatedFor(path) != null) null
+        else runCatching { VfsPath.local(path.toFile().toPath().toRealPath().toString()) }.getOrNull()
+    }
+
     override suspend fun createDirectory(path: VfsPath) = io {
         elevatedFor(path)?.let { return@io it.createDirectory(path.path) }
         orElevated({

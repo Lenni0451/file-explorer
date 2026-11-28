@@ -189,6 +189,12 @@ fun ServerScreen(onBack: () -> Unit, viewModel: ServerViewModel = hiltViewModel(
                 onCheckedChange = viewModel::setShowHidden,
             )
             SettingsSwitchItem(
+                title = stringResource(R.string.server_follow_links),
+                summary = stringResource(R.string.server_follow_links_summary),
+                checked = settings.followLinks,
+                onCheckedChange = viewModel::setFollowLinks,
+            )
+            SettingsSwitchItem(
                 title = stringResource(R.string.server_anonymous),
                 summary = stringResource(R.string.server_anonymous_summary),
                 checked = settings.anonymous,

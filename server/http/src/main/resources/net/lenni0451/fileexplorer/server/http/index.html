@@ -45,6 +45,9 @@
   td.size, td.date { color: var(--muted); white-space: nowrap; font-size: 13px; }
   svg.icon { width: 22px; height: 22px; flex: none; fill: var(--muted); }
   svg.icon.folder { fill: var(--accent); }
+  .linked { position: relative; display: flex; flex: none; }
+  .linked svg.badge { position: absolute; left: -3px; bottom: -3px; width: 12px; height: 12px; fill: none; stroke: currentColor;
+    stroke-width: 3; background: Canvas; border-radius: 3px; }
   .empty { padding: 40px; text-align: center; color: var(--muted); }
   #drop { position: fixed; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center;
     background: color-mix(in srgb, var(--accent) 20%, transparent); border: 3px dashed var(--accent); font-size: 20px; }
@@ -136,6 +139,7 @@ document.querySelectorAll("[data-t-label]").forEach(el => el.setAttribute("aria-
 document.title = t("app_name");
 
 const ICON_FOLDER = '<svg class="icon folder" viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>';
+const ICON_LINK = '<svg class="badge" viewBox="0 0 24 24"><path d="M6 18 18 6M8 6h10v10"/></svg>';
 const ICON_FILE = '<svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"/></svg>';
 let state = { path: "/", entries: [], readOnly: true, recycleBin: false, viewInBrowser: false, binarySizes: true, selected: new Set(), sort: "name", asc: true };
 
@@ -213,7 +217,9 @@ function render() {
     const a = tr.querySelector("a"); a.href = href; if (!e.dir) a.target = "_blank";
     // Files the browser can't show would just be downloaded: offer that (or opening anyway) instead.
     if (!e.dir && state.viewInBrowser && !e.view) a.onclick = ev => { ev.preventDefault(); showInfo(e, full); };
-    a.innerHTML = e.dir ? ICON_FOLDER : ICON_FILE; const label = document.createElement("span"); label.textContent = e.name; a.append(label);
+    a.innerHTML = e.dir ? ICON_FOLDER : ICON_FILE;
+    if (e.link) { const icon = document.createElement("span"); icon.className = "linked"; icon.append(a.firstChild); icon.insertAdjacentHTML("beforeend", ICON_LINK); a.append(icon); }
+    const label = document.createElement("span"); label.textContent = e.name; a.append(label);
     tr.querySelector(".size").textContent = e.dir ? "" : formatSize(e.size);
     tr.querySelector(".date").textContent = formatDate(e.modified);
     rows.append(tr);

@@ -114,6 +114,7 @@ private class VfsView(private val access: ServerAccess) : FileSystemView {
         val target = access.resolveSegments(dir, cwd) ?: return false
         val entry = stat(target) ?: return false
         if (!entry.isDirectory) return false
+        if (entry.isSymlink && !runBlocking { access.canOpen(access.pathOf(target)) }) return false
         cwd = target
         return true
     }
@@ -131,7 +132,18 @@ private class VfsView(private val access: ServerAccess) : FileSystemView {
 
     fun stat(segments: List<String>): FileEntry? =
         if (segments.isEmpty()) FileEntry(access.root, isDirectory = true)
-        else runBlocking { runCatching { access.fileSystem.stat(access.pathOf(segments)) }.getOrNull() }
+        else runBlocking {
+            val path = access.pathOf(segments)
+            try {
+                access.fileSystem.stat(path)
+            } catch (_: VfsException.AccessDenied) {
+                // A link that may not be followed can still be renamed or deleted: take it from its folder.
+                runCatching { access.fileSystem.list(access.pathOf(segments.dropLast(1))) }.getOrNull()
+                    ?.firstOrNull { it.path == path && it.isSymlink }
+            } catch (_: VfsException) {
+                null
+            }
+        }
 }
 
 private class VfsFtpFile(
@@ -170,7 +182,8 @@ private class VfsFtpFile(
      */
     override fun delete(): Boolean {
         if (!isRemovable()) return false
-        if (isDirectory()) {
+        // A link to a folder goes as a whole: what it points to isn't touched.
+        if (isDirectory() && entry?.isSymlink != true) {
             if (runCatching { runBlocking { fs.list(path) } }.getOrNull()?.isNotEmpty() != false) return false
             return vfs { fs.delete(path) }
         }

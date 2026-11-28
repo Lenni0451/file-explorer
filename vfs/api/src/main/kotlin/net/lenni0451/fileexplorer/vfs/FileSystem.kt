@@ -12,6 +12,9 @@ enum class Capability {
     /** [FileSystem.stat] reliably identifies symbolic links even when other metadata describes their target. */
     SYMLINK_STAT,
 
+    /** There are no symbolic links in this file system, so paths never lead anywhere else. */
+    NO_SYMLINKS,
+
     /** [FileSystem.move] works for arbitrary targets inside this file system (no copy needed). */
     MOVE_WITHIN,
 
@@ -43,6 +46,9 @@ interface FileSystem {
      */
     suspend fun scan(dir: VfsPath): List<FileEntry> = list(dir)
     suspend fun stat(path: VfsPath): FileEntry?
+
+    /** [path] with every symbolic link in it resolved, or null if it doesn't exist or this can't be told for sure. */
+    suspend fun realPath(path: VfsPath): VfsPath? = null
     suspend fun createDirectory(path: VfsPath)
     suspend fun createFile(path: VfsPath)
 

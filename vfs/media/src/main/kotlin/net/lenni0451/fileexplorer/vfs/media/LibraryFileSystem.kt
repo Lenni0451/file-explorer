@@ -51,7 +51,7 @@ class LibraryFileSystem @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : FileSystem, FileSystemProvider {
     override val scheme: String = SCHEME
-    override val capabilities = emptySet<Capability>()
+    override val capabilities = setOf(Capability.NO_SYMLINKS)
 
     override fun fileSystemFor(path: VfsPath): FileSystem = this
 

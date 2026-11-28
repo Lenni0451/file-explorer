@@ -28,7 +28,7 @@ import javax.inject.Singleton
 @Singleton
 class ContentFileSystem @Inject constructor(@ApplicationContext private val context: Context) : FileSystem, FileSystemProvider {
     override val scheme: String = ContentResolver.SCHEME_CONTENT
-    override val capabilities: Set<Capability> = setOf(Capability.WRITE, Capability.SEEKABLE_READ)
+    override val capabilities: Set<Capability> = setOf(Capability.WRITE, Capability.SEEKABLE_READ, Capability.NO_SYMLINKS)
 
     override fun fileSystemFor(path: VfsPath): FileSystem = this
 

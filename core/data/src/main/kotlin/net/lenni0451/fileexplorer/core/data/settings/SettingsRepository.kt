@@ -360,6 +360,7 @@ class SettingsRepository @Inject constructor(
             password = p[Keys.SERVER_PASSWORD]?.let(vault::decrypt) ?: d.password,
             readOnly = p[Keys.SERVER_READ_ONLY] ?: d.readOnly,
             showHidden = p[Keys.SERVER_SHOW_HIDDEN] ?: d.showHidden,
+            followLinks = p[Keys.SERVER_FOLLOW_LINKS] ?: d.followLinks,
             root = p[Keys.SERVER_ROOT] ?: d.root,
             stayAwake = p[Keys.SERVER_STAY_AWAKE] ?: d.stayAwake,
             recycleBin = p[Keys.SERVER_RECYCLE_BIN] ?: d.recycleBin,
@@ -376,6 +377,7 @@ class SettingsRepository @Inject constructor(
     suspend fun setServerPassword(value: String) = dataStore.edit { it[Keys.SERVER_PASSWORD] = vault.encrypt(value) }
     suspend fun setServerReadOnly(value: Boolean) = dataStore.edit { it[Keys.SERVER_READ_ONLY] = value }
     suspend fun setServerShowHidden(value: Boolean) = dataStore.edit { it[Keys.SERVER_SHOW_HIDDEN] = value }
+    suspend fun setServerFollowLinks(value: Boolean) = dataStore.edit { it[Keys.SERVER_FOLLOW_LINKS] = value }
     suspend fun setServerRoot(value: String) = dataStore.edit { it[Keys.SERVER_ROOT] = value }
     suspend fun setServerStayAwake(value: Boolean) = dataStore.edit { it[Keys.SERVER_STAY_AWAKE] = value }
     suspend fun setServerRecycleBin(value: Boolean) = dataStore.edit { it[Keys.SERVER_RECYCLE_BIN] = value }
@@ -496,6 +498,7 @@ class SettingsRepository @Inject constructor(
         val SERVER_SHOW_HIDDEN = booleanPreferencesKey("server.show_hidden")
         val SERVER_ROOT = stringPreferencesKey("server.root")
         val SERVER_STAY_AWAKE = booleanPreferencesKey("server.stay_awake")
+        val SERVER_FOLLOW_LINKS = booleanPreferencesKey("server.follow_links")
         val SERVER_RECYCLE_BIN = booleanPreferencesKey("server.recycle_bin")
         val SERVER_VIEW_IN_BROWSER = booleanPreferencesKey("server.view_in_browser")
     }

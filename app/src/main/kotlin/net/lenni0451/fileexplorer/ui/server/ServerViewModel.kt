@@ -65,6 +65,7 @@ class ServerViewModel @Inject constructor(
     fun setPassword(value: String) = edit { settings.setServerPassword(value) }
     fun setReadOnly(value: Boolean) = edit { settings.setServerReadOnly(value) }
     fun setShowHidden(value: Boolean) = edit { settings.setServerShowHidden(value) }
+    fun setFollowLinks(value: Boolean) = edit { settings.setServerFollowLinks(value) }
     fun setStayAwake(value: Boolean) = edit { settings.setServerStayAwake(value) }
     fun setRecycleBin(value: Boolean) = edit { settings.setServerRecycleBin(value) }
     fun setViewInBrowser(value: Boolean) = edit { settings.setServerViewInBrowser(value) }

@@ -39,7 +39,7 @@ class ArchiveFileSystem(
     private val tempDir: File,
 ) : FileSystem, FileSystemProvider {
     override val scheme: String = ArchivePaths.SCHEME
-    override val capabilities: Set<Capability> = emptySet()
+    override val capabilities: Set<Capability> = setOf(Capability.NO_SYMLINKS)
 
     /** One view per editable zip: callers compare file systems by identity (moves within one, locks). */
     private val zipViews = ConcurrentHashMap<VfsPath, ZipView>()
@@ -257,7 +257,7 @@ class ArchiveFileSystem(
      * password and the same encryption).
      */
     private inner class ZipView(private val archive: VfsPath) : FileSystem {
-        override val capabilities = setOf(Capability.WRITE, Capability.MOVE_WITHIN, Capability.WRITE_ON_CLOSE, Capability.DELETE_TREE)
+        override val capabilities = setOf(Capability.WRITE, Capability.MOVE_WITHIN, Capability.WRITE_ON_CLOSE, Capability.DELETE_TREE, Capability.NO_SYMLINKS)
         private val lock = Mutex()
         private val file = File(archive.path)
 

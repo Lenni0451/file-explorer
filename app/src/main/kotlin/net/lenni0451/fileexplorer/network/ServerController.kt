@@ -139,6 +139,7 @@ class ServerController @Inject constructor(
             root = root,
             readOnly = config.readOnly,
             showHidden = config.showHidden,
+            followLinks = config.followLinks,
             credentials = if (config.anonymous) null else Credentials(config.username, config.password),
             remover = { path ->
                 if (recycleBin) RecycleBin.moveToTrash(vfs, trash, path) else vfs.fileSystemFor(path).delete(path)

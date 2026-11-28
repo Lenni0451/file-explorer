@@ -9,6 +9,9 @@ import net.lenni0451.fileexplorer.vfs.VfsRegistry
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+
+private const val LISTING_NANOS = 5_000_000_000L
 
 /** Login for the servers; `null` credentials in [ServerAccess] mean anyone may connect. */
 data class Credentials(val username: String, val password: String) {
@@ -19,8 +22,12 @@ data class Credentials(val username: String, val password: String) {
  * What clients of the FTP and HTTP server may see and do: everything below [root], nothing above it.
  *
  * Client paths are `/`-separated and relative to [root]; `.` and `..` are resolved but never leave it.
- * Without [showHidden], names starting with a dot are neither listed nor reachable. Links below the selected
- * root are never exposed. Backslashes are rejected because some backends interpret them as path separators.
+ * Without [showHidden], names starting with a dot are neither listed nor reachable. Backslashes are rejected
+ * because some backends interpret them as path separators.
+ *
+ * Symbolic links are listed. One that leads to somewhere inside [root] works like what it points to; one that
+ * leads outside (or where that can't be told, as on SMB, FTP and SFTP) only with [followLinks]. Renaming and
+ * deleting act on the link itself either way.
  */
 class ServerAccess(
     private val registry: VfsRegistry,
@@ -32,12 +39,15 @@ class ServerAccess(
     private val remover: (suspend (VfsPath) -> Unit)? = null,
     /** Whether [remover] keeps deleted items restorable, so clients can say so before deleting. */
     val keepsDeleted: Boolean = false,
+    /** Follow symbolic links that lead out of [root]. */
+    val followLinks: Boolean = false,
 ) {
     /** Deletes [path] (with its contents) the way the user chose: for good or into the recycle bin. */
     suspend fun remove(path: VfsPath) {
         if (remover != null) {
-            checkMutation(path)
+            checkMutation(path, followLast = false)
             checkTree(path)
+            listings.clear()
             remover.invoke(path)
         } else {
             fileSystem.delete(path)
@@ -46,12 +56,26 @@ class ServerAccess(
 
     private val base: FileSystem by lazy { registry.fileSystemFor(root) }
 
+    private class Listing(val at: Long, val entries: Map<VfsPath, FileEntry>)
+
+    private val listings = ConcurrentHashMap<VfsPath, Listing>()
+
+    /** Whether [path] may be opened, links on the way included. */
+    suspend fun canOpen(path: VfsPath): Boolean = try {
+        checkPath(path)
+        true
+    } catch (_: VfsException) {
+        false
+    }
+
+    suspend fun realPath(path: VfsPath): VfsPath? = base.realPath(path)
+
     /** Every server operation checks the boundary, including paths guessed without listing a folder first. */
     val fileSystem: FileSystem by lazy {
         object : FileSystem by base {
             override suspend fun list(dir: VfsPath): List<FileEntry> {
                 checkPath(dir)
-                return base.list(dir).filter { it.path.parent == dir && isVisible(it) }
+                return base.list(dir).also { remember(dir, it) }.filter { it.path.parent == dir && isVisible(it) }
             }
 
             override suspend fun scan(dir: VfsPath): List<FileEntry> = list(dir)
@@ -77,20 +101,23 @@ class ServerAccess(
                 base.createDirectory(path)
             }
             override suspend fun rename(path: VfsPath, newName: String): VfsPath {
-                checkMutation(path)
-                checkMutation(path.sibling(newName))
+                checkMutation(path, followLast = false)
+                checkMutation(path.sibling(newName), followLast = false)
+                listings.clear()
                 return base.rename(path, newName)
             }
 
             override suspend fun move(source: VfsPath, target: VfsPath) {
-                checkMutation(source)
-                checkMutation(target)
+                checkMutation(source, followLast = false)
+                checkMutation(target, followLast = false)
+                listings.clear()
                 base.move(source, target)
             }
 
             override suspend fun delete(path: VfsPath) {
-                checkMutation(path)
+                checkMutation(path, followLast = false)
                 checkTree(path)
+                listings.clear()
                 base.delete(path)
             }
             override suspend fun freeSpace(path: VfsPath): Long? {
@@ -104,34 +131,63 @@ class ServerAccess(
         }
     }
 
-    private suspend fun checkPath(path: VfsPath) {
+    /** With [followLast] false the operation is on the last name itself, even if that is a link. */
+    private suspend fun checkPath(path: VfsPath, followLast: Boolean = true) {
         if (!root.isAncestorOrSelf(path)) throw VfsException.AccessDenied(path)
-        // The selected root may itself be an alias chosen by the user. Links below that root are never
-        // followed: lexical containment alone does not describe where the OS/server will open a file.
+        val names = path.segments.drop(root.segments.size)
+        if (names.any { '\\' in it }) throw VfsException.AccessDenied(path)
+        if (Capability.NO_SYMLINKS in base.capabilities) return
+        // The selected root may itself be an alias chosen by the user; only what is below it is checked.
         var current = root
-        for (name in path.segments.drop(root.segments.size)) {
-            if ('\\' in name) throw VfsException.AccessDenied(path)
+        names.forEachIndexed { index, name ->
+            val last = index == names.lastIndex
             val child = current.child(name)
-            val entry = if (Capability.SYMLINK_STAT in base.capabilities) {
-                base.stat(child)
-            } else {
-                // Some protocols follow links when statting by name but identify them in directory listings.
-                val listed = base.list(current).firstOrNull { it.path == child }
-                if (listed == null && base.stat(child) != null) throw VfsException.AccessDenied(path)
-                listed
+            val entry = lookUp(current, child)
+            if (entry == null) {
+                if (last) return
+                throw VfsException.NotFound(path)
             }
-            if (entry?.isSymlink == true) throw VfsException.AccessDenied(path)
-            if (entry == null && child != path) throw VfsException.NotFound(path)
+            if (entry.isSymlink && (followLast || !last) && !mayFollow(child)) throw VfsException.AccessDenied(path)
             current = child
         }
     }
 
-    private suspend fun checkMutation(path: VfsPath) {
-        if (readOnly || path == root) throw VfsException.AccessDenied(path)
-        checkPath(path)
+    private suspend fun lookUp(dir: VfsPath, child: VfsPath): FileEntry? {
+        if (Capability.SYMLINK_STAT in base.capabilities) return base.stat(child)
+        // Some protocols follow links when statting by name but identify them in directory listings. Those are
+        // kept for a moment: listing every folder on the way for every file makes remote shares crawl.
+        listings[dir]?.takeIf { System.nanoTime() - it.at < LISTING_NANOS }?.entries?.get(child)?.let { return it }
+        val listed = remember(dir, base.list(dir))[child]
+        if (listed == null && base.stat(child) != null) throw VfsException.AccessDenied(child)
+        return listed
     }
 
+    private fun remember(dir: VfsPath, entries: List<FileEntry>): Map<VfsPath, FileEntry> {
+        val byPath = entries.associateBy { it.path }
+        if (Capability.SYMLINK_STAT !in base.capabilities) listings[dir] = Listing(System.nanoTime(), byPath)
+        return byPath
+    }
+
+    private suspend fun mayFollow(link: VfsPath): Boolean {
+        if (followLinks) return true
+        val target = base.realPath(link) ?: return false
+        val shared = base.realPath(root) ?: return false
+        return shared.isAncestorOrSelf(target) &&
+            (showHidden || target.segments.drop(shared.segments.size).none { it.startsWith(".") })
+    }
+
+    private suspend fun checkMutation(path: VfsPath, followLast: Boolean = true) {
+        if (readOnly || path == root) throw VfsException.AccessDenied(path)
+        checkPath(path, followLast)
+    }
+
+    /**
+     * Before deleting a folder where it isn't certain that deleting leaves link targets alone: none may be in it.
+     * Local folders and SFTP delete the link itself.
+     */
     private suspend fun checkTree(path: VfsPath) {
+        val safe = followLinks || Capability.SYMLINK_STAT in base.capabilities || Capability.NO_SYMLINKS in base.capabilities
+        if (safe) return
         checkPath(path)
         if (base.stat(path)?.isDirectory != true) return
         for (child in base.list(path)) {
@@ -178,7 +234,7 @@ class ServerAccess(
     fun clientPath(path: VfsPath): String = "/" + path.segments.drop(root.segments.size).joinToString("/")
 
     fun isVisible(entry: FileEntry): Boolean =
-        !entry.isSymlink && '\\' !in entry.name && (showHidden || !entry.name.startsWith("."))
+        '\\' !in entry.name && (showHidden || !entry.name.startsWith("."))
 }
 
 /** Whether clients may use [name] for a file directly inside a folder. */

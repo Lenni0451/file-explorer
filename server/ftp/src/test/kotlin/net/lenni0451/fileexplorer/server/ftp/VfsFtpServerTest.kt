@@ -86,13 +86,17 @@ class VfsFtpServerTest {
         Files.createSymbolicLink(File(root, "alias.txt").toPath(), secret.toPath())
         val ftp = client(port)
         try {
-            assertThat(ftp.listFiles().map { it.name }).containsExactly("ordinary.txt")
+            assertThat(ftp.listFiles().map { it.name }).containsExactly("alias.txt", "link", "ordinary.txt")
             assertThat(ftp.changeWorkingDirectory("/link")).isFalse()
             assertThat(ftp.retrieveFile("/link/secret.txt", ByteArrayOutputStream())).isFalse()
             assertThat(ftp.retrieveFile("/alias.txt", ByteArrayOutputStream())).isFalse()
             assertThat(ftp.storeFile("/link/new.txt", ByteArrayInputStream("bad".toByteArray()))).isFalse()
             assertThat(ftp.deleteFile("/link/secret.txt")).isFalse()
             assertThat(ftp.rename("/ordinary.txt", "/link/moved.txt")).isFalse()
+            // The links themselves can go; what they point to stays.
+            assertThat(ftp.deleteFile("/alias.txt")).isTrue()
+            assertThat(ftp.removeDirectory("/link")).isTrue()
+            assertThat(root.list()).asList().containsExactly("ordinary.txt")
             assertThat(secret.readText()).isEqualTo("keep")
             assertThat(outside.list()).asList().containsExactly("secret.txt")
         } finally {

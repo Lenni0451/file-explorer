@@ -31,8 +31,9 @@ class ServerContainmentTest {
         val fs = access.fileSystem
         val link = access.root.child("link")
 
-        assertThat(fs.list(access.root).map { it.name }).containsExactly("ordinary.txt")
+        assertThat(fs.list(access.root).map { it.name to it.isSymlink }).containsExactly("ordinary.txt" to false, "link" to true)
         denied { fs.stat(link) }
+        assertThat(access.canOpen(link)).isFalse()
         denied { fs.list(link) }
         denied { fs.openRead(link.child("secret.txt")).close() }
         denied { fs.openWrite(link.child("secret.txt")).use { it.write("bad".toByteArray()) } }
@@ -50,26 +51,106 @@ class ServerContainmentTest {
     }
 
     @Test
-    fun fileAndDanglingLinksStayHiddenEvenWhenHiddenFilesAreShown(): Unit = runBlocking {
+    fun fileAndDanglingLinksThatLeadOutsideAreListedButNotOpened(): Unit = runBlocking {
         val shared = tmp.newFolder("shared")
         val secret = tmp.newFile("secret.txt").apply { writeText("keep") }
         Files.createSymbolicLink(File(shared, "alias.txt").toPath(), secret.toPath())
         Files.createSymbolicLink(File(shared, "broken").toPath(), File(tmp.root, "missing").toPath())
         val access = access(shared)
 
-        assertThat(access.fileSystem.list(access.root)).isEmpty()
+        assertThat(access.fileSystem.list(access.root).map { it.name }).containsExactly("alias.txt", "broken")
         denied { access.fileSystem.openRead(access.root.child("alias.txt")).close() }
         denied { access.fileSystem.stat(access.root.child("broken")) }
     }
 
     @Test
-    fun removalRejectsNestedLinksBeforeCallingCustomRemover(): Unit = runBlocking {
+    fun linksInsideTheShareWorkLikeTheirTarget(): Unit = runBlocking {
+        val shared = tmp.newFolder("shared")
+        File(shared, "folder").mkdir()
+        File(shared, "folder/a.txt").writeText("a")
+        File(shared, ".secret").mkdir()
+        Files.createSymbolicLink(File(shared, "inside").toPath(), File(shared, "folder").toPath())
+        Files.createSymbolicLink(File(shared, "peek").toPath(), File(shared, ".secret").toPath())
+        val access = ServerAccess(VfsRegistry(listOf(LocalFileSystem())), VfsPath.local(shared.absolutePath), false, false, null)
+        val inside = access.root.child("inside")
+
+        assertThat(access.fileSystem.list(inside).map { it.name }).containsExactly("a.txt")
+        access.fileSystem.openWrite(inside.child("b.txt")).use { it.write("b".toByteArray()) }
+        assertThat(File(shared, "folder/b.txt").readText()).isEqualTo("b")
+        // Not a way around hidden files.
+        denied { access.fileSystem.list(access.root.child("peek")) }
+    }
+
+    @Test
+    fun followingLinksOutOfTheShareIsASetting(): Unit = runBlocking {
+        val shared = tmp.newFolder("shared")
+        val outside = tmp.newFolder("outside")
+        File(outside, "far.txt").writeText("far")
+        Files.createSymbolicLink(File(shared, "link").toPath(), outside.toPath())
+        val access = ServerAccess(
+            VfsRegistry(listOf(LocalFileSystem())), VfsPath.local(shared.absolutePath), false, false, null, followLinks = true,
+        )
+
+        val far = access.root.child("link").child("far.txt")
+        assertThat(access.fileSystem.openRead(far).use { it.readBytes().decodeToString() }).isEqualTo("far")
+    }
+
+    @Test
+    fun deletingALinkOrItsFolderLeavesTheTargetAlone(): Unit = runBlocking {
+        val shared = tmp.newFolder("shared")
+        val outside = tmp.newFolder("outside")
+        val kept = File(outside, "keep.txt").apply { writeText("keep") }
+        val folder = File(shared, "folder").apply { mkdir() }
+        Files.createSymbolicLink(File(folder, "nested").toPath(), outside.toPath())
+        Files.createSymbolicLink(File(shared, "link").toPath(), outside.toPath())
+        val access = access(shared)
+
+        access.remove(access.root.child("link"))
+        access.remove(access.root.child("folder"))
+
+        assertThat(shared.list()).isEmpty()
+        assertThat(kept.readText()).isEqualTo("keep")
+    }
+
+    @Test
+    fun listingsOfRemoteFoldersAreReused(): Unit = runBlocking {
+        val shared = tmp.newFolder("shared")
+        val deep = File(shared, "x/y").apply { mkdirs() }
+        repeat(20) { File(deep, "f$it").writeText("1") }
+        val local = LocalFileSystem()
+        var lists = 0
+        val remote = object : FileSystem by local, FileSystemProvider {
+            override val scheme = VfsPath.SCHEME_FILE
+            override val capabilities = local.capabilities - Capability.SYMLINK_STAT
+            override fun fileSystemFor(path: VfsPath): FileSystem = this
+            override suspend fun list(dir: VfsPath): List<FileEntry> {
+                lists++
+                return local.list(dir)
+            }
+        }
+        val access = access(shared, provider = remote)
+        val dir = access.root.child("x").child("y")
+
+        for (entry in access.fileSystem.list(dir)) access.fileSystem.openRead(entry.path).close()
+
+        // x, y and the files themselves: one listing each.
+        assertThat(lists).isEqualTo(3)
+    }
+
+    @Test
+    fun removalRejectsNestedLinksWhereDeletingMightFollowThem(): Unit = runBlocking {
         val shared = tmp.newFolder("shared")
         val folder = File(shared, "folder").apply { mkdir() }
         val outside = tmp.newFolder("outside")
         Files.createSymbolicLink(File(folder, "link").toPath(), outside.toPath())
         var called = false
-        val access = access(shared, remover = { called = true })
+        val local = LocalFileSystem()
+        val unsure = object : FileSystem by local, FileSystemProvider {
+            override val scheme = VfsPath.SCHEME_FILE
+            override val capabilities = local.capabilities - Capability.SYMLINK_STAT
+            override fun fileSystemFor(path: VfsPath): FileSystem = this
+        }
+        val access = access(shared, provider = unsure, remover = { called = true })
 
         denied { access.remove(access.root.child("folder")) }
         denied { access.fileSystem.delete(access.root.child("folder")) }

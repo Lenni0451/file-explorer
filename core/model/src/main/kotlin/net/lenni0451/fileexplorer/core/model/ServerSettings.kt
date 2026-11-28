@@ -13,6 +13,8 @@ data class ServerSettings(
     val password: String = "",
     val readOnly: Boolean = false,
     val showHidden: Boolean = false,
+    /** Follow symbolic links that lead out of the shared folder. */
+    val followLinks: Boolean = false,
     /** The shared folder as a VFS path string; empty for the main storage. */
     val root: String = "",
     /** Wake and Wi-Fi locks, so the servers keep answering with the screen off. */
