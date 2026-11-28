@@ -13,6 +13,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import net.lenni0451.fileexplorer.core.data.db.AppDatabase
 import net.lenni0451.fileexplorer.core.data.db.BookmarkDao
+import net.lenni0451.fileexplorer.core.data.db.DocumentPositionDao
 import net.lenni0451.fileexplorer.core.data.db.FolderViewOverrideDao
 import net.lenni0451.fileexplorer.core.data.db.MediaPositionDao
 import net.lenni0451.fileexplorer.core.data.db.OpenWithDao
@@ -50,4 +51,7 @@ object DataModule {
 
     @Provides
     fun provideRemoteConnectionDao(db: AppDatabase): RemoteConnectionDao = db.remoteConnections()
+
+    @Provides
+    fun provideDocumentPositionDao(db: AppDatabase): DocumentPositionDao = db.documentPositions()
 }

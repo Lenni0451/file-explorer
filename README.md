@@ -46,7 +46,8 @@ Package: `net.lenni0451.fileexplorer` · Android 8.0 (API 26) and newer, built a
   picture-in-picture, background playback, mini player; HEVC, AV1, AC3 and Blu-ray/camcorder `.m2ts` included
 - Text editor with encodings, line endings, find and replace, undo; files over 1 MiB open read-only line by line
 - Hex editor for files of any size
-- PDF viewer with zoom (sharp at any zoom level), page jumps and password-protected documents (Android 15+)
+- PDF viewer with zoom (sharp at any zoom level), table of contents, page overview, scroll handle, links, reopening
+  where you left off, password-protected documents, search and text selection (the last three on Android 15+)
 - APK files show their details first: name, version compared with the installed one, permissions, Install
 - The built-in viewers appear in "Open with" and can optionally be offered to other apps
 - Own "Open with" chooser that learns which apps you use; file picker and "Save to" share target for other apps

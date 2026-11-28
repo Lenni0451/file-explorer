@@ -13,6 +13,8 @@ data class ViewerSettings(
     val builtInTextEditor: Boolean = true,
     /** Tapping a PDF opens the built-in viewer instead of the "Open with" chooser. */
     val builtInPdfViewer: Boolean = true,
+    /** A PDF opens again where it was left (page, zoom). */
+    val pdfRememberPosition: Boolean = true,
 )
 
 /** The built-in text editor. [fontSize] in sp. */

@@ -3,11 +3,17 @@ package net.lenni0451.fileexplorer.ui.pdf
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Matrix
+import android.graphics.Point
+import android.graphics.PointF
+import android.graphics.RectF
 import android.graphics.pdf.LoadParams
 import android.graphics.pdf.PdfRenderer
+import android.graphics.pdf.models.selection.SelectionBoundary
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.LruCache
+import androidx.annotation.ChecksSdkIntAtLeast
+import androidx.annotation.RequiresApi
 import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -21,6 +27,16 @@ import kotlin.coroutines.coroutineContext
 data class PageSize(val width: Int, val height: Int) {
     val aspect: Float get() = if (width > 0) height.toFloat() / width else 1.414f
 }
+
+/** Text search, selection and links: the platform's renderer can read text only from Android 15 on. */
+@ChecksSdkIntAtLeast(api = Build.VERSION_CODES.VANILLA_ICE_CREAM)
+fun pdfTextSupported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+
+/** A link on a page: [bounds] in PDF points from the page's top left; it goes to [page] (and [top]) or to [uri]. */
+class PdfLink(val bounds: List<RectF>, val page: Int?, val top: Float?, val uri: String?)
+
+/** Selected text on [page], and the [bounds] of its lines in PDF points. */
+data class PdfSelection(val page: Int, val text: String, val bounds: List<RectF>)
 
 /** The document needs a password: none was given ([wrong] false) or the given one is wrong. */
 class PdfPasswordException(val wrong: Boolean) : Exception()
@@ -41,7 +57,80 @@ class PdfDocument private constructor(
     private val pageCache = object : LruCache<Int, Bitmap>(CACHE_BYTES) {
         override fun sizeOf(key: Int, value: Bitmap) = value.allocationByteCount
     }
+    /** Small whole pages for the page overview, separate so they don't push the reading view's pages out. */
+    private val thumbnailCache = object : LruCache<Int, Bitmap>(THUMBNAIL_CACHE_BYTES) {
+        override fun sizeOf(key: Int, value: Bitmap) = value.allocationByteCount
+    }
+    private val linkCache = HashMap<Int, List<PdfLink>>()
     private var closed = false
+
+    fun cachedThumbnail(index: Int, width: Int): Bitmap? = thumbnailCache.get(index)?.takeIf { it.width == width }
+
+    /** Page [index] as a thumbnail [width] pixels wide (cached separately from the reading view). */
+    suspend fun renderThumbnail(index: Int, width: Int): Bitmap? {
+        cachedThumbnail(index, width)?.let { return it }
+        val size = pages[index]
+        val height = (width * size.aspect).toInt().coerceAtLeast(1)
+        val bitmap = render(index, width, height) { matrix ->
+            matrix.setScale(width.toFloat() / size.width, height.toFloat() / size.height)
+        } ?: return null
+        thumbnailCache.put(index, bitmap)
+        return bitmap
+    }
+
+    /** Where [query] is on page [index]: one list of line boxes per match, in PDF points. */
+    @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    suspend fun search(index: Int, query: String): List<List<RectF>> = onPage(index) { page ->
+        page.searchText(query).map { it.bounds }
+    } ?: emptyList()
+
+    /** The links on page [index] (cached). */
+    @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    suspend fun links(index: Int): List<PdfLink> {
+        linkCache[index]?.let { return it }
+        return onPage(index) { page ->
+            val gotos = page.gotoLinks.map { link ->
+                val destination = link.destination
+                PdfLink(link.bounds, destination.pageNumber, destination.yCoordinate, null)
+            }
+            val uris = page.linkContents.map { PdfLink(it.bounds, null, null, it.uri.toString()) }
+            (gotos + uris).also { linkCache[index] = it }
+        } ?: emptyList()
+    }
+
+    /** Selects the text on page [index] from [start] to [stop] (PDF points); the same point twice selects a word. */
+    @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    suspend fun select(index: Int, start: PointF, stop: PointF): PdfSelection? = onPage(index) { page ->
+        val selection = page.selectContent(
+            SelectionBoundary(Point(start.x.toInt(), start.y.toInt())),
+            SelectionBoundary(Point(stop.x.toInt(), stop.y.toInt())),
+        ) ?: return@onPage null
+        selection.toModel(index)
+    }
+
+    /** All text on page [index]. */
+    @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    suspend fun selectPage(index: Int): PdfSelection? = onPage(index) { page ->
+        val text = page.textContents.joinToString("") { it.text }
+        if (text.isEmpty()) return@onPage null
+        page.selectContent(SelectionBoundary(0), SelectionBoundary(text.length))?.toModel(index)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    private fun android.graphics.pdf.models.selection.PageSelection.toModel(index: Int): PdfSelection? {
+        val contents = selectedTextContents
+        val text = contents.joinToString("") { it.text }
+        if (text.isBlank()) return null
+        return PdfSelection(index, text, contents.flatMap { it.bounds })
+    }
+
+    /** Runs [block] with page [index] open, on the renderer's thread; null once closed or if the page fails. */
+    private suspend fun <T> onPage(index: Int, block: (PdfRenderer.Page) -> T): T? = withContext(dispatcher) {
+        coroutineContext.ensureActive()
+        if (closed || index !in pages.indices) return@withContext null
+        // A malformed page makes the native side throw; that page just has no text then.
+        runCatching { renderer.openPage(index).use(block) }.getOrNull()
+    }
 
     fun cachedPage(index: Int, width: Int): Bitmap? = pageCache.get(index)?.takeIf { it.width == width }
 
@@ -91,12 +180,14 @@ class PdfDocument private constructor(
             closed = true
             runCatching { renderer.close() }
             pageCache.evictAll()
+            thumbnailCache.evictAll()
             dispatcher.close()
         }
     }
 
     companion object {
         private const val CACHE_BYTES = 64 * 1024 * 1024
+        private const val THUMBNAIL_CACHE_BYTES = 24 * 1024 * 1024
 
         /** Opens the PDF in [fd] (taking it over), with [password] if it is protected. */
         suspend fun open(fd: ParcelFileDescriptor, password: String?): PdfDocument {

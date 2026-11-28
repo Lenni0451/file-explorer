@@ -55,7 +55,8 @@ viewers offered to other apps through disabled-by-default activity aliases), `Pl
 `FileOpener` decides how a tapped file opens; `OpenWithController` is the own "Open with" chooser.
 `BrowserPanes` shows one `BrowserScreen` or, on windows at least 640 dp wide, two (the second with its own
 `BrowserViewModel`, created with the `secondPane` argument). Installed apps come from `InstalledApps`; the PDF viewer
-renders with the platform's `PdfRenderer` on a thread of its own (`PdfDocument`).
+renders with the platform's `PdfRenderer` on a thread of its own (`PdfDocument`); the outline and link annotations,
+which the renderer doesn't give (or not on every version), come from a small parser of our own (`PdfStructure`).
 
 **Media.** Media3 ExoPlayer in `PlaybackService`. Network and archive files stream through `VfsDataSource`
 (`fevfs://` URIs); `M2tsDataSource` turns 192-byte BDAV packets (`.m2ts`) into plain transport streams.

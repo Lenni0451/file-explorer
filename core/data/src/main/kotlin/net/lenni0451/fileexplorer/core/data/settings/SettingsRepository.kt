@@ -255,11 +255,13 @@ class SettingsRepository @Inject constructor(
             networkThumbnails = p[Keys.NETWORK_THUMBNAILS] ?: d.networkThumbnails,
             builtInTextEditor = p[Keys.BUILT_IN_TEXT] ?: d.builtInTextEditor,
             builtInPdfViewer = p[Keys.BUILT_IN_PDF] ?: d.builtInPdfViewer,
+            pdfRememberPosition = p[Keys.PDF_REMEMBER_POSITION] ?: d.pdfRememberPosition,
         )
     }.distinctUntilChanged()
 
     suspend fun setBuiltInTextEditor(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_TEXT] = value }
     suspend fun setBuiltInPdfViewer(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_PDF] = value }
+    suspend fun setPdfRememberPosition(value: Boolean) = dataStore.edit { it[Keys.PDF_REMEMBER_POSITION] = value }
 
     // --- Text editor ---
 
@@ -455,6 +457,7 @@ class SettingsRepository @Inject constructor(
         val BUILT_IN_PLAYER = booleanPreferencesKey("viewer.player")
         val BUILT_IN_TEXT = booleanPreferencesKey("viewer.text")
         val BUILT_IN_PDF = booleanPreferencesKey("viewer.pdf")
+        val PDF_REMEMBER_POSITION = booleanPreferencesKey("viewer.pdf_remember_position")
         val EDITOR_WORD_WRAP = booleanPreferencesKey("editor.word_wrap")
         val EDITOR_LINE_NUMBERS = booleanPreferencesKey("editor.line_numbers")
         val EDITOR_FONT_SIZE = intPreferencesKey("editor.font_size")

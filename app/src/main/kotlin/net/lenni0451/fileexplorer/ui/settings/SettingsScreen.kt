@@ -411,6 +411,14 @@ fun SettingsCategoryScreen(
                 }
                 item {
                     SettingsSwitchItem(
+                        title = stringResource(R.string.settings_viewer_pdf_position),
+                        summary = stringResource(R.string.settings_viewer_pdf_position_summary),
+                        checked = viewers.pdfRememberPosition,
+                        onCheckedChange = viewModel::setPdfRememberPosition,
+                    )
+                }
+                item {
+                    SettingsSwitchItem(
                         title = stringResource(R.string.settings_viewer_archives),
                         summary = stringResource(R.string.settings_viewer_archives_summary),
                         checked = viewers.browseArchives,

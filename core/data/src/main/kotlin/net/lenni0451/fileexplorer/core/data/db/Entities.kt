@@ -142,6 +142,38 @@ interface MediaPositionDao {
     suspend fun clear()
 }
 
+// --- Document reading positions ---
+
+/** Where a document was left: the page, how far into it, the zoom and the sideways position (as fractions). */
+@Entity(tableName = "document_position", indices = [Index("updatedAt")])
+data class DocumentPositionEntity(
+    /** VfsPath string of the document. */
+    @PrimaryKey val path: String,
+    val page: Int,
+    /** How far the top of the screen is into [page], as a fraction of its height. */
+    val pageOffset: Float,
+    val zoom: Float,
+    /** The left edge of the screen in the zoomed page, as a fraction of its width. */
+    val offsetX: Float,
+    val updatedAt: Long,
+)
+
+@Dao
+interface DocumentPositionDao {
+    @Query("SELECT * FROM document_position WHERE path = :path")
+    suspend fun get(path: String): DocumentPositionEntity?
+
+    @Upsert
+    suspend fun upsert(position: DocumentPositionEntity)
+
+    /** Keeps the table small: only the most recent [keep] positions survive. */
+    @Query("DELETE FROM document_position WHERE path NOT IN (SELECT path FROM document_position ORDER BY updatedAt DESC LIMIT :keep)")
+    suspend fun trim(keep: Int)
+
+    @Query("DELETE FROM document_position")
+    suspend fun clear()
+}
+
 // --- Remote connections ---
 
 @Entity(tableName = "remote_connection")
