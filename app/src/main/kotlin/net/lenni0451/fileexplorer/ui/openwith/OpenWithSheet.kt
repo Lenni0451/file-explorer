@@ -27,6 +27,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -78,7 +79,8 @@ private fun OpenWithSheet(request: OpenRequest, controller: OpenWithController) 
     val apps by produceState<List<AppChoice>?>(null, request) { value = controller.appsFor(request) }
     var always by rememberSaveable(request.key) { mutableStateOf(false) }
 
-    ModalBottomSheet(onDismissRequest = controller::dismiss) {
+    // Opened as high as its content: half open, the apps at the end of a short list sat under the navigation bar.
+    ModalBottomSheet(onDismissRequest = controller::dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.padding(bottom = 16.dp)) {
             Text(
                 stringResource(R.string.open_with_title),
