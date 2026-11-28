@@ -70,13 +70,30 @@ Requirements:
 
 ```sh
 ./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
-./gradlew assembleRelease      # minified (R8); signed with the debug key for now
+./gradlew assembleRelease      # minified (R8); signed with the debug key unless a keystore is given
 ./gradlew installDebug         # onto a connected device
 ```
 
 Release builds are what to judge speed and animations by: debug builds are much slower in Compose. After
 installing a release build, `adb shell cmd package compile -m speed -f net.lenni0451.fileexplorer` gets it to
 full speed right away instead of after the next idle maintenance.
+
+## Releases
+
+Pushing a tag like `v1.2.3` (or `v1.2.3-beta1`, published as a pre-release) builds, tests and publishes a GitHub
+release with the APK. The tag is the app's version; its version code is derived from the three numbers, so a
+pre-release has the same code as its final release.
+
+Sign releases with a key of your own, otherwise every release gets a different debug key and can't be installed
+over the previous one. Create it once, keep a backup, and add these repository secrets
+(Settings → Secrets and variables → Actions):
+
+```sh
+keytool -genkeypair -keystore release.jks -alias fileexplorer -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 release.jks         # RELEASE_KEYSTORE_BASE64
+```
+
+`RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` are what you entered in `keytool`.
 
 ## Testing
 

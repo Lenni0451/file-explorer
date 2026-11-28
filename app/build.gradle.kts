@@ -5,6 +5,19 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Release builds get their version from the git tag (-PappVersion=1.2.3, optionally with a suffix like -beta1).
+val appVersion = providers.gradleProperty("appVersion").orNull
+val appVersionCode = appVersion?.let { version ->
+    val match = requireNotNull(Regex("""(\d{1,3})\.(\d{1,3})\.(\d{1,3})(-[0-9A-Za-z.-]+)?""").matchEntire(version)) {
+        "appVersion must look like 1.2.3 or 1.2.3-beta1, not '$version'"
+    }
+    val (major, minor, patch) = match.destructured
+    major.toInt() * 1_000_000 + minor.toInt() * 1_000 + patch.toInt()
+}
+
+// A keystore of one's own, given through the environment (see the release workflow).
+val releaseKeystore = providers.environmentVariable("RELEASE_KEYSTORE").orNull
+
 android {
     packaging {
         resources {
@@ -22,9 +35,20 @@ android {
 
     defaultConfig {
         applicationId = "net.lenni0451.fileexplorer"
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode ?: 1
+        versionName = appVersion ?: "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = providers.environmentVariable("RELEASE_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("RELEASE_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("RELEASE_KEY_PASSWORD").get()
+            }
+        }
     }
 
     buildTypes {
@@ -32,8 +56,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // TODO: real signing config before distributing; debug key keeps local release builds installable.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without a keystore the debug key keeps local release builds installable.
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
         }
     }
 
