@@ -35,10 +35,20 @@ class DragSelectState internal constructor() {
     internal var active by mutableStateOf(false)
     internal var pointer by mutableStateOf(Offset.Unspecified)
     internal var height = 0
+    /** Where the finger is, also before a drag starts. */
+    internal var finger = Offset.Unspecified
+    /** Where the drag started; edge scrolling waits until the finger has moved away from it. */
+    internal var origin = Offset.Unspecified
+    internal var moved = false
+    internal var slop = 0f
 
     /** Called from an item's long press; true if a drag follows. */
     fun start(): Boolean {
-        if (pressed) active = true
+        if (pressed) {
+            origin = finger
+            moved = false
+            active = true
+        }
         return active
     }
 }
@@ -76,6 +86,13 @@ fun Modifier.dragSelect(
                 withFrameNanos { }
                 val p = state.pointer
                 if (p == Offset.Unspecified) continue
+                // A long press near the bottom edge (or where the action bar appears with it) must not scroll on its
+                // own while the finger rests: only a finger that moved scrolls.
+                if (!state.moved) {
+                    if (state.origin == Offset.Unspecified || (p - state.origin).getDistance() > state.slop) {
+                        state.moved = true
+                    } else continue
+                }
                 val bottom = state.height - inset
                 val speed = when {
                     p.y < edge -> -maxSpeed * ((edge - p.y) / edge).coerceAtMost(1f)
@@ -93,10 +110,13 @@ fun Modifier.dragSelect(
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             state.pressed = true
             state.height = size.height
+            state.slop = viewConfiguration.touchSlop
+            state.finger = down.position
             try {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    state.finger = change.position
                     if (state.active) {
                         event.changes.forEach { it.consume() }
                         if (change.position != state.pointer) {
@@ -109,6 +129,7 @@ fun Modifier.dragSelect(
             } finally {
                 state.pressed = false
                 state.pointer = Offset.Unspecified
+                state.finger = Offset.Unspecified
                 if (state.active) {
                     state.active = false
                     currentOnEnd()
