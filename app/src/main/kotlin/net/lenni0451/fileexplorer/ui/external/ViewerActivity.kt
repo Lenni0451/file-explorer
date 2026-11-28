@@ -108,7 +108,7 @@ class ViewerActivity : ComponentActivity() {
                 }
             }.getOrNull()
         }
-        if (viewer == null || path == null) {
+        if (viewer == null || path == null || isPrivateFile(uri)) {
             finish()
             return
         }

@@ -4,6 +4,7 @@ import net.lenni0451.fileexplorer.ui.open.DownloadHost
 import android.content.ClipData
 import android.content.Intent
 import android.graphics.Color
+import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
@@ -156,19 +157,6 @@ class SaveActivity : ComponentActivity() {
         Toast.makeText(this, getString(R.string.external_saving_to, folder.name.ifEmpty { folder.path }), Toast.LENGTH_SHORT).show()
     }
 
-    /**
-     * A file:// URI into this app's own data (any app can send one): saving it would copy the app's private files,
-     * such as its database, to shared storage where the sender can read them.
-     */
-    private fun isPrivateFile(uri: Uri): Boolean {
-        if (uri.scheme != "file") return false
-        val path = uri.path ?: return true
-        val file = runCatching { java.io.File(path).canonicalFile }.getOrNull() ?: return true
-        val own = listOfNotNull(applicationInfo.dataDir, applicationInfo.deviceProtectedDataDir, filesDir.parent)
-            .mapNotNull { runCatching { java.io.File(it).canonicalFile }.getOrNull() }
-        return own.any { file.startsWith(it) }
-    }
-
     /** Shared text without a file becomes a .txt file named after its subject. */
     private suspend fun saveText(folder: VfsPath) {
         val body = text ?: return
@@ -185,4 +173,17 @@ class SaveActivity : ComponentActivity() {
         }
         Toast.makeText(this, if (ok) R.string.external_saved else R.string.external_save_failed, Toast.LENGTH_SHORT).show()
     }
+}
+
+/**
+ * A file:// URI into this app's own data (any app can send one): saving or opening it would expose or change the
+ * app's private files, such as its database.
+ */
+internal fun Context.isPrivateFile(uri: Uri): Boolean {
+    if (uri.scheme != "file") return false
+    val path = uri.path ?: return true
+    val file = runCatching { java.io.File(path).canonicalFile }.getOrNull() ?: return true
+    val own = listOfNotNull(applicationInfo.dataDir, applicationInfo.deviceProtectedDataDir, filesDir.parent)
+        .mapNotNull { runCatching { java.io.File(it).canonicalFile }.getOrNull() }
+    return own.any { file.startsWith(it) }
 }
