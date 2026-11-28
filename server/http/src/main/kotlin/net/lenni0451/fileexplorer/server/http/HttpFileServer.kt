@@ -231,7 +231,7 @@ fun Application.fileServer(access: ServerAccess, web: WebOptions = WebOptions())
                 runCatching { fs.delete(temp) }
                 throw e
             }
-            FileReplacement.commit(fs, temp, target, overwrite = call.parameters["overwrite"] == "1")
+            FileReplacement.commit(fs, temp, target, overwrite = call.parameters["overwrite"] == "1", discardIfNew = true)
             call.respond(HttpStatusCode.Created)
         }
 

@@ -36,6 +36,17 @@ class ReplacementFailureTest {
     }
 
     @Test
+    fun copyOfANewFileThatCannotBeNamedLeavesNothingBehind(): Unit = runBlocking {
+        val source = file("src/a.txt", "new")
+        val folder = File(tmp.root, "dst").apply { mkdirs() }
+        val job = runJob(FailCommit("a.txt"), OperationRequest.Copy(listOf(path(source)), path(folder)))
+
+        assertThat(job.status).isEqualTo(JobStatus.FAILED)
+        assertThat(source.readText()).isEqualTo("new")
+        assertThat(folder.list()).isEmpty()
+    }
+
+    @Test
     fun compressionRestoresOriginalAndKeepsCompletedArchiveWhenCommitFails(): Unit = runBlocking {
         val source = file("src/a.txt", "new")
         val target = file("dst/archive.zip", "old")

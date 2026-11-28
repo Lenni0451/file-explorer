@@ -282,7 +282,7 @@ internal object Operations {
             val tempSize = dstFs.stat(temp)?.size ?: -1
             if (tempSize >= 0 && tempSize != written) throw VfsException.Io("Size mismatch after writing ${entry.name}")
             complete = true
-            FileReplacement.commit(dstFs, temp, target, overwrite)
+            FileReplacement.commit(dstFs, temp, target, overwrite, discardIfNew = true)
         } catch (e: Throwable) {
             withContext(NonCancellable) {
                 if (!complete) runCatching { dstFs.delete(temp) }
@@ -596,7 +596,7 @@ internal object Operations {
                 writer.spooled?.let { file -> copyWithCheckpoints(ctx, file, out) }
             }
             complete = true
-            FileReplacement.commit(dstFs, temp, target, overwrite)
+            FileReplacement.commit(dstFs, temp, target, overwrite, discardIfNew = true)
         } catch (e: Throwable) {
             if (!complete) withContext(NonCancellable) { runCatching { dstFs.delete(temp) } }
             if (e is IOException) {

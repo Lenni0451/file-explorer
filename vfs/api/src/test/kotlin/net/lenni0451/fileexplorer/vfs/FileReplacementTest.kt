@@ -50,6 +50,43 @@ class FileReplacementTest {
     }
 
     @Test
+    fun failedCommitOfANewFileLeavesNothingWhenTheContentExistsElsewhere(): Unit = runBlocking {
+        val fs = files().apply { files.remove(target) }
+        fs.beforeRename = { _, _ -> throw VfsException.Io("Invalid name") }
+
+        val failure = runCatching {
+            FileReplacement.commit(fs, temp, target, overwrite = false, discardIfNew = true)
+        }.exceptionOrNull()
+
+        assertThat(failure!!.message).contains("Invalid name")
+        assertThat(failure.message).doesNotContain(temp.name)
+        assertThat(fs.files).isEmpty()
+    }
+
+    @Test
+    fun failedCommitOfANewFileKeepsContentThatMayBeTheOnlyCopy(): Unit = runBlocking {
+        val fs = files().apply { files.remove(target) }
+        fs.beforeRename = { _, _ -> throw VfsException.Io("Invalid name") }
+
+        val failure = failedCommit(fs)
+
+        assertThat(fs.files).containsExactly(temp, "new")
+        assertThat(failure.message).contains(temp.toString())
+    }
+
+    @Test
+    fun refusedCommitDiscardsOnlyTheStagingFile(): Unit = runBlocking {
+        val fs = files()
+
+        val failure = runCatching {
+            FileReplacement.commit(fs, temp, target, overwrite = false, discardIfNew = true)
+        }.exceptionOrNull()
+
+        assertThat(failure).isInstanceOf(VfsException.AlreadyExists::class.java)
+        assertThat(fs.files).containsExactly(target, "old")
+    }
+
+    @Test
     fun failureToStageOriginalPreservesBothFiles(): Unit = runBlocking {
         val fs = files()
         fs.beforeRename = { from, _ -> if (from == target) throw VfsException.Io("Backup refused") }

@@ -23,8 +23,11 @@ object FileReplacement {
      * Takes ownership of the completed [temp] file and renames it to [target]. The old file is moved aside and
      * restored on failure. If a commit or rollback fails, recovery files stay and their paths are in the error.
      * Cancellation while waiting to commit discards [temp]; once renaming starts, the commit/rollback finishes.
+     *
+     * With [discardIfNew] the content still exists elsewhere (the file being copied, the client uploading). If
+     * there is no previous file to protect then, a failed commit removes [temp] instead of leaving it behind.
      */
-    suspend fun commit(fs: FileSystem, temp: VfsPath, target: VfsPath, overwrite: Boolean) {
+    suspend fun commit(fs: FileSystem, temp: VfsPath, target: VfsPath, overwrite: Boolean, discardIfNew: Boolean = false) {
         require(temp != target && temp.parent == target.parent) { "Replacement needs a distinct sibling file" }
         val lock = synchronized(locks) { locks.getOrPut(fs) { Mutex() } }
         try {
@@ -32,7 +35,7 @@ object FileReplacement {
                 currentCoroutineContext().ensureActive()
                 // A cancelled remote rename may still finish on its server. Keep the transaction together,
                 // including rollback, rather than abandoning it halfway and releasing the commit lock.
-                withContext(NonCancellable + Dispatchers.IO) { commitLocked(fs, temp, target, overwrite) }
+                withContext(NonCancellable + Dispatchers.IO) { commitLocked(fs, temp, target, overwrite, discardIfNew) }
             }
         } catch (e: CancellationException) {
             withContext(NonCancellable + Dispatchers.IO) { runCatching { fs.delete(temp) } }
@@ -40,13 +43,16 @@ object FileReplacement {
         }
     }
 
-    private suspend fun commitLocked(fs: FileSystem, temp: VfsPath, target: VfsPath, overwrite: Boolean) {
+    private suspend fun commitLocked(fs: FileSystem, temp: VfsPath, target: VfsPath, overwrite: Boolean, discardIfNew: Boolean) {
         val existing = try {
             fs.stat(target)
         } catch (e: Exception) {
             throw VfsException.Io("Could not inspect $target. Completed content remains at $temp: ${e.message.orEmpty()}", e)
         }
-        if (existing != null && (!overwrite || existing.isDirectory)) throw VfsException.AlreadyExists(target)
+        if (existing != null && (!overwrite || existing.isDirectory)) {
+            if (discardIfNew) runCatching { fs.delete(temp) }
+            throw VfsException.AlreadyExists(target)
+        }
         var backup: VfsPath? = null
         try {
             if (existing != null) {
@@ -57,6 +63,11 @@ object FileReplacement {
             fs.rename(temp, target.name)
         } catch (e: Exception) {
             val previous = backup
+            // Nothing was there before. (If the rename did happen and only its answer was lost, there is no
+            // temporary file anymore and this does nothing.)
+            if (previous == null && discardIfNew && runCatching { fs.delete(temp) }.isSuccess) {
+                throw VfsException.Io("Could not create ${target.name}: ${e.message.orEmpty()}", e)
+            }
             val rollbackFailure = if (previous != null) runCatching {
                 // A failed response doesn't prove the rename failed. Never overwrite a target that is present:
                 // it may already hold the new content, or have been changed by someone else.
