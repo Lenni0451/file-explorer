@@ -3,6 +3,7 @@ package net.lenni0451.fileexplorer.ops
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -16,7 +17,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsRegistry
@@ -54,9 +54,21 @@ class OperationEngine(
         val id = nextId.getAndIncrement()
         val control = JobControl(id, policy)
         val info = JobInfo(id = id, request = request, createdAt = clock())
+        // A collector may cancel as soon as the job is published, before its coroutine gets dispatched.
+        val job = scope.launch(start = CoroutineStart.LAZY) { run(control, request) }
+        control.job = job
         synchronized(controls) { controls[id] = control }
         _jobs.update { it + info }
-        control.job = scope.launch { run(control, request) }
+        job.invokeOnCompletion { cause ->
+            // Cancellation before dispatch never enters run's cancellation handler.
+            if (cause is CancellationException) {
+                updateJob(id) {
+                    if (it.isActive) it.copy(status = JobStatus.CANCELLED, finishedAt = clock(), conflict = null) else it
+                }
+            }
+            synchronized(controls) { controls.remove(id) }
+        }
+        job.start()
         return id
     }
 
@@ -151,8 +163,6 @@ class OperationEngine(
                     },
                 )
             }
-        } finally {
-            synchronized(controls) { controls.remove(control.id) }
         }
     }
 
@@ -174,11 +184,15 @@ class OperationEngine(
     /** Acquires one lock per file system in a fixed order (no deadlocks between jobs). */
     private suspend fun <T> withLocks(keys: List<String>, block: suspend () -> T): T {
         val locks = synchronized(fsLocks) { keys.map { fsLocks.getOrPut(it) { Mutex() } } }
-        locks.forEach { it.lock() }
+        var acquired = 0
         try {
+            for (lock in locks) {
+                lock.lock()
+                acquired++
+            }
             return block()
         } finally {
-            locks.asReversed().forEach { it.unlock() }
+            for (index in acquired - 1 downTo 0) locks[index].unlock()
         }
     }
 
