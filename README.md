@@ -1,0 +1,107 @@
+# File Explorer
+
+A file manager for Android in the spirit of Cx File Explorer: local storage, network shares, archives and
+built-in viewers, with file operations that run in the background. Written in Kotlin with Jetpack Compose and
+Material 3 (light, dark, pure black and dynamic colors).
+
+Package: `net.lenni0451.fileexplorer` · Android 8.0 (API 26) and newer, built and tested for Android 16/17.
+
+## Features
+
+**Browsing**
+- Internal storage, SD cards and USB drives (also ones Android doesn't mark as visible), optionally the system root `/`
+- Extended access to `Android/data` and `Android/obb` through Shizuku or root
+- List, grid and detailed views; sorting, hidden files, thumbnails — globally and per folder
+- Breadcrumbs, back by history or to the parent folder, predictive back with the destination folder drawn underneath
+- Search by name or inside files (opens the editor at the match), filters by type
+- Library categories (images, audio, videos, documents, APKs, archives, recent) and bookmarks, also of the recycle bin
+- Customizable home screen: order and visibility of sections and entries
+
+**File operations**
+- Copy, move, rename (also many at once, with regular expressions), delete, compress, extract, properties with checksums
+- Background jobs with progress, pause/resume and cancel, also from the notification; conflicts are asked about
+  (skip, overwrite, keep both)
+- Copies go through temporary files and are checked, so nothing is left half-written; free space and the FAT32
+  file size limit are checked first
+- Recycle bin per storage volume with automatic cleanup by age and size
+
+**Network**
+- SMB (2/3), FTP and FTPS, SFTP (password or key) and WebDAV (HTTP/HTTPS) connections
+- Finding SMB servers in the local network
+- Streaming audio and video from shares with seeking; other files are opened through a local copy that is
+  uploaded again when an app changes it
+- Self-signed certificates and SSH host keys are confirmed once and pinned
+- PC access: an FTP server and a web interface (browse, upload, download folders as zip) for a chosen folder,
+  with a quick settings tile
+
+**Archives**
+- Browse zip, 7z, rar and (compressed) tar archives like folders, including encrypted ones
+- Edit zip archives in place: add, rename, move, delete and edit files
+- Compress to zip, 7z or tar.* with a choice of compression level and an optional password
+
+**Viewers and editors**
+- Image viewer with zoom, rotation (lossless for JPEG and PNG), "Set as" and photo details (EXIF)
+- Media player for audio and video (Media3): queue from the folder, play modes, speed, subtitles, sleep timer,
+  picture-in-picture, background playback, mini player; HEVC, AV1, AC3 and Blu-ray/camcorder `.m2ts` included
+- Text editor with encodings, line endings, find and replace, undo; files over 1 MiB open read-only line by line
+- Hex editor for files of any size
+- The built-in viewers appear in "Open with" and can optionally be offered to other apps
+- Own "Open with" chooser that learns which apps you use; file picker and "Save to" share target for other apps
+
+**Settings**
+- Every setting persists; backup and restore of settings, connections and bookmarks (passwords only with a
+  backup password, encrypted)
+
+## Building
+
+Requirements:
+- JDK 17 or newer to run Gradle (the code targets Java 17)
+- Android SDK with platform 37 — either the usual SDK set in `local.properties` (`sdk.dir=...`) or one in
+  `./.android-sdk` (git-ignored)
+
+```sh
+./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease      # minified (R8); signed with the debug key for now
+./gradlew installDebug         # onto a connected device
+```
+
+Release builds are what to judge speed and animations by: debug builds are much slower in Compose. After
+installing a release build, `adb shell cmd package compile -m speed -f net.lenni0451.fileexplorer` gets it to
+full speed right away instead of after the next idle maintenance.
+
+## Testing
+
+```sh
+./gradlew test                 # JVM unit tests of all modules
+./gradlew lintRelease          # lint; warnings are treated seriously, errors fail the build
+```
+
+Most tests run in-process (local files, an embedded FTP server, an embedded SSH server, the HTTP server).
+Tests against real servers are skipped unless their environment variable is set; the servers are in
+[`tools/test-servers`](tools/test-servers/README.md):
+
+```sh
+FE_SMB_HOST=127.0.0.1 ./gradlew :vfs:smb:test
+FE_FTP_HOST=127.0.0.1 ./gradlew :vfs:ftp:test
+FE_WEBDAV_URL=http://127.0.0.1:8090/dav ./gradlew :vfs:webdav:test
+```
+
+## Project layout
+
+| Module | What it holds |
+| --- | --- |
+| `app` | Activities, Compose screens, navigation, dependency injection, services (operations, player, servers) |
+| `core:model` | Plain data: settings, view options, connections |
+| `core:data` | DataStore settings, Room database (bookmarks, connections, recycle bin, folder view options, ...), credential vault |
+| `core:ui` | Theme and shared Compose components |
+| `vfs:api` | The virtual file system: `VfsPath`, `FileEntry`, `FileSystem`, capabilities, MIME types |
+| `vfs:local`, `vfs:local-io` | Device storage, volumes, content URIs |
+| `vfs:media` | Library categories (MediaStore) |
+| `vfs:archive` | Archives as file systems (zip4j, Commons Compress, junrar) |
+| `vfs:remote` | Shared parts of the network file systems |
+| `vfs:smb`, `vfs:ftp`, `vfs:sftp`, `vfs:webdav` | The network file systems (smbj, Commons Net, sshj, OkHttp) |
+| `ops` | Operation engine (copy, move, delete, compress, ...), text/hex file handling, storage scans |
+| `server:common`, `server:ftp`, `server:http` | PC access (Apache FtpServer, Ktor) |
+| `build-logic` | Gradle convention plugins |
+
+See [AGENTS.md](AGENTS.md) for how the code is organized and the conventions it follows.

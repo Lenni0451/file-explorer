@@ -24,6 +24,14 @@ class JvmLibraryConventionPlugin : Plugin<Project> {
         }
         tasks.withType<Test>().configureEach {
             useJUnit()
+            // Live tests against the servers in tools/test-servers run only with these set. Declared as inputs, so
+            // setting or changing one re-runs the tests instead of reusing a result (or a cached configuration
+            // with the environment of an earlier build).
+            for (name in LIVE_TEST_VARIABLES) {
+                val value = providers.environmentVariable(name)
+                inputs.property(name, value.orElse(""))
+                value.orNull?.let { environment(name, it) }
+            }
         }
 
         dependencies {
@@ -33,3 +41,5 @@ class JvmLibraryConventionPlugin : Plugin<Project> {
         }
     }
 }
+
+private val LIVE_TEST_VARIABLES = listOf("FE_SMB_HOST", "FE_FTP_HOST", "FE_WEBDAV_URL")

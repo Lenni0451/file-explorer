@@ -276,14 +276,22 @@ class WebDavFileSystemProvider(connections: ConnectionSource) : RemoteFileSystem
 
         private fun relativeSegments(path: VfsPath) = path.path.split('/').filter { it.isNotEmpty() }
 
-        override suspend fun createDirectory(path: VfsPath) = withSession(path) { session, connection ->
-            val request = Request.Builder().url(urlOf(session, path.path, directory = true)).method("MKCOL", null).build()
-            execute(session, connection, path, request).close()
+        // Checked first: not every server answers MKCOL on an existing folder with 405 (rclone succeeds), and a
+        // PUT would replace an existing file.
+        override suspend fun createDirectory(path: VfsPath) {
+            if (stat(path) != null) throw VfsException.AlreadyExists(path)
+            withSession(path) { session, connection ->
+                val request = Request.Builder().url(urlOf(session, path.path, directory = true)).method("MKCOL", null).build()
+                execute(session, connection, path, request).close()
+            }
         }
 
-        override suspend fun createFile(path: VfsPath) = withSession(path) { session, connection ->
-            val request = Request.Builder().url(urlOf(session, path.path)).put(ByteArray(0).toRequestBody(null)).build()
-            execute(session, connection, path, request).close()
+        override suspend fun createFile(path: VfsPath) {
+            if (stat(path) != null) throw VfsException.AlreadyExists(path)
+            withSession(path) { session, connection ->
+                val request = Request.Builder().url(urlOf(session, path.path)).put(ByteArray(0).toRequestBody(null)).build()
+                execute(session, connection, path, request).close()
+            }
         }
 
         override suspend fun rename(path: VfsPath, newName: String): VfsPath {
