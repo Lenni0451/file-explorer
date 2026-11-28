@@ -20,3 +20,6 @@ local.properties
 *.jks
 captures/
 tools/test-servers/data/
+
+# Helpers for driving the local test phone (device specific)
+.claude/device/
