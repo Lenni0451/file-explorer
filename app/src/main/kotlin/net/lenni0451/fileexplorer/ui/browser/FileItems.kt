@@ -71,8 +71,8 @@ private fun Modifier.itemInteraction(entry: FileEntry, selected: Boolean, callba
  * even a fully opaque alpha costs a graphics layer, which adds up over a screen of rows built in one frame.
  */
 @Composable
-private fun hiddenFade(entry: FileEntry): Modifier =
-    if (LocalDisplaySettings.current.dimHidden && entry.name.startsWith(".")) Modifier.alpha(HIDDEN_ALPHA) else Modifier
+private fun Modifier.hiddenFade(entry: FileEntry): Modifier =
+    if (LocalDisplaySettings.current.dimHidden && entry.name.startsWith(".")) alpha(HIDDEN_ALPHA) else this
 
 private const val HIDDEN_ALPHA = 0.5f
 
@@ -97,7 +97,7 @@ fun ListFileItem(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val fade = hiddenFade(entry)
+        val fade = Modifier.hiddenFade(entry)
         FileThumbnail(entry, thumbnails, size = 40.dp, modifier = fade)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f).then(fade)) {
@@ -141,7 +141,7 @@ fun DetailedFileItem(
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val fade = hiddenFade(entry)
+        val fade = Modifier.hiddenFade(entry)
         FileThumbnail(entry, thumbnails, size = 28.dp, modifier = fade)
         Spacer(Modifier.width(12.dp))
         Text(
@@ -185,7 +185,7 @@ fun GridFileItem(
             Modifier
                 .fillMaxWidth()
                 .padding(8.dp)
-                .then(hiddenFade(entry)),
+                .hiddenFade(entry),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             FileThumbnail(entry, thumbnails, size = 72.dp)

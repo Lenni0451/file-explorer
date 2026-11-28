@@ -602,7 +602,6 @@ class BrowserViewModel @Inject constructor(
         viewModelScope.launch { opener.open(entry, current.value, uiState.value.entries, browse = ::navigateTo) }
     }
 
-    /** "Open with" from the menu: always asks which app. */
     /** Whether something is queued in the player, so selected media can be added to it. */
     val playerActive: StateFlow<Boolean> = player.nowPlaying.map { it != null }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -618,6 +617,7 @@ class BrowserViewModel @Inject constructor(
         }
     }
 
+    /** "Open with" from the menu: always asks which app. */
     fun openWithChooser(entry: FileEntry) {
         viewModelScope.launch { openWith.open(entry, forceChooser = true) }
     }
