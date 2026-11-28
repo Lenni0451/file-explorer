@@ -219,6 +219,38 @@ class CodeEditText(context: Context, private val onChanged: () -> Unit) : EditTe
         updateGutter()
     }
 
+    private var afterLoad: (() -> Unit)? = null
+
+    /** Runs [action] once the text given to [load] is in the view (that waits for the first layout). */
+    fun afterLoad(action: () -> Unit) {
+        if (pendingText == null) post(action) else afterLoad = action
+    }
+
+    /** Selects [find] in line [line] (1-based), or puts the cursor at the line's start, and scrolls there. */
+    fun jumpTo(line: Int, find: String?) {
+        val text = text?.toString() ?: return
+        var offset = 0
+        var current = 1
+        while (current < line) {
+            val next = text.indexOf('\n', offset)
+            if (next < 0) break
+            offset = next + 1
+            current++
+        }
+        val end = text.indexOf('\n', offset).let { if (it < 0) text.length else it }
+        val at = find?.let { text.substring(offset, end).indexOf(it, ignoreCase = true) } ?: -1
+        requestFocus()
+        val start = if (at >= 0) offset + at else offset
+        setSelection(start, if (at >= 0) start + find!!.length else start)
+        // A third down the screen, not at its edge: the match is seen with some text around it.
+        post {
+            val layout = layout ?: return@post
+            val top = layout.getLineTop(layout.getLineForOffset(start)) + totalPaddingTop
+            val maxY = max(0, layout.height + totalPaddingTop + totalPaddingBottom - height)
+            scrollTo(scrollX, (top - height / 3).coerceIn(0, maxY))
+        }
+    }
+
     /** Replaces the whole text without recording it (loading a file). */
     fun load(text: CharSequence) {
         // Laid out before the view has its width, every character would get a line of its own: millions of lines
@@ -236,6 +268,10 @@ class CodeEditText(context: Context, private val onChanged: () -> Unit) : EditTe
             setText(text)
         } finally {
             applying = false
+        }
+        afterLoad?.let { action ->
+            afterLoad = null
+            post(action)
         }
     }
 

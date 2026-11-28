@@ -14,7 +14,7 @@
 - [x] File sizes in MiB/GiB/… (binary units)
 - [x] Show hidden files with reduced alpha
 - [x] Access to `~/Android/data` (Shizuku or root)
-- [ ] Search inside file contents (option next to the name search)
+- [x] Search inside file contents (option next to the name search)
 
 ## File operations
 - [x] Pause and resume copy/move, also from the notification when the app is closed

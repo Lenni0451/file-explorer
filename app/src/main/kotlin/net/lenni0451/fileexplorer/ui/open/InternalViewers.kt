@@ -35,7 +35,8 @@ sealed interface OpenAction {
     /** Show the content of an archive like a folder. */
     data class Browse(val path: VfsPath) : OpenAction
 
-    data class EditText(val file: VfsPath) : OpenAction
+    /** Open [file] in the text editor; at [line] (1-based) with [find] selected there, if given. */
+    data class EditText(val file: VfsPath, val line: Int = 0, val find: String? = null) : OpenAction
 
     data class EditHex(val file: VfsPath) : OpenAction
 }

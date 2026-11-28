@@ -1,5 +1,12 @@
 package net.lenni0451.fileexplorer.ui.search
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.automirrored.outlined.ManageSearch
+import net.lenni0451.fileexplorer.ui.open.OpenActions
+import net.lenni0451.fileexplorer.ui.open.OpenAction
+import net.lenni0451.fileexplorer.ops.ContentSearch
+import net.lenni0451.fileexplorer.ops.ContentMatch
+import net.lenni0451.fileexplorer.core.data.settings.SettingsRepository
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
@@ -98,6 +105,10 @@ data class SearchState(
     val filter: SearchFilter = SearchFilter.ALL,
     val results: List<FileEntry> = emptyList(),
     val searching: Boolean = false,
+    /** Searching inside files instead of their names. */
+    val contents: Boolean = false,
+    /** For a search inside files: where each result matched. */
+    val matches: Map<VfsPath, ContentMatch> = emptyMap(),
 )
 
 @OptIn(FlowPreview::class)
@@ -106,6 +117,8 @@ class SearchViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val registry: VfsRegistry,
     private val opener: FileOpener,
+    private val settings: SettingsRepository,
+    private val openActions: OpenActions,
 ) : ViewModel() {
     val root: VfsPath = VfsPath.parse(savedStateHandle.toRoute<SearchRoute>().root)
 
@@ -116,15 +129,16 @@ class SearchViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            combine(query, filter, ::Pair).collectLatest { (q, f) ->
-                _state.update { it.copy(query = q, filter = f) }
-                val needle = q.trim()
-                if (needle.isEmpty() && f == SearchFilter.ALL) {
-                    _state.update { it.copy(results = emptyList(), searching = false) }
+            combine(query, filter, settings.searchContents, ::Triple).collectLatest { (q, f, contents) ->
+                _state.update { it.copy(query = q, filter = f, contents = contents) }
+                // Inside files only the text matters (and searching for nothing would read every file).
+                val needle = if (contents) q else q.trim()
+                if (needle.isEmpty() && (f == SearchFilter.ALL || contents)) {
+                    _state.update { it.copy(results = emptyList(), matches = emptyMap(), searching = false) }
                     return@collectLatest
                 }
-                delay(DEBOUNCE_MILLIS)
-                search(needle, f)
+                delay(if (contents) CONTENT_DEBOUNCE_MILLIS else DEBOUNCE_MILLIS)
+                search(needle, f, contents)
             }
         }
     }
@@ -137,16 +151,30 @@ class SearchViewModel @Inject constructor(
         filter.value = value
     }
 
+    fun setContents(value: Boolean) {
+        viewModelScope.launch { settings.setSearchContents(value) }
+    }
+
     fun open(entry: FileEntry) {
-        // Viewers page through the file's own folder.
-        val folder = entry.path.parent ?: return
-        viewModelScope.launch { opener.open(entry, folder) }
+        val state = _state.value
+        val match = state.matches[entry.path]
+        viewModelScope.launch {
+            if (state.contents && match != null) {
+                // Found inside: the text editor, at the match.
+                openActions.emit(OpenAction.EditText(entry.path, match.line, state.query))
+            } else {
+                // Viewers page through the file's own folder.
+                val folder = entry.path.parent ?: return@launch
+                opener.open(entry, folder)
+            }
+        }
     }
 
     /** Breadth-first walk below [root]; results are published in batches so the list fills while searching. */
-    private suspend fun search(needle: String, filter: SearchFilter) {
-        _state.update { it.copy(results = emptyList(), searching = true) }
+    private suspend fun search(needle: String, filter: SearchFilter, contents: Boolean) {
+        _state.update { it.copy(results = emptyList(), matches = emptyMap(), searching = true) }
         val found = ArrayList<FileEntry>()
+        val matches = HashMap<VfsPath, ContentMatch>()
         withContext(Dispatchers.IO) {
             val queue = ArrayDeque<VfsPath>().apply { add(root) }
             var lastPublish = System.currentTimeMillis()
@@ -160,22 +188,40 @@ class SearchViewModel @Inject constructor(
                 }
                 for (child in children) {
                     if (child.isDirectory && !child.isSymlink) queue.add(child.path)
-                    if (child.name.contains(needle, ignoreCase = true) && filter.matches(child)) found += child
-                }
-                val now = System.currentTimeMillis()
-                if (now - lastPublish > PUBLISH_INTERVAL_MS) {
-                    lastPublish = now
-                    val snapshot = found.sortedWith(compareBy<FileEntry> { !it.isDirectory }.thenComparator { a, b -> NaturalOrder.compare(a.name, b.name) })
-                    _state.update { it.copy(results = snapshot) }
+                    if (!filter.matches(child)) continue
+                    if (contents) {
+                        if (!ContentSearch.candidate(child)) continue
+                        val match = try {
+                            ContentSearch.firstMatch(registry.fileSystemFor(child.path), child, needle)
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            null // unreadable: not a result
+                        }
+                        if (match != null) {
+                            found += child
+                            matches[child.path] = match
+                        }
+                    } else if (child.name.contains(needle, ignoreCase = true)) {
+                        found += child
+                    }
+                    val now = System.currentTimeMillis()
+                    if (now - lastPublish > PUBLISH_INTERVAL_MS) {
+                        lastPublish = now
+                        val snapshot = found.sortedWith(compareBy<FileEntry> { !it.isDirectory }.thenComparator { a, b -> NaturalOrder.compare(a.name, b.name) })
+                        _state.update { it.copy(results = snapshot, matches = HashMap(matches)) }
+                    }
+                    if (found.size >= MAX_RESULTS) break
                 }
             }
         }
         val sorted = found.sortedWith(compareBy<FileEntry> { !it.isDirectory }.thenComparator { a, b -> NaturalOrder.compare(a.name, b.name) })
-        _state.update { it.copy(results = sorted, searching = false) }
+        _state.update { it.copy(results = sorted, matches = matches, searching = false) }
     }
 
     private companion object {
         const val DEBOUNCE_MILLIS = 300L
+        const val CONTENT_DEBOUNCE_MILLIS = 600L
         const val PUBLISH_INTERVAL_MS = 250L
         const val MAX_RESULTS = 2000
     }
@@ -205,7 +251,9 @@ fun SearchScreen(
                     TextField(
                         value = state.query,
                         onValueChange = viewModel::setQuery,
-                        placeholder = { Text(stringResource(R.string.search_hint, viewModel.root.name.ifEmpty { "/" })) },
+                        placeholder = {
+                            Text(stringResource(if (state.contents) R.string.search_hint_contents else R.string.search_hint, viewModel.root.name.ifEmpty { "/" }))
+                        },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
@@ -237,6 +285,13 @@ fun SearchScreen(
                     .padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                // Names or contents: a switch of its own, ahead of the type filters.
+                FilterChip(
+                    selected = state.contents,
+                    onClick = { viewModel.setContents(!state.contents) },
+                    label = { Text(stringResource(R.string.search_in_contents)) },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Outlined.ManageSearch, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                )
                 SearchFilter.entries.forEach { filter ->
                     FilterChip(
                         selected = state.filter == filter,
@@ -291,7 +346,10 @@ fun SearchScreen(
                         selected = false,
                         selectionMode = false,
                         callbacks = callbacks,
-                        subtitleOverride = entry.path.parent?.let { relativePath(viewModel.root, it) },
+                        subtitleOverride = state.matches[entry.path]?.let { stringResource(R.string.search_match_line, it.line, it.snippet) }
+                            ?: entry.path.parent?.let { relativePath(viewModel.root, it) },
+                        // With a match shown, the folder moves to a line of its own.
+                        location = if (state.matches[entry.path] != null) entry.path.parent?.let { relativePath(viewModel.root, it) } else null,
                     )
                 }
             }

@@ -76,6 +76,9 @@ sealed interface EditorMessage {
     data object NotFound : EditorMessage
 }
 
+/** A place in the text: [line] is 1-based; [find] is selected in it if found. */
+data class EditorJump(val line: Int, val find: String?)
+
 @HiltViewModel
 class TextEditorViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -88,6 +91,24 @@ class TextEditorViewModel @Inject constructor(
 
     /** For handing the file to the hex editor. */
     val title: String? = route.title
+
+    /** Where to go once the text is shown (opened from a content search); taken once. */
+    private var jump: EditorJump? = route.line.takeIf { it > 0 }?.let { EditorJump(it, route.find?.takeIf { f -> f.isNotEmpty() }) }
+
+    fun takeJump(): EditorJump? = jump.also { jump = null }
+
+    /** A large file's pending jump: scrolls there with the searched text highlighted. */
+    fun jumpInLarge() {
+        val target = takeJump() ?: return
+        val index = large ?: return
+        if (index.lineCount == 0) return
+        val line = (target.line - 1).coerceIn(0, index.lineCount - 1)
+        viewModelScope.launch {
+            val text = runCatching { String(index.line(line).first, largeCharset.charset) }.getOrDefault("")
+            val at = target.find?.let { text.indexOf(it, ignoreCase = true) } ?: -1
+            _scrollToLine.tryEmit(line to if (at >= 0) at to at + target.find!!.length else null)
+        }
+    }
 
     private val _ui = MutableStateFlow(EditorUi(name = route.title ?: path.name))
     val ui: StateFlow<EditorUi> = _ui.asStateFlow()

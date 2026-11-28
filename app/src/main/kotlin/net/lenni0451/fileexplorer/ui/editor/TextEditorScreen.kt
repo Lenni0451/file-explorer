@@ -356,6 +356,7 @@ private fun EditorView(viewModel: TextEditorViewModel, ui: EditorUi, settings: E
                 shownVersion = ui.textVersion
                 view.load(viewModel.text)
                 view.scrollTo(0, 0)
+                viewModel.takeJump()?.let { jump -> view.afterLoad { view.jumpTo(jump.line, jump.find) } }
             }
         },
         modifier = Modifier.fillMaxSize(),
@@ -664,6 +665,8 @@ private fun LargeTextView(viewModel: TextEditorViewModel, lineCount: Int, settin
             list.scrollToItem((line - 3).coerceAtLeast(0))
         }
     }
+    // Started after the collector above, so a jump from a content search isn't emitted before it listens.
+    LaunchedEffect(viewModel) { viewModel.jumpInLarge() }
     val style = androidx.compose.ui.text.TextStyle(
         fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
         fontSize = androidx.compose.ui.unit.TextUnit(settings.fontSize.toFloat(), androidx.compose.ui.unit.TextUnitType.Sp),

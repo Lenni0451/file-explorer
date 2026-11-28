@@ -102,6 +102,11 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setViewSheetTab(value: ViewSheetTab) = dataStore.edit { it[Keys.VIEW_SHEET_TAB] = value.name }
 
+    /** Whether search looks inside files (instead of at their names). */
+    val searchContents: Flow<Boolean> = dataStore.data.map { it[Keys.SEARCH_CONTENTS] ?: false }.distinctUntilChanged()
+
+    suspend fun setSearchContents(value: Boolean) = dataStore.edit { it[Keys.SEARCH_CONTENTS] = value }
+
     // --- Home screen ---
 
     val homeLayout: Flow<HomeLayout> = dataStore.data.map { p ->
@@ -368,6 +373,7 @@ class SettingsRepository @Inject constructor(
 
         val BACK_BEHAVIOR = stringPreferencesKey("browser.back_behavior")
         val VIEW_SHEET_TAB = stringPreferencesKey("browser.view_sheet_tab")
+        val SEARCH_CONTENTS = booleanPreferencesKey("search.contents")
 
         val USE_RECYCLE_BIN = booleanPreferencesKey("ops.use_recycle_bin")
         val TRASH_MAX_AGE_DAYS = intPreferencesKey("ops.trash_max_age_days")

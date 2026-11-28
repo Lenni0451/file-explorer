@@ -114,7 +114,7 @@ object TextFiles {
         }
     }
 
-    private fun bomOf(bytes: ByteArray): TextEncoding? = TextEncoding.entries.firstOrNull { e ->
+    fun bomOf(bytes: ByteArray): TextEncoding? = TextEncoding.entries.firstOrNull { e ->
         val bom = e.bom ?: return@firstOrNull false
         bytes.size >= bom.size && bom.indices.all { bytes[it] == bom[it] }
     }
