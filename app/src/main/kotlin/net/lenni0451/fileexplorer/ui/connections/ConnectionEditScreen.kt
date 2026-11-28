@@ -157,15 +157,13 @@ private fun ConnectionForm(state: ConnectionEditState, viewModel: ConnectionEdit
     TextField(form.host, { v -> edit { it.copy(host = v) } }, R.string.connection_host, fieldModifier,
         supporting = stringResource(if (form.protocol == RemoteProtocol.WEBDAV) R.string.connection_host_hint_webdav else R.string.connection_host_hint),
         keyboardType = KeyboardType.Uri,
-        trailing = if (form.protocol == RemoteProtocol.SMB) {
-            {
-                IconButton(onClick = { find(Unit) }) {
-                    Icon(Icons.Outlined.TravelExplore, contentDescription = stringResource(R.string.connection_find_servers))
-                }
+        trailing = {
+            IconButton(onClick = { find(Unit) }) {
+                Icon(Icons.Outlined.TravelExplore, contentDescription = stringResource(R.string.connection_find_servers))
             }
-        } else null)
+        })
     val found by viewModel.found.collectAsStateWithLifecycle()
-    found?.let { FoundServersSheet(it, onPick = viewModel::pickServer, onRetry = { find(Unit) }, onDismiss = viewModel::closeFinder) }
+    found?.let { FoundServersSheet(it, usualPort = form.copy(port = 0).effectivePort, onPick = viewModel::pickServer, onRetry = { find(Unit) }, onDismiss = viewModel::closeFinder) }
     TextField(
         if (form.port == 0) "" else form.port.toString(),
         { v -> edit { it.copy(port = v.filter(Char::isDigit).take(5).toIntOrNull() ?: 0) } },
@@ -416,7 +414,7 @@ private fun TextField(
 /** SMB servers in the local network, filling in while the search runs; one tap takes it into the form. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FoundServersSheet(found: FoundServers, onPick: (FoundServer) -> Unit, onRetry: () -> Unit, onDismiss: () -> Unit) {
+private fun FoundServersSheet(found: FoundServers, usualPort: Int, onPick: (FoundServer) -> Unit, onRetry: () -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
             Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -436,9 +434,11 @@ private fun FoundServersSheet(found: FoundServers, onPick: (FoundServer) -> Unit
                 )
             }
             found.servers.forEach { server ->
+                // Only a port that differs from the protocol's usual one is worth showing.
+                val address = if (server.port == usualPort) server.address else "${server.address}:${server.port}"
                 ListItem(
-                    headlineContent = { Text(server.name ?: server.address) },
-                    supportingContent = server.name?.let { { Text(server.address) } },
+                    headlineContent = { Text(server.name ?: address) },
+                    supportingContent = server.name?.let { { Text(address) } },
                     leadingContent = { Icon(Icons.Outlined.Dns, contentDescription = null) },
                     modifier = Modifier.clickable { onPick(server) },
                 )

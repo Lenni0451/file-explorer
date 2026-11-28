@@ -1,7 +1,8 @@
 package net.lenni0451.fileexplorer.ui.connections
 
 import net.lenni0451.fileexplorer.network.FoundServer
-import net.lenni0451.fileexplorer.network.SmbDiscovery
+import net.lenni0451.fileexplorer.network.DiscoveryTarget
+import net.lenni0451.fileexplorer.network.ServerDiscovery
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
@@ -55,7 +56,7 @@ class ConnectionEditViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val repository: ConnectionRepository,
     private val providers: RemoteProviders,
-    private val discovery: SmbDiscovery,
+    private val discovery: ServerDiscovery,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<ConnectionEditRoute>()
 
@@ -67,7 +68,7 @@ class ConnectionEditViewModel @Inject constructor(
 
     private var testJob: Job? = null
 
-    /** SMB servers found in the local network; null while that list isn't shown. */
+    /** Servers of the form's protocol found in the local network; null while that list isn't shown. */
     private val _found = MutableStateFlow<FoundServers?>(null)
     val found: StateFlow<FoundServers?> = _found.asStateFlow()
     private var findJob: Job? = null
@@ -75,8 +76,12 @@ class ConnectionEditViewModel @Inject constructor(
     fun findServers() {
         findJob?.cancel()
         _found.value = FoundServers(emptyList(), searching = true)
+        val form = _state.value.form
+        // The protocol's usual port, and the one in the form if that's a different one (a server on 2222).
+        val usual = form.copy(port = 0).effectivePort
+        val target = DiscoveryTarget(form.protocol, listOf(usual, form.effectivePort).distinct(), https = form.webdavHttps)
         findJob = viewModelScope.launch {
-            discovery.discover().collect { list -> _found.update { it?.copy(servers = list) } }
+            discovery.discover(target).collect { list -> _found.update { it?.copy(servers = list) } }
             _found.update { it?.copy(searching = false) }
         }
     }
@@ -88,7 +93,16 @@ class ConnectionEditViewModel @Inject constructor(
 
     /** Takes a found server's address (more dependable than its name on Android) and its name as the label. */
     fun pickServer(server: FoundServer) {
-        edit { it.copy(host = server.address, label = it.label.ifBlank { server.name.orEmpty() }) }
+        edit { form ->
+            val https = if (form.protocol == RemoteProtocol.WEBDAV) server.https else form.webdavHttps
+            val usual = form.copy(port = 0, webdavHttps = https).effectivePort
+            form.copy(
+                host = listOfNotNull(server.address, server.path).joinToString("/"),
+                port = if (server.port == usual) 0 else server.port,
+                webdavHttps = https,
+                label = form.label.ifBlank { server.name.orEmpty() },
+            )
+        }
         closeFinder()
     }
 
