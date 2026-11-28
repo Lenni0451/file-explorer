@@ -122,7 +122,7 @@
     </plurals>
     <string name="browser_select_all">Select all</string>
     <string name="browser_select_invert">Invert selection</string>
-    <string name="browser_select_range">Select range</string>
+    <string name="browser_deselect_all">Deselect all</string>
     <string name="browser_clear_selection">Clear selection</string>
     <string name="browser_name_label">Name</string>
     <string name="browser_name_invalid">This name is not allowed</string>

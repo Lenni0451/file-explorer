@@ -511,10 +511,19 @@ class BrowserViewModel @Inject constructor(
 
     // --- Selection ---
 
-    fun toggleSelection(path: VfsPath) = selection.update { if (path in it) it - path else it + path }
+    /** The item tapped or long-pressed last: a long press on another item selects the range from it. */
+    private var lastTouched: VfsPath? = null
+    private var drag: DragSelection<VfsPath>? = null
 
-    fun selectAll() {
-        selection.value = uiState.value.entries.orEmpty().mapTo(HashSet()) { it.path }
+    fun toggleSelection(path: VfsPath) {
+        selection.update { if (path in it) it - path else it + path }
+        lastTouched = path
+    }
+
+    /** Everything, or nothing if everything is selected already. */
+    fun toggleSelectAll() {
+        val all = uiState.value.entries.orEmpty().mapTo(HashSet()) { it.path }
+        selection.value = if (selection.value.containsAll(all)) emptySet() else all
     }
 
     fun invertSelection() {
@@ -522,16 +531,33 @@ class BrowserViewModel @Inject constructor(
         selection.update { sel -> all.filterNotTo(HashSet()) { it in sel } }
     }
 
-    /** Selects everything between the first and the last selected item. */
-    fun selectRange() {
-        val entries = uiState.value.entries.orEmpty()
-        val indices = entries.indices.filter { entries[it].path in selection.value }
-        if (indices.size < 2) return
-        selection.update { it + entries.subList(indices.first(), indices.last() + 1).map(FileEntry::path) }
+    /** A long press on [entry] of the shown [entries]; see [DragSelection]. */
+    fun beginDragSelection(entries: List<FileEntry>, entry: FileEntry) {
+        val paths = entries.map(FileEntry::path)
+        val started = DragSelection.begin(paths, selection.value, paths.indexOf(entry.path), lastTouched)
+        if (started == null) return toggleSelection(entry.path)
+        drag = started
+        selection.value = started.selectionTo(paths.indexOf(entry.path))
+        lastTouched = entry.path
+    }
+
+    /** Moves the end of the drag selection to the item at [index]; true if the selection changed. */
+    fun dragSelectionTo(index: Int): Boolean {
+        val d = drag ?: return false
+        if (index == d.end) return false
+        val before = selection.value
+        selection.value = d.selectionTo(index)
+        lastTouched = d.endItem
+        return selection.value != before
+    }
+
+    fun endDragSelection() {
+        drag = null
     }
 
     fun clearSelection() {
         selection.value = emptySet()
+        lastTouched = null
     }
 
     // --- Simple file operations (long-running ones move to the background ops engine) ---

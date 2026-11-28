@@ -93,6 +93,7 @@ import androidx.compose.material.icons.outlined.UsbOff
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.automirrored.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Deselect
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.CircularProgressIndicator
@@ -116,6 +117,9 @@ import net.lenni0451.fileexplorer.ui.common.LocalThumbnailGeneration
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -344,9 +348,9 @@ fun BrowserScreen(
                 SelectionTopBar(
                     count = state.selection.size,
                     onClose = viewModel::clearSelection,
-                    onSelectAll = viewModel::selectAll,
+                    allSelected = state.selectedEntries.size == state.entries?.size,
+                    onSelectAll = viewModel::toggleSelectAll,
                     onInvert = viewModel::invertSelection,
-                    onRange = viewModel::selectRange,
                 )
             } else {
                 BrowserTopBar(
@@ -602,9 +606,16 @@ private fun FileList(
     val options = state.viewOptions.options
     val thumbnailsAllowed by viewModel.thumbnailsAllowed.collectAsStateWithLifecycle()
     val external = LocalExternalMode.current
+    val dragState = rememberDragSelectState()
+    val haptics = LocalHapticFeedback.current
+    val currentEntries by rememberUpdatedState(entries)
     val callbacks = remember(viewModel, external) {
         when (external) {
-            null -> ItemCallbacks(onClick = viewModel::open, onLongClick = { viewModel.toggleSelection(it.path) })
+            // A long press selects (or selects a range) and keeps selecting while the finger drags over the list.
+            null -> ItemCallbacks(onClick = viewModel::open, onLongClick = {
+                viewModel.beginDragSelection(currentEntries, it)
+                dragState.start()
+            })
             // Picking: a tap picks (or selects, when several files may be picked); folders open as usual.
             is ExternalMode.Pick -> ItemCallbacks(
                 onClick = { entry ->
@@ -624,6 +635,9 @@ private fun FileList(
         }
     }
     val contentPadding = PaddingValues(bottom = bottomPadding + 8.dp)
+    val onDragTo: (Int) -> Unit = { index ->
+        if (viewModel.dragSelectionTo(index)) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
 
     // Each folder gets its own scroll state, restored when navigating back to it.
     key(path, options.viewMode == ViewMode.GRID) {
@@ -643,7 +657,7 @@ private fun FileList(
                 columns = GridCells.Adaptive(minSize = 104.dp),
                 state = gridState,
                 contentPadding = PaddingValues(start = 4.dp, end = 4.dp, top = 4.dp, bottom = bottomPadding + 8.dp),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().dragSelect(dragState, gridState, bottomPadding, gridState::itemAt, onDragTo, viewModel::endDragSelection),
             ) {
                 items(entries, key = { it.path.toString() }) { entry ->
                     GridFileItem(entry, (options.showThumbnails && thumbnailsAllowed), entry.path in state.selection, callbacks)
@@ -660,7 +674,11 @@ private fun FileList(
             DisposableEffect(Unit) {
                 onDispose { viewModel.saveScrollPosition(path, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) }
             }
-            LazyColumn(state = listState, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                contentPadding = contentPadding,
+                modifier = Modifier.fillMaxSize().dragSelect(dragState, listState, bottomPadding, listState::itemAt, onDragTo, viewModel::endDragSelection),
+            ) {
                 items(entries, key = { it.path.toString() }) { entry ->
                     val selected = entry.path in state.selection
                     if (options.viewMode == ViewMode.DETAILED) {
@@ -746,10 +764,10 @@ private fun BrowserTopBar(
 @Composable
 private fun SelectionTopBar(
     count: Int,
+    allSelected: Boolean,
     onClose: () -> Unit,
     onSelectAll: () -> Unit,
     onInvert: () -> Unit,
-    onRange: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
     TopAppBar(
@@ -761,7 +779,11 @@ private fun SelectionTopBar(
         },
         actions = {
             IconButton(onClick = onSelectAll) {
-                Icon(Icons.Outlined.SelectAll, contentDescription = stringResource(R.string.browser_select_all))
+                if (allSelected) {
+                    Icon(Icons.Outlined.Deselect, contentDescription = stringResource(R.string.browser_deselect_all))
+                } else {
+                    Icon(Icons.Outlined.SelectAll, contentDescription = stringResource(R.string.browser_select_all))
+                }
             }
             Box {
                 IconButton(onClick = { menu = true }) {
@@ -769,7 +791,6 @@ private fun SelectionTopBar(
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.browser_select_invert)) }, onClick = { menu = false; onInvert() })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.browser_select_range)) }, onClick = { menu = false; onRange() })
                 }
             }
         },
