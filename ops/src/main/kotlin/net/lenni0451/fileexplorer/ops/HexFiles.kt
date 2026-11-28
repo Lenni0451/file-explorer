@@ -162,18 +162,16 @@ object HexFiles {
      * Writes [edits] into the file at [path]. A local file ([localFile]) is changed in place; anything else is
      * written to a temporary file next to it that then replaces the original.
      */
-    suspend fun save(fs: FileSystem, path: VfsPath, edits: SortedMap<Long, Byte>, localFile: File?) {
-        if (edits.isEmpty()) return
+    suspend fun save(fs: FileSystem, path: VfsPath, edits: SortedMap<Long, Byte>, localFile: File?) = withContext(Dispatchers.IO) {
+        if (edits.isEmpty()) return@withContext
         if (localFile != null && localFile.canWrite()) {
-            withContext(Dispatchers.IO) {
-                RandomAccessFile(localFile, "rw").use { raf ->
-                    for ((offset, value) in edits) {
-                        raf.seek(offset)
-                        raf.write(value.toInt())
-                    }
+            RandomAccessFile(localFile, "rw").use { raf ->
+                for ((offset, value) in edits) {
+                    raf.seek(offset)
+                    raf.write(value.toInt())
                 }
             }
-            return
+            return@withContext
         }
         // In a zip the new content only replaces the old once complete: written in place (renaming is the slow part).
         val temp = if (Capability.WRITE_ON_CLOSE in fs.capabilities) path else FileReplacement.temporarySibling(path, ".fe-hex")
@@ -202,7 +200,7 @@ object HexFiles {
             if (temp != path) runCatching { fs.delete(temp) }
             throw e
         }
-        if (temp == path) return
+        if (temp == path) return@withContext
         FileReplacement.commit(fs, temp, path, overwrite = true)
     }
 }
