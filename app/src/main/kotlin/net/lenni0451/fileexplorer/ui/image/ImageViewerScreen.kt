@@ -1,5 +1,17 @@
 package net.lenni0451.fileexplorer.ui.image
 
+import net.lenni0451.fileexplorer.vfs.FileEntry
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.remember
+import androidx.compose.material.icons.automirrored.outlined.RotateRight
+import androidx.compose.material.icons.automirrored.outlined.RotateLeft
+import androidx.compose.material.icons.outlined.Wallpaper
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import android.widget.Toast
+import android.content.Intent
+import android.content.Context
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -66,7 +78,12 @@ fun ImageViewerScreen(onBack: () -> Unit, viewModel: ImageViewerViewModel = hilt
     var chrome by rememberSaveable { mutableStateOf(true) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var properties by rememberSaveable { mutableStateOf<String?>(null) }
+    var menu by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val rotateFailed = stringResource(R.string.image_rotate_failed)
+    LaunchedEffect(viewModel) {
+        viewModel.failures.collect { Toast.makeText(context, rotateFailed.format(it), Toast.LENGTH_LONG).show() }
+    }
 
     LaunchedEffect(state.loaded, images.isEmpty()) { if (state.loaded && images.isEmpty()) onBack() }
     HideSystemBars(hidden = !chrome)
@@ -80,7 +97,7 @@ fun ImageViewerScreen(onBack: () -> Unit, viewModel: ImageViewerViewModel = hilt
         LaunchedEffect(pager.currentPage, images) { images.getOrNull(pager.currentPage)?.let { viewModel.onPageShown(it.path) } }
         HorizontalPager(state = pager, beyondViewportPageCount = 1, key = { images[it].path.toString() }, modifier = Modifier.fillMaxSize()) { page ->
             val entry = images[page]
-            key(generation) {
+            key(generation, state.revisions[entry.path]) {
                 ZoomableAsyncImage(
                     model = imageModel(entry.path),
                     contentDescription = entry.name,
@@ -111,6 +128,34 @@ fun ImageViewerScreen(onBack: () -> Unit, viewModel: ImageViewerViewModel = hilt
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
+                    if (state.rotating != null) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                    Box {
+                        IconButton(onClick = { menu = true }) {
+                            Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.action_more))
+                        }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            if (current != null && viewModel.canRotate(current)) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.image_rotate_left)) },
+                                    leadingIcon = { Icon(Icons.AutoMirrored.Outlined.RotateLeft, null) },
+                                    onClick = { menu = false; viewModel.rotate(current, clockwise = false) },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.image_rotate_right)) },
+                                    leadingIcon = { Icon(Icons.AutoMirrored.Outlined.RotateRight, null) },
+                                    onClick = { menu = false; viewModel.rotate(current, clockwise = true) },
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.image_set_as)) },
+                                leadingIcon = { Icon(Icons.Outlined.Wallpaper, null) },
+                                onClick = {
+                                    menu = false
+                                    current?.let { entry -> viewModel.withLocalCopy(entry) { setAs(context, it) } }
+                                },
+                            )
+                        }
+                    }
                 }
             }
             AnimatedVisibility(chrome, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
@@ -121,7 +166,7 @@ fun ImageViewerScreen(onBack: () -> Unit, viewModel: ImageViewerViewModel = hilt
                         .navigationBarsPadding(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
-                    IconButton(onClick = { current?.let { FileShare.share(context, listOf(it)) } }) {
+                    IconButton(onClick = { current?.let { entry -> viewModel.withLocalCopy(entry) { FileShare.share(context, listOf(it)) } } }) {
                         Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.action_share))
                     }
                     IconButton(onClick = { current?.let(viewModel::openWith) }) {
@@ -172,4 +217,14 @@ private fun HideSystemBars(hidden: Boolean) {
             controller.isAppearanceLightNavigationBars = lightNavigation
         }
     }
+}
+
+/** "Set as": the system's choice of wallpaper, contact photo and the like for the picture. */
+private fun setAs(context: Context, local: FileEntry) {
+    val uri = FileShare.contentUri(context, local.path)
+    val intent = Intent(Intent.ACTION_ATTACH_DATA)
+        .setDataAndType(uri, local.mimeType)
+        .putExtra("mimeType", local.mimeType)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    runCatching { context.startActivity(Intent.createChooser(intent, context.getString(R.string.image_set_as)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
 }

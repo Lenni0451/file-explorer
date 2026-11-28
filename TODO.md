@@ -33,7 +33,7 @@
 - [x] Register the internal viewers as apps system-wide (option if possible)
 - [x] Support the file types Android's built-in codecs can play (e.g. HEVC)
 - [x] Stream audio and video from network shares and other external devices (if possible even zip files)
-- [ ] Image viewer: photo details (EXIF), rotate, set as wallpaper
+- [x] Image viewer: photo details (EXIF), rotate, set as wallpaper
 
 ## Storage tools
 - [x] Storage analysis (TreeSize/Filelight-style)

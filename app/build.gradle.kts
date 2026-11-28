@@ -75,6 +75,7 @@ dependencies {
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.coil.compose)
+    implementation(libs.androidx.exifinterface)
     implementation(libs.coil.video)
     implementation(libs.telephoto.zoomable.image.coil3)
     implementation(libs.reorderable)

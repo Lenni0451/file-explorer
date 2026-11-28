@@ -1,5 +1,8 @@
 package net.lenni0451.fileexplorer.ui.properties
 
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.core.net.toUri
+import android.content.Intent
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
@@ -66,6 +69,8 @@ data class PropertiesState(
     val checksumsRunning: Boolean = false,
     /** "FAT32", "exFAT", ... for a single local item. */
     val fileSystem: String? = null,
+    /** Metadata of a single picture (size in pixels, camera, place, ...); empty for anything else. */
+    val photo: List<PhotoDetail> = emptyList(),
 )
 
 @HiltViewModel
@@ -84,6 +89,10 @@ class PropertiesViewModel @Inject constructor(
             val fileSystem = entries.singleOrNull()?.path?.takeIf { it.scheme == VfsPath.SCHEME_FILE }
                 ?.let { FileSystemTypes.displayName(it.path) }
             _state.update { it.copy(entries = entries, fileSystem = fileSystem) }
+            entries.singleOrNull()?.let { entry ->
+                val photo = runCatching { PhotoDetails.read(registry, entry) }.getOrDefault(emptyList())
+                if (photo.isNotEmpty()) _state.update { it.copy(photo = photo) }
+            }
             var bytes = 0L
             var files = 0
             var folders = 0
@@ -183,6 +192,26 @@ fun PropertiesSheet(
                 PropRow(R.string.props_access, stringResource(if (single.canWrite) R.string.props_access_rw else R.string.props_access_ro))
                 state.fileSystem?.let { PropRow(R.string.props_file_system, it) }
             }
+            if (state.photo.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.photo_details),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+                )
+                state.photo.forEach { detail ->
+                    val geo = detail.geo
+                    if (geo == null) {
+                        PropRow(detail.label, detail.value)
+                    } else {
+                        // The place opens in a maps app.
+                        PropRow(detail.label, detail.value, onClick = {
+                            val uri = "geo:${geo.first},${geo.second}?q=${geo.first},${geo.second}".toUri()
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                        })
+                    }
+                }
+            }
             if (single != null && !single.isDirectory) {
                 Text(
                     stringResource(R.string.props_checksums),
@@ -215,7 +244,7 @@ fun PropertiesSheet(
 }
 
 @Composable
-private fun PropRow(label: Int, value: String) {
+private fun PropRow(label: Int, value: String, onClick: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
         Text(
             stringResource(label),
@@ -223,8 +252,18 @@ private fun PropRow(label: Int, value: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(0.35f),
         )
-        SelectionContainer(Modifier.weight(0.65f)) {
-            Text(value, style = MaterialTheme.typography.bodyMedium)
+        if (onClick != null) {
+            // A link: underlined in the accent color.
+            Text(
+                value,
+                style = MaterialTheme.typography.bodyMedium.copy(textDecoration = TextDecoration.Underline),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(0.65f).clickable(onClick = onClick),
+            )
+        } else {
+            SelectionContainer(Modifier.weight(0.65f)) {
+                Text(value, style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }

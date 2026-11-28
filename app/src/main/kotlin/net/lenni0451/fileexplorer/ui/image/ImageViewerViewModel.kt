@@ -1,5 +1,12 @@
 package net.lenni0451.fileexplorer.ui.image
 
+import coil3.imageLoader
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.channels.Channel
+import net.lenni0451.fileexplorer.data.LocalCopies
+import net.lenni0451.fileexplorer.vfs.VfsRegistry
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -30,6 +37,10 @@ data class ImageViewerState(
     val canTrash: Boolean = false,
     val trashByDefault: Boolean = false,
     val confirmDelete: Boolean = true,
+    /** Bumped for a picture each time it was changed (rotated), so it is drawn anew. */
+    val revisions: Map<VfsPath, Int> = emptyMap(),
+    /** A picture being rotated right now. */
+    val rotating: VfsPath? = null,
 )
 
 @HiltViewModel
@@ -40,6 +51,9 @@ class ImageViewerViewModel @Inject constructor(
     private val trash: TrashRepository,
     private val openWithController: OpenWithController,
     private val passwords: ArchivePasswords,
+    private val registry: VfsRegistry,
+    private val copies: LocalCopies,
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<ImageViewerRoute>()
     private val container = VfsPath.parse(route.container)
@@ -85,6 +99,48 @@ class ImageViewerViewModel @Inject constructor(
         val canTrash = trash.supports(entry.path)
         operations.start(if (!permanently && canTrash) OperationRequest.Trash(listOf(entry.path)) else OperationRequest.Delete(listOf(entry.path)))
         _state.update { s -> s.copy(images = s.images - entry) }
+    }
+
+    private val _failures = Channel<String>(Channel.BUFFERED)
+
+    /** Why a rotation failed, for a message. */
+    val failures = _failures.receiveAsFlow()
+
+    fun canRotate(entry: FileEntry): Boolean = ImageRotation.canRotate(registry, entry)
+
+    /** Turns [entry] by 90° ([clockwise] or not) and saves it. */
+    fun rotate(entry: FileEntry, clockwise: Boolean) {
+        if (_state.value.rotating != null) return
+        _state.update { it.copy(rotating = entry.path) }
+        viewModelScope.launch {
+            try {
+                ImageRotation.rotate(registry, entry, if (clockwise) 90 else -90, context.cacheDir)
+                forgetCached(entry.path)
+                entry.path.parent?.let { operations.engine.notifyChanged(setOf(it)) }
+                _state.update { s -> s.copy(revisions = s.revisions + (entry.path to (s.revisions[entry.path] ?: 0) + 1)) }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                _failures.send(e.message ?: e.javaClass.simpleName)
+            } catch (_: OutOfMemoryError) {
+                _failures.send("Out of memory")
+            } finally {
+                _state.update { it.copy(rotating = null) }
+            }
+        }
+    }
+
+    /** The picture (and its previews) as images were cached before it changed: keyed by path for remote files. */
+    private fun forgetCached(path: VfsPath) {
+        val cache = context.imageLoader.memoryCache ?: return
+        val prefixes = listOf(path.toString(), (if (path.scheme == VfsPath.SCHEME_FILE) path.path else null))
+        cache.keys.filter { key -> prefixes.any { it != null && key.key.startsWith(it) } }.forEach { cache.remove(it) }
+    }
+
+    /** Hands [entry] to [launch] as a local file (a copy for pictures on shares or in archives): sharing, "Set as". */
+    fun withLocalCopy(entry: FileEntry, launch: (FileEntry) -> Unit) {
+        viewModelScope.launch {
+            runCatching { copies.localEntry(entry) }.getOrNull()?.let(launch)
+        }
     }
 
     private companion object {
