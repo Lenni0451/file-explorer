@@ -305,6 +305,10 @@ private suspend fun ApplicationCall.sendFile(access: ServerAccess, entry: FileEn
     if (seekable && size >= 0) response.header(HttpHeaders.AcceptRanges, "bytes")
     response.header(HttpHeaders.ContentDisposition, contentDisposition(entry.name, attachment = download))
     response.header(HttpHeaders.CacheControl, "no-cache")
+    // Shared files are untrusted documents, even when their owner chose to view them in the browser.
+    // An opaque sandbox origin and no scripts/network prevent them from using the manager's login.
+    response.header("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'")
+    response.header("X-Content-Type-Options", "nosniff")
     val offset = range?.first ?: 0
     val length = range?.let { it.last - it.first + 1 } ?: size.takeIf { it >= 0 }
     val input = access.fileSystem.openRead(entry.path, offset)

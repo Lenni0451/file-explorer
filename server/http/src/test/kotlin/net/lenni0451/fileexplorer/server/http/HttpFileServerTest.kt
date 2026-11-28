@@ -302,6 +302,27 @@ class HttpFileServerTest {
     }
 
     @Test
+    fun sharedDocumentsAreSandboxedWithoutRestrictingTheManager() = serve(web = WebOptions(viewInBrowser = true)) { root ->
+        val attack = "<script>fetch('/api/delete?path=/keep.txt',{method:'POST',headers:{'X-Requested-With':'fe'}})</script>"
+        File(root, "attack.html").writeText(attack)
+        File(root, "attack.svg").writeText("<svg xmlns=\"http://www.w3.org/2000/svg\">$attack</svg>")
+        File(root, "keep.txt").writeText("keep")
+        for (url in listOf("/raw/attack.html", "/raw/attack.svg", "/file?path=/attack.html", "/file?path=/attack.html&download=1")) {
+            val response = client.get(url)
+            assertThat(response.status).isEqualTo(HttpStatusCode.OK)
+            assertThat(response.headers["Content-Security-Policy"]).isEqualTo(
+                "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'",
+            )
+            assertThat(response.headers["X-Content-Type-Options"]).isEqualTo("nosniff")
+        }
+        val range = client.get("/raw/attack.html") { header(HttpHeaders.Range, "bytes=0-9") }
+        assertThat(range.status).isEqualTo(HttpStatusCode.PartialContent)
+        assertThat(range.headers["Content-Security-Policy"]).startsWith("sandbox;")
+        assertThat(client.get("/").headers["Content-Security-Policy"]).isNull()
+        assertThat(client.get("/api/list").headers["Content-Security-Policy"]).isNull()
+    }
+
+    @Test
     fun deletingUsesTheRemover() {
         val removed = mutableListOf<String>()
         serve(remover = { removed += it.name }) { root ->
