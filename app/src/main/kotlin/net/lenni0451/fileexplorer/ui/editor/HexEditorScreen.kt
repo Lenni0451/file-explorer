@@ -256,12 +256,15 @@ private fun parseOffset(text: String): Long? {
 private fun HexRows(viewModel: HexEditorViewModel, ui: HexUi, revision: Int) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val charWidth = remember(measurer) { measurer.measure("0", Mono).size.width.toFloat() }
-    val offsetDigits = if (ui.size > 0xFFFF_FFFFL) 12 else 8
+    // Measured over many characters: one alone rounds to whole pixels, which adds up over a row.
+    val charWidth = remember(measurer) { measurer.measure("0".repeat(100), Mono).size.width / 100f }
+    // As many digits as the last offset needs (at least 4), so the column is never wider than its numbers.
+    val offsetWidth = ((64 - java.lang.Long.numberOfLeadingZeros((ui.size - 1).coerceAtLeast(0)) + 3) / 4).coerceAtLeast(4)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val available = with(density) { (maxWidth - 24.dp).toPx() }
-        // Offset, two spaces, "HH " per byte, a space, one character per byte.
-        val perRow = listOf(32, 16, 8, 4).firstOrNull { n -> (offsetDigits + 2 + 4 * n + 1) * charWidth <= available } ?: 4
+        // Offset, two spaces, "HH " per byte, a space, one character per byte. With the offset sized to the file,
+        // the bytes per row depend on the window alone (a file over 4 GB needed 12 digits and lost half its columns).
+        val perRow = listOf(32, 16, 8, 4).firstOrNull { n -> (offsetWidth + 2 + 4 * n + 1) * charWidth <= available } ?: 4
         val rows = ((ui.size + perRow - 1) / perRow).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         val list = rememberLazyListState()
         val scope = rememberCoroutineScope()
@@ -277,7 +280,7 @@ private fun HexRows(viewModel: HexEditorViewModel, ui: HexUi, revision: Int) {
         val colors = MaterialTheme.colorScheme
         LazyColumn(state = list, modifier = Modifier.fillMaxSize().padding(start = 8.dp, end = 16.dp)) {
             items(rows) { row ->
-                HexRow(viewModel, ui, row.toLong() * perRow, perRow, offsetDigits, revision, colors)
+                HexRow(viewModel, ui, row.toLong() * perRow, perRow, offsetWidth, revision, colors)
             }
         }
         if (rows > 200) FastScroller(rows, { list.firstVisibleItemIndex }) { target -> scope.launch { list.scrollToItem(target) } }
