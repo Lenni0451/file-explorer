@@ -9,6 +9,9 @@ import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import net.lenni0451.fileexplorer.vfs.cancellableIo
 import net.lenni0451.fileexplorer.vfs.Capability
 import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileSystem
@@ -33,7 +36,9 @@ class ContentFileSystem @Inject constructor(@ApplicationContext private val cont
     override fun fileSystemFor(path: VfsPath): FileSystem = this
 
     /** Display name and size as reported by the providing app. */
-    fun describe(uri: Uri): Pair<String?, Long> {
+    suspend fun describe(uri: Uri): Pair<String?, Long> = cancellableIo { describeBlocking(uri) }
+
+    private fun describeBlocking(uri: Uri): Pair<String?, Long> {
         var name: String? = null
         var size = -1L
         runCatching {
@@ -47,21 +52,21 @@ class ContentFileSystem @Inject constructor(@ApplicationContext private val cont
         return name to size
     }
 
-    override suspend fun stat(path: VfsPath): FileEntry {
+    override suspend fun stat(path: VfsPath): FileEntry = cancellableIo {
         val uri = path.toString().toUri()
-        val (_, size) = describe(uri)
+        val (_, size) = describeBlocking(uri)
         val writable = context.checkCallingOrSelfUriPermission(uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION) ==
             PackageManager.PERMISSION_GRANTED
-        return FileEntry(path, isDirectory = false, size = size, canWrite = writable)
+        FileEntry(path, isDirectory = false, size = size, canWrite = writable)
     }
 
-    override suspend fun openRead(path: VfsPath, offset: Long): InputStream {
+    override suspend fun openRead(path: VfsPath, offset: Long): InputStream = cancellableIo {
         // A real file behind the URI can jump to the offset; other providers (pipes) have to read their way there.
         if (offset > 0) {
             val descriptor = runCatching { context.contentResolver.openFileDescriptor(path.toString().toUri(), "r") }.getOrNull()
             if (descriptor != null) {
                 val stream = ParcelFileDescriptor.AutoCloseInputStream(descriptor)
-                if (runCatching { stream.channel.position(offset) }.isSuccess) return stream
+                if (runCatching { stream.channel.position(offset) }.isSuccess) return@cancellableIo stream
                 stream.close()
             }
         }
@@ -72,27 +77,33 @@ class ContentFileSystem @Inject constructor(@ApplicationContext private val cont
         } catch (_: SecurityException) {
             throw VfsException.AccessDenied(path)
         } ?: throw VfsException.NotFound(path)
-        var remaining = offset
-        while (remaining > 0) {
-            val skipped = input.skip(remaining)
-            if (skipped <= 0) {
-                if (input.read() < 0) break
-                remaining--
-            } else {
-                remaining -= skipped
+        try {
+            var remaining = offset
+            while (remaining > 0) {
+                currentCoroutineContext().ensureActive()
+                val skipped = input.skip(remaining)
+                if (skipped <= 0) {
+                    if (input.read() < 0) break
+                    remaining--
+                } else {
+                    remaining -= skipped
+                }
             }
+            input
+        } catch (e: Throwable) {
+            runCatching { input.close() }
+            throw e
         }
-        return input
     }
 
     override suspend fun list(dir: VfsPath): List<FileEntry> = throw VfsException.Unsupported("listing content URIs")
 
-    override suspend fun openWrite(path: VfsPath, append: Boolean): OutputStream {
+    override suspend fun openWrite(path: VfsPath, append: Boolean): OutputStream = cancellableIo {
         val uri = path.toString().toUri()
         val modes = if (append) listOf("wa") else listOf("wt", "w")
         for (mode in modes) {
             try {
-                context.contentResolver.openOutputStream(uri, mode)?.let { return it }
+                context.contentResolver.openOutputStream(uri, mode)?.let { return@cancellableIo it }
             } catch (_: SecurityException) {
                 throw VfsException.AccessDenied(path)
             } catch (_: FileNotFoundException) {

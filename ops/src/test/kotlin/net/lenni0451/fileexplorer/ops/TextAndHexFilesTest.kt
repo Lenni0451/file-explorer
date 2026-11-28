@@ -2,6 +2,13 @@ package net.lenni0451.fileexplorer.ops
 
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.asCoroutineDispatcher
+import java.util.concurrent.Executors
+import java.io.FilterInputStream
+import java.io.FilterOutputStream
+import java.io.InputStream
+import java.io.OutputStream
+import net.lenni0451.fileexplorer.vfs.FileSystem
 import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.vfs.local.LocalFileSystem
 import org.junit.Assert.assertThrows
@@ -13,6 +20,36 @@ import kotlin.random.Random
 
 class TextAndHexFilesTest {
     @get:Rule val tmp = TemporaryFolder()
+
+    @Test
+    fun streamedHexSaveDoesNotBlockItsCallingDispatcher() {
+        val ui = Executors.newSingleThreadExecutor { Thread(it, "review-ui") }.asCoroutineDispatcher()
+        val file = tmp.newFile("remote.bin").apply { writeText("old") }
+        val local = LocalFileSystem()
+        fun offUi() { assertThat(Thread.currentThread().name).isNotEqualTo("review-ui") }
+        val fs = object : FileSystem by local {
+            override suspend fun openRead(path: VfsPath, offset: Long): InputStream {
+                offUi()
+                val input = local.openRead(path, offset)
+                return object : FilterInputStream(input) {
+                    override fun read(b: ByteArray, off: Int, len: Int): Int { offUi(); return super.read(b, off, len) }
+                }
+            }
+            override suspend fun openWrite(path: VfsPath, append: Boolean): OutputStream {
+                offUi()
+                val output = local.openWrite(path, append)
+                return object : FilterOutputStream(output) {
+                    override fun write(b: ByteArray, off: Int, len: Int) { offUi(); out.write(b, off, len) }
+                }
+            }
+        }
+        try {
+            runBlocking(ui) { HexFiles.save(fs, VfsPath.local(file.path), TreeMap(mapOf(0L to 'n'.code.toByte())), null) }
+            assertThat(file.readText()).isEqualTo("nld")
+        } finally {
+            ui.close()
+        }
+    }
 
     @Test
     fun detectsEncodingBomAndLineEndings() {

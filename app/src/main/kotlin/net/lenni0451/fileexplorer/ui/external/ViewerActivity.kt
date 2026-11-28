@@ -115,9 +115,14 @@ class ViewerActivity : ComponentActivity() {
             finish()
             return
         }
-        // Its own name: content URIs rarely end in the file name.
-        val title = if (path.scheme == "content") content.describe(uri).first else null
+        lifecycleScope.launch {
+            // Content providers may be another slow or unresponsive app; never query them in onCreate.
+            val title = if (path.scheme == "content") content.describe(uri).first else null
+            showFile(viewer, path, title)
+        }
+    }
 
+    private fun showFile(viewer: InternalViewer, path: VfsPath, title: String?) {
         if (viewer == InternalViewer.PLAYER) {
             lifecycleScope.launch {
                 val entry = FileEntry(path, isDirectory = false)
