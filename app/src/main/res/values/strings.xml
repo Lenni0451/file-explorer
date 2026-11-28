@@ -1047,4 +1047,5 @@
     <string name="hex_find_hex_hint">Bytes, e.g. 4F 6B</string>
     <string name="hex_not_found">Not found</string>
     <string name="hex_invalid">Enter pairs of hex digits</string>
+    <string name="backup_legacy_connections">This older backup has no connection IDs. Its remote bookmarks and folder references will be skipped to avoid opening the wrong server.</string>
 </resources>

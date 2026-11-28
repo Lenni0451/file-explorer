@@ -309,6 +309,9 @@ private fun RestoreDialog(backup: LoadedBackup, wrongPassword: Boolean, busy: Bo
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
                 )
+                if (!s.hasConnectionIds) {
+                    Text(stringResource(R.string.backup_legacy_connections), modifier = Modifier.padding(top = 8.dp))
+                }
                 if (s.hasPasswords) {
                     PasswordField(
                         value = password,
