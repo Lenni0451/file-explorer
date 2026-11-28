@@ -141,7 +141,9 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
     val navController = rememberNavController()
     // Home screen shortcuts and other outside requests to open a folder.
     LaunchedEffect(pendingNavigation) {
-        pendingNavigation.folders.collect { navController.navigate(BrowserRoute(it.toString())) }
+        // A shortcut (or another outside request) starts over from the home screen: back from the folder leads
+        // there, not into whatever was open before.
+        pendingNavigation.folders.collect { navController.navigate(BrowserRoute(it.toString())) { popUpTo<HomeRoute>() } }
     }
     LaunchedEffect(pendingNavigation) {
         pendingNavigation.serverScreen.collect { navController.navigate(ServerRoute()) { launchSingleTop = true } }

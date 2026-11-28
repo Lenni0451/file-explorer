@@ -114,7 +114,8 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
             while (true) {
                 val (client, _) = pool.idle.pollFirst() ?: break
                 // Drop clients the server has closed meanwhile (idle timeout on its side).
-                if (runCatching { client.sendNoOp() }.getOrDefault(false)) return Borrowed(client, pool, this)
+                // Exactly NOOP's own reply: anything else means replies are out of step with commands.
+                if (runCatching { client.sendNoOp() && client.replyCode == 200 }.getOrDefault(false)) return Borrowed(client, pool, this)
                 disconnect(client)
             }
             val client = connect(connection)
@@ -191,6 +192,25 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
             disconnect(client)
             if (e is VfsException) throw e
             throw e.toVfsException()
+        }
+    }
+
+    /**
+     * After a download was closed early: reads the server's answer to the cut transfer (426/451, 226 if it had
+     * sent everything already; pure-ftpd sends a "150 ... measured here" line), then checks with PWD and NOOP
+     * that commands and their replies are in step again. A reply arriving late would land on one of them and
+     * fail the check; so would none in time. Then the connection isn't reused.
+     */
+    private fun FTPClient.recoverAfterCutTransfer(): Boolean {
+        val timeout = soTimeout
+        return try {
+            soTimeout = CUT_TRANSFER_REPLY_MILLIS
+            reply
+            printWorkingDirectory() != null && replyCode == 257 && sendNoOp() && replyCode == 200
+        } catch (_: IOException) {
+            false
+        } finally {
+            runCatching { soTimeout = timeout }
         }
     }
 
@@ -295,8 +315,9 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
                         var clean = false
                         try {
                             super.close()
-                            // Closed before the end: the server aborts the transfer, the connection isn't reusable.
-                            clean = eof && ftp.completePendingCommand()
+                            // Closed before the end (a player seeking): the server cuts the transfer. Keeping the
+                            // connection saves a new login on the next read, which is most of a seek's time.
+                            clean = if (eof) ftp.completePendingCommand() else ftp.recoverAfterCutTransfer()
                         } catch (_: IOException) {
                         } finally {
                             borrowed.giveBack(clean)
@@ -361,6 +382,7 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
 
     companion object {
         private const val MAX_CLIENTS = 3
+        private const val CUT_TRANSFER_REPLY_MILLIS = 3_000
         private const val IDLE_MILLIS = 60_000L
 
         private val reaper = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->

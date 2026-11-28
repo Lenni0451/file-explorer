@@ -145,8 +145,8 @@ private fun DuplicateRow(node: SizeNode, prefix: String, selected: Boolean, onTo
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(node.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-            val folder = node.path.parent?.path?.let { "$it/".removePrefix(prefix).trimEnd('/') }?.ifEmpty { "/" }.orEmpty()
+            Text(node.displayName(), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+            val folder = folderLabel(node.path.parent, prefix).orEmpty()
             Text(
                 listOf(folder, formatDate(context, node.lastModified)).filter { it.isNotEmpty() }.joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,

@@ -1,5 +1,7 @@
 package net.lenni0451.fileexplorer.ui.editor
 
+import net.lenni0451.fileexplorer.vfs.local.toFile
+import net.lenni0451.fileexplorer.ops.SafeWrite
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -287,7 +289,8 @@ class TextEditorViewModel @Inject constructor(
             try {
                 val data = withContext(Dispatchers.Default) { TextFiles.encode(current, ui.encoding, ui.bom, ui.lineEnding) }
                 val fs = registry.fileSystemFor(path)
-                withContext(Dispatchers.IO) { fs.openWrite(path).use { it.write(data) } }
+                // Through a temporary file: a save that fails halfway (e.g. a share that drops) doesn't cut the file off.
+                SafeWrite.replace(fs, path, data, if (path.scheme == VfsPath.SCHEME_FILE) path.toFile() else null)
                 bytes = data
                 text = current
                 history.markSaved(revision)

@@ -188,6 +188,7 @@
         <item quantity="one">Rename %d item</item>
         <item quantity="other">Rename %d items</item>
     </plurals>
+    <string name="batch_rename_hint">Enter what to find, what to replace it with, or both. An empty “Find” stands for the whole name.</string>
     <string name="batch_rename_find">Find</string>
     <string name="batch_rename_find_hint">Empty: the whole name</string>
     <string name="batch_rename_replace">Replace with</string>

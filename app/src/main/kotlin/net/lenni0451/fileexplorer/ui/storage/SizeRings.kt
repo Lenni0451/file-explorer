@@ -126,7 +126,7 @@ internal fun SizeRings(
             }
             Column(Modifier.fillMaxSize(INNER * 0.9f), verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    label ?: folder.name.ifEmpty { "/" },
+                    label ?: folder.displayName().ifEmpty { "/" },
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

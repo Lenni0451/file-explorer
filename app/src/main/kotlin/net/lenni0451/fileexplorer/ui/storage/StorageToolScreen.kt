@@ -1,5 +1,7 @@
 package net.lenni0451.fileexplorer.ui.storage
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
@@ -180,6 +182,10 @@ class StorageToolViewModel @Inject constructor(
     val filter: StateFlow<FileFilter> = filterName.map { FileFilter.valueOf(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, FileFilter.ALL)
 
+    /** Files in the recycle bin are stored under ids: their real names, by where they are stored. */
+    val trashNames: StateFlow<Map<VfsPath, String>> = trash.items.map { list -> list.associate { it.trashPath to it.name } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
     val toolSettings: StateFlow<StorageToolSettings> = settings.storageTools.stateIn(viewModelScope, SharingStarted.Eagerly, StorageToolSettings())
     val operationSettings: StateFlow<OperationSettings> = operations.operationSettings
 
@@ -206,13 +212,14 @@ class StorageToolViewModel @Inject constructor(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val largeFiles: StateFlow<LargeFilesView?> = combine(scan, filter, toolSettings) { state, filter, options -> Triple(state, filter, options) }
-        .map { (state, filter, options) ->
-            val done = state as? ScanState.Done ?: return@map null
-            if (tool != StorageTool.LARGE_FILES) return@map null
-            val kinds = filter.kinds
-            LargeFilesView(done.version, SizeTree.largestFiles(done.tree.root, options.largeFilesCount) { kinds == null || it.kind in kinds })
-        }
+    val largeFiles: StateFlow<LargeFilesView?> = combine(scan, filter, toolSettings, trashNames) { state, filter, options, names ->
+        val done = state as? ScanState.Done ?: return@combine null
+        if (tool != StorageTool.LARGE_FILES) return@combine null
+        val kinds = filter.kinds
+        // Recycle bin items count as what they were (their stored names have no extension).
+        fun kindOf(node: SizeNode) = names[node.path]?.let { FileKind.forExtension(it.substringAfterLast('.', "")) } ?: node.kind
+        LargeFilesView(done.version, SizeTree.largestFiles(done.tree.root, options.largeFilesCount) { kinds == null || kindOf(it) in kinds })
+    }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -346,6 +353,7 @@ fun StorageToolScreen(
     val folderView by viewModel.folderView.collectAsStateWithLifecycle()
     val options by viewModel.toolSettings.collectAsStateWithLifecycle()
     val operationSettings by viewModel.operationSettings.collectAsStateWithLifecycle()
+    val trashNames by viewModel.trashNames.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     var actionsFor by remember { mutableStateOf<SizeNode?>(null) }
@@ -366,144 +374,146 @@ fun StorageToolScreen(
         }
     }
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
-        bottomBar = {
-            if (viewModel.tool == StorageTool.DUPLICATES && selection.isNotEmpty()) {
-                SelectionBar(
-                    count = selection.size,
-                    bytes = (duplicates as? DuplicateState.Done)?.groups.orEmpty()
-                        .sumOf { g -> g.size * g.files.count { it.path.toString() in selection } },
-                    onDelete = { requestDelete(viewModel.selectedNodes()) },
-                )
-            }
-        },
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(stringResource(viewModel.tool.title), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        val shown = if (viewModel.tool == StorageTool.ANALYSIS) folderView?.folder?.path ?: viewModel.root else viewModel.root
-                        Text(
-                            shown.path,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.MiddleEllipsis,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = { if (viewModel.tool != StorageTool.ANALYSIS || !viewModel.up()) onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                actions = {
-                    if (scan is ScanState.Done) {
-                        IconButton(onClick = viewModel::rescan) {
-                            Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.storage_rescan))
+    CompositionLocalProvider(LocalTrashNames provides trashNames) {
+        Scaffold(
+            snackbarHost = { SnackbarHost(snackbar) },
+            bottomBar = {
+                if (viewModel.tool == StorageTool.DUPLICATES && selection.isNotEmpty()) {
+                    SelectionBar(
+                        count = selection.size,
+                        bytes = (duplicates as? DuplicateState.Done)?.groups.orEmpty()
+                            .sumOf { g -> g.size * g.files.count { it.path.toString() in selection } },
+                        onDelete = { requestDelete(viewModel.selectedNodes()) },
+                    )
+                }
+            },
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(stringResource(viewModel.tool.title), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            val shown = if (viewModel.tool == StorageTool.ANALYSIS) folderView?.folder?.path ?: viewModel.root else viewModel.root
+                            Text(
+                                shown.path,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.MiddleEllipsis,
+                            )
                         }
-                    }
-                    ToolMenu(
-                        tool = viewModel.tool,
-                        options = options,
-                        onShowChart = viewModel::setShowChart,
-                        onCount = viewModel::setLargeFilesCount,
-                        onMinSize = viewModel::setDuplicatesMinSize,
-                        onSelectAllBut = viewModel::selectAllBut,
-                        onClearSelection = viewModel::clearSelection,
-                        onOpenInBrowser = { onOpenFolder(folderView?.folder?.path ?: viewModel.root) },
-                    )
-                },
-            )
-        },
-    ) { padding ->
-        val contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 16.dp)
-        Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
-            when (val state = scan) {
-                is ScanState.Scanning -> ScanningState(state, Modifier.padding(contentPadding))
-                is ScanState.Failed -> FailedState(state.error, onRetry = viewModel::rescan, Modifier.padding(contentPadding))
-                is ScanState.Done -> when (viewModel.tool) {
-                    StorageTool.ANALYSIS -> folderView?.let { view ->
-                        val volume by viewModel.volume.collectAsStateWithLifecycle()
-                        AnalysisContent(
-                            scan = state,
-                            onRescan = viewModel::rescan,
-                            view = view,
-                            volume = volume.takeIf { view.folder === view.tree.root },
-                            showChart = options.showChart,
-                            padding = contentPadding,
-                            onEnter = viewModel::enter,
-                            onUp = { viewModel.up() },
-                            onClick = { if (it.isDirectory) viewModel.enter(it) else viewModel.open(it) },
-                            onLongClick = { actionsFor = it },
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { if (viewModel.tool != StorageTool.ANALYSIS || !viewModel.up()) onBack() }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                        }
+                    },
+                    actions = {
+                        if (scan is ScanState.Done) {
+                            IconButton(onClick = viewModel::rescan) {
+                                Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.storage_rescan))
+                            }
+                        }
+                        ToolMenu(
+                            tool = viewModel.tool,
+                            options = options,
+                            onShowChart = viewModel::setShowChart,
+                            onCount = viewModel::setLargeFilesCount,
+                            onMinSize = viewModel::setDuplicatesMinSize,
+                            onSelectAllBut = viewModel::selectAllBut,
+                            onClearSelection = viewModel::clearSelection,
+                            onOpenInBrowser = { onOpenFolder(folderView?.folder?.path ?: viewModel.root) },
                         )
-                    }
-                    StorageTool.LARGE_FILES -> {
-                        val files by viewModel.largeFiles.collectAsStateWithLifecycle()
-                        val filter by viewModel.filter.collectAsStateWithLifecycle()
-                        LargeFilesContent(
+                    },
+                )
+            },
+        ) { padding ->
+            val contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 16.dp)
+            Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+                when (val state = scan) {
+                    is ScanState.Scanning -> ScanningState(state, Modifier.padding(contentPadding))
+                    is ScanState.Failed -> FailedState(state.error, onRetry = viewModel::rescan, Modifier.padding(contentPadding))
+                    is ScanState.Done -> when (viewModel.tool) {
+                        StorageTool.ANALYSIS -> folderView?.let { view ->
+                            val volume by viewModel.volume.collectAsStateWithLifecycle()
+                            AnalysisContent(
+                                scan = state,
+                                onRescan = viewModel::rescan,
+                                view = view,
+                                volume = volume.takeIf { view.folder === view.tree.root },
+                                showChart = options.showChart,
+                                padding = contentPadding,
+                                onEnter = viewModel::enter,
+                                onUp = { viewModel.up() },
+                                onClick = { if (it.isDirectory) viewModel.enter(it) else viewModel.open(it) },
+                                onLongClick = { actionsFor = it },
+                            )
+                        }
+                        StorageTool.LARGE_FILES -> {
+                            val files by viewModel.largeFiles.collectAsStateWithLifecycle()
+                            val filter by viewModel.filter.collectAsStateWithLifecycle()
+                            LargeFilesContent(
+                                scan = state,
+                                onRescan = viewModel::rescan,
+                                root = viewModel.root,
+                                files = files,
+                                filter = filter,
+                                padding = contentPadding,
+                                onFilter = viewModel::setFilter,
+                                onClick = viewModel::open,
+                                onLongClick = { actionsFor = it },
+                            )
+                        }
+                        StorageTool.DUPLICATES -> DuplicatesContent(
                             scan = state,
-                            onRescan = viewModel::rescan,
+                            state = duplicates,
                             root = viewModel.root,
-                            files = files,
-                            filter = filter,
+                            selection = selection,
                             padding = contentPadding,
-                            onFilter = viewModel::setFilter,
-                            onClick = viewModel::open,
+                            onRescan = viewModel::rescan,
+                            onToggle = viewModel::toggle,
                             onLongClick = { actionsFor = it },
                         )
                     }
-                    StorageTool.DUPLICATES -> DuplicatesContent(
-                        scan = state,
-                        state = duplicates,
-                        root = viewModel.root,
-                        selection = selection,
-                        padding = contentPadding,
-                        onRescan = viewModel::rescan,
-                        onToggle = viewModel::toggle,
-                        onLongClick = { actionsFor = it },
-                    )
                 }
             }
         }
-    }
 
-    actionsFor?.let { node ->
-        AlertDialog(
-            onDismissRequest = { actionsFor = null },
-            title = { Text(node.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-            text = {
-                Column {
-                    if (node.isDirectory) {
-                        if (viewModel.tool == StorageTool.ANALYSIS) {
-                            ActionRow(R.string.storage_analyze_folder, Icons.Outlined.DonutLarge) { actionsFor = null; viewModel.enter(node) }
+        actionsFor?.let { node ->
+            AlertDialog(
+                onDismissRequest = { actionsFor = null },
+                title = { Text(node.displayName(), maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                text = {
+                    Column {
+                        if (node.isDirectory) {
+                            if (viewModel.tool == StorageTool.ANALYSIS) {
+                                ActionRow(R.string.storage_analyze_folder, Icons.Outlined.DonutLarge) { actionsFor = null; viewModel.enter(node) }
+                            }
+                            ActionRow(R.string.storage_open_in_browser, Icons.AutoMirrored.Outlined.OpenInNew) { actionsFor = null; onOpenFolder(node.path) }
+                        } else {
+                            ActionRow(R.string.action_open, Icons.AutoMirrored.Outlined.OpenInNew) { actionsFor = null; viewModel.open(node) }
+                            node.path.parent?.let { parent ->
+                                ActionRow(R.string.storage_show_in_folder, Icons.Outlined.FolderOpen) { actionsFor = null; onOpenFolder(parent) }
+                            }
                         }
-                        ActionRow(R.string.storage_open_in_browser, Icons.AutoMirrored.Outlined.OpenInNew) { actionsFor = null; onOpenFolder(node.path) }
-                    } else {
-                        ActionRow(R.string.action_open, Icons.AutoMirrored.Outlined.OpenInNew) { actionsFor = null; viewModel.open(node) }
-                        node.path.parent?.let { parent ->
-                            ActionRow(R.string.storage_show_in_folder, Icons.Outlined.FolderOpen) { actionsFor = null; onOpenFolder(parent) }
+                        // Duplicates are deleted by picking them, which keeps at least one copy.
+                        if (node.parent != null && viewModel.tool != StorageTool.DUPLICATES) {
+                            ActionRow(R.string.action_delete, Icons.Outlined.Delete) { actionsFor = null; requestDelete(listOf(node)) }
                         }
                     }
-                    // Duplicates are deleted by picking them, which keeps at least one copy.
-                    if (node.parent != null && viewModel.tool != StorageTool.DUPLICATES) {
-                        ActionRow(R.string.action_delete, Icons.Outlined.Delete) { actionsFor = null; requestDelete(listOf(node)) }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { actionsFor = null }) { Text(stringResource(R.string.action_cancel)) } },
-        )
-    }
-    deleteFor?.let { nodes ->
-        val canTrash = viewModel.canTrash(nodes)
-        DeleteDialog(
-            count = nodes.size,
-            canTrash = canTrash,
-            trashByDefault = canTrash && operationSettings.useRecycleBin,
-            onConfirm = { permanently -> deleteNodes(viewModel, nodes, permanently); deleteFor = null },
-            onDismiss = { deleteFor = null },
-        )
+                },
+                confirmButton = { TextButton(onClick = { actionsFor = null }) { Text(stringResource(R.string.action_cancel)) } },
+            )
+        }
+        deleteFor?.let { nodes ->
+            val canTrash = viewModel.canTrash(nodes)
+            DeleteDialog(
+                count = nodes.size,
+                canTrash = canTrash,
+                trashByDefault = canTrash && operationSettings.useRecycleBin,
+                onConfirm = { permanently -> deleteNodes(viewModel, nodes, permanently); deleteFor = null },
+                onDismiss = { deleteFor = null },
+            )
+        }
     }
 }
 
@@ -646,9 +656,9 @@ private fun AnalysisContent(
             if (view.children.isEmpty()) item(key = "empty") { EmptyText(R.string.storage_folder_empty) }
             items(view.children, key = { "c:${view.version}:${it.name}" }) { node ->
                 SizeRow(
-                    icon = node.kind.icon(),
-                    tint = node.kind.tint(),
-                    name = node.name,
+                    icon = node.displayKind().icon(),
+                    tint = node.displayKind().tint(),
+                    name = node.displayName(),
                     detail = if (node.isDirectory) pluralStringResource(R.plurals.storage_files, node.files, count(node.files)) else null,
                     size = node.size,
                     total = view.size,
@@ -764,10 +774,10 @@ private fun LargeFilesContent(
         val prefix = root.path.trimEnd('/') + "/"
         items(files.files, key = { "f:${files.version}:${it.path}" }) { node ->
             SizeRow(
-                icon = node.kind.icon(),
-                tint = node.kind.tint(),
-                name = node.name,
-                detail = node.path.parent?.path?.let { "$it/".removePrefix(prefix).trimEnd('/') }?.ifEmpty { "/" },
+                icon = node.displayKind().icon(),
+                tint = node.displayKind().tint(),
+                name = node.displayName(),
+                detail = folderLabel(node.path.parent, prefix),
                 size = node.size,
                 total = largest,
                 showPercent = false,
@@ -901,3 +911,27 @@ private val FileKind.label: Int
         FileKind.CODE -> R.string.storage_kind_code
         FileKind.OTHER -> R.string.storage_filter_other
     }
+
+/** Files in the recycle bin are stored under ids; their real names come from its records (see [displayName]). */
+internal val LocalTrashNames = staticCompositionLocalOf<Map<VfsPath, String>> { emptyMap() }
+
+/** The name to show: a recycle bin item's original name, "Recycle bin" for its folder, else the node's own. */
+@Composable
+internal fun SizeNode.displayName(): String = LocalTrashNames.current[path]
+    ?: if (TrashRepository.isTrashDir(path)) stringResource(R.string.trash_title) else name
+
+/** The kind by the shown name, so a recycle bin item gets the icon of what it was. */
+@Composable
+internal fun SizeNode.displayKind(): FileKind {
+    if (isDirectory) return kind
+    val original = LocalTrashNames.current[path] ?: return kind
+    return FileKind.forExtension(original.substringAfterLast('.', ""))
+}
+
+/** Where a file lies, relative to the scanned location ([prefix]); the recycle bin by its name. */
+@Composable
+internal fun folderLabel(folder: VfsPath?, prefix: String): String? {
+    folder ?: return null
+    if (TrashRepository.isTrashDir(folder)) return stringResource(R.string.trash_title)
+    return "${folder.path}/".removePrefix(prefix).trimEnd('/').ifEmpty { "/" }
+}

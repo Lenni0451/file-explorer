@@ -60,8 +60,11 @@ fun BatchRenameDialog(
     val rule = RenameRule(find, replace, regex, matchCase, includeExtension)
     val result = remember(rule) { preview(rule) }
     val items = result.getOrNull().orEmpty()
-    val changes = items.count { it.changed && it.problem == null }
-    val problems = items.count { it.problem != null }
+    // Nothing typed yet: an empty "find" means the whole name, so every name would come out empty. That isn't a
+    // problem to report before the user even started.
+    val untouched = find.isEmpty() && replace.isEmpty()
+    val changes = if (untouched) 0 else items.count { it.changed && it.problem == null }
+    val problems = if (untouched) 0 else items.count { it.problem != null }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
 
@@ -98,14 +101,22 @@ fun BatchRenameDialog(
                 CheckRow(stringResource(R.string.batch_rename_match_case), matchCase) { matchCase = it }
                 CheckRow(stringResource(R.string.batch_rename_include_extension), includeExtension) { includeExtension = it }
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                Text(
-                    if (problems > 0) pluralStringResource(R.plurals.batch_rename_problems, problems, problems)
-                    else pluralStringResource(R.plurals.batch_rename_changes, changes, changes),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (problems > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 220.dp)) {
-                    items(items, key = { it.path.toString() }) { PreviewRow(it) }
+                if (untouched) {
+                    Text(
+                        stringResource(R.string.batch_rename_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Text(
+                        if (problems > 0) pluralStringResource(R.plurals.batch_rename_problems, problems, problems)
+                        else pluralStringResource(R.plurals.batch_rename_changes, changes, changes),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (problems > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 220.dp)) {
+                        items(items, key = { it.path.toString() }) { PreviewRow(it) }
+                    }
                 }
             }
         },

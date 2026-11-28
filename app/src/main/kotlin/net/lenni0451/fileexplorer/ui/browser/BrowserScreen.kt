@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.Row
 
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.runtime.SideEffect
@@ -261,6 +264,12 @@ fun BrowserScreen(
             }
         }
     }
+    // Title and breadcrumbs follow a back gesture too: past half-way they show the folder it leads to (the
+    // content underneath already does), crossfading only then; normal navigation switches them at once.
+    val seekingBack = backGestureActive && folderTransition.targetState != folderTransition.currentState
+    val header = if (seekingBack && folderTransition.fraction >= 0.5f) folders[folderTransition.targetState] ?: state else state
+    val headerSpec = if (backGestureActive) tween<Float>(HEADER_FADE_MILLIS) else snap()
+
     LifecycleResumeEffect(Unit) {
         viewModel.onResume()
         onPauseOrDispose {}
@@ -318,7 +327,8 @@ fun BrowserScreen(
                 )
             } else {
                 BrowserTopBar(
-                    title = state.title,
+                    title = header.title,
+                    titleSpec = headerSpec,
                     viewMode = state.viewOptions.options.viewMode,
                     isBookmarked = isBookmarked,
                     canWrite = state.canWrite,
@@ -386,7 +396,9 @@ fun BrowserScreen(
     ) { padding ->
         // Landscape: the navigation bar (or a display cutout) sits at the side.
         Column(Modifier.padding(top = padding.calculateTopPadding()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).fillMaxSize()) {
-            Breadcrumbs(state.crumbs, onClick = viewModel::navigateTo)
+            Crossfade(header.crumbs, animationSpec = headerSpec, label = "crumbs") { crumbs ->
+                Breadcrumbs(crumbs, onClick = viewModel::navigateTo)
+            }
             HorizontalDivider()
             transition.AnimatedContent(
                 transitionSpec = {
@@ -633,6 +645,7 @@ private fun FileList(
 @Composable
 private fun BrowserTopBar(
     title: String,
+    titleSpec: FiniteAnimationSpec<Float>,
     viewMode: ViewMode,
     isBookmarked: Boolean,
     canWrite: Boolean,
@@ -650,7 +663,7 @@ private fun BrowserTopBar(
 ) {
     var menu by remember { mutableStateOf(false) }
     TopAppBar(
-        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        title = { Crossfade(title, animationSpec = titleSpec, label = "title") { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
         navigationIcon = {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
@@ -992,6 +1005,7 @@ private fun KeepTopAndReveal(
 private class PreviousEntries(var value: List<FileEntry>? = null)
 
 private const val FOLDER_ANIM_MILLIS = 320
+private const val HEADER_FADE_MILLIS = 150
 private const val FOLDER_LOAD_GRACE_MILLIS = 250L
 
 /**
