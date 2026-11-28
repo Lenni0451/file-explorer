@@ -5,6 +5,7 @@ import kotlinx.coroutines.withContext
 import net.lenni0451.fileexplorer.vfs.Capability
 import net.lenni0451.fileexplorer.vfs.DiscardableStream
 import net.lenni0451.fileexplorer.vfs.FileEntry
+import net.lenni0451.fileexplorer.vfs.FileReplacement
 import net.lenni0451.fileexplorer.vfs.FileSystem
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
@@ -258,10 +259,10 @@ internal object Operations {
         overwrite: Boolean,
     ) {
         if (Capability.WRITE_ON_CLOSE in dstFs.capabilities) return copyDirect(ctx, srcFs, dstFs, entry, target)
-        val temp = target.sibling("." + target.name + TEMP_SUFFIX)
+        val temp = FileReplacement.temporarySibling(target, TEMP_SUFFIX)
         var written = 0L
+        var complete = false
         try {
-            if (dstFs.stat(temp) != null) dstFs.delete(temp)
             srcFs.openRead(entry.path).use { input ->
                 dstFs.openWrite(temp).use { output ->
                     val buffer = ByteArray(BUFFER_SIZE)
@@ -280,11 +281,11 @@ internal object Operations {
             }
             val tempSize = dstFs.stat(temp)?.size ?: -1
             if (tempSize >= 0 && tempSize != written) throw VfsException.Io("Size mismatch after writing ${entry.name}")
-            if (overwrite) dstFs.delete(target)
-            dstFs.rename(temp, target.name)
+            complete = true
+            FileReplacement.commit(dstFs, temp, target, overwrite)
         } catch (e: Throwable) {
             withContext(NonCancellable) {
-                runCatching { dstFs.delete(temp) }
+                if (!complete) runCatching { dstFs.delete(temp) }
                 ctx.addBytes(-written)
             }
             throw e
@@ -580,10 +581,10 @@ internal object Operations {
             }
         }
 
-        val temp = target.sibling("." + target.name + TEMP_SUFFIX)
+        val temp = FileReplacement.temporarySibling(target, TEMP_SUFFIX)
         var scratch: File? = null
+        var complete = false
         try {
-            if (dstFs.stat(temp) != null) dstFs.delete(temp)
             dstFs.openWrite(temp).use { out ->
                 val writer = ArchiveWriter.create(request.format, request.level, request.password, out) {
                     File.createTempFile("compress", request.format.extension).also { scratch = it }
@@ -594,10 +595,10 @@ internal object Operations {
                 }
                 writer.spooled?.let { file -> copyWithCheckpoints(ctx, file, out) }
             }
-            if (overwrite) dstFs.delete(target)
-            dstFs.rename(temp, target.name)
+            complete = true
+            FileReplacement.commit(dstFs, temp, target, overwrite)
         } catch (e: Throwable) {
-            withContext(NonCancellable) { runCatching { dstFs.delete(temp) } }
+            if (!complete) withContext(NonCancellable) { runCatching { dstFs.delete(temp) } }
             if (e is IOException) {
                 ctx.error(target, e.message ?: "Could not write the archive")
                 return

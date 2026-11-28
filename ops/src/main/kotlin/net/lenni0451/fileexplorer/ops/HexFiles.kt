@@ -8,6 +8,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.lenni0451.fileexplorer.vfs.FileSystem
+import net.lenni0451.fileexplorer.vfs.FileReplacement
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
 import java.io.File
@@ -175,7 +176,7 @@ object HexFiles {
             return
         }
         // In a zip the new content only replaces the old once complete: written in place (renaming is the slow part).
-        val temp = if (Capability.WRITE_ON_CLOSE in fs.capabilities) path else path.sibling(".${path.name}.fe-hex")
+        val temp = if (Capability.WRITE_ON_CLOSE in fs.capabilities) path else FileReplacement.temporarySibling(path, ".fe-hex")
         try {
             fs.openRead(path).use { input ->
                 fs.openWrite(temp).use { output ->
@@ -202,8 +203,7 @@ object HexFiles {
             throw e
         }
         if (temp == path) return
-        fs.delete(path)
-        fs.rename(temp, path.name)
+        FileReplacement.commit(fs, temp, path, overwrite = true)
     }
 }
 

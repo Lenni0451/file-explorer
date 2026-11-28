@@ -38,6 +38,7 @@ import net.lenni0451.fileexplorer.server.ServerAccess
 import net.lenni0451.fileexplorer.server.isValidChildName
 import net.lenni0451.fileexplorer.vfs.Capability
 import net.lenni0451.fileexplorer.vfs.FileEntry
+import net.lenni0451.fileexplorer.vfs.FileReplacement
 import net.lenni0451.fileexplorer.vfs.MimeTypes
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
@@ -219,18 +220,17 @@ fun Application.fileServer(access: ServerAccess, web: WebOptions = WebOptions())
                 throw VfsException.AlreadyExists(target)
             }
             // Written to a temporary name first, so an interrupted upload never leaves a half file under the real one.
-            val temp = target.sibling(".${target.name}.upload")
+            val temp = FileReplacement.temporarySibling(target, ".upload")
             val body = call.receiveChannel()
             try {
                 withContext(Dispatchers.IO) {
                     fs.openWrite(temp).use { out -> body.toInputStream().use { it.copyTo(out, BUFFER) } }
                 }
-                if (existing != null) fs.delete(target)
-                fs.rename(temp, target.name)
             } catch (e: Throwable) {
                 runCatching { fs.delete(temp) }
                 throw e
             }
+            FileReplacement.commit(fs, temp, target, overwrite = call.parameters["overwrite"] == "1")
             call.respond(HttpStatusCode.Created)
         }
 

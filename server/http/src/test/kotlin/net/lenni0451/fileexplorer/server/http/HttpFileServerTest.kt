@@ -13,8 +13,13 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import net.lenni0451.fileexplorer.server.Credentials
 import net.lenni0451.fileexplorer.server.ServerAccess
+import net.lenni0451.fileexplorer.vfs.FileSystem
+import net.lenni0451.fileexplorer.vfs.FileSystemProvider
+import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.vfs.VfsRegistry
 import net.lenni0451.fileexplorer.vfs.local.LocalFileSystem
@@ -22,6 +27,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.FilterOutputStream
+import java.io.IOException
+import java.io.OutputStream
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.zip.ZipInputStream
 
 class HttpFileServerTest {
@@ -32,11 +43,12 @@ class HttpFileServerTest {
         credentials: Credentials? = null,
         web: WebOptions = WebOptions(),
         remover: (suspend (VfsPath) -> Unit)? = null,
+        provider: FileSystemProvider = LocalFileSystem(),
         block: suspend ApplicationTestBuilder.(File) -> Unit,
     ) {
         val root = tmp.newFolder("root")
         val access = ServerAccess(
-            VfsRegistry(listOf(LocalFileSystem())), VfsPath.local(root.absolutePath), readOnly, false, credentials,
+            VfsRegistry(listOf(provider)), VfsPath.local(root.absolutePath), readOnly, false, credentials,
             remover = remover, keepsDeleted = remover != null,
         )
         testApplication {
@@ -114,6 +126,71 @@ class HttpFileServerTest {
         assertThat(client.post("/api/delete?path=/b.txt&path=/New") { header("X-Requested-With", "fe") }.status).isEqualTo(HttpStatusCode.NoContent)
         assertThat(root.list()!!.toList()).isEmpty()
         assertThat(client.post("/api/delete?path=/") { header("X-Requested-With", "fe") }.status).isEqualTo(HttpStatusCode.BadRequest)
+    }
+
+    @Test
+    fun failedUploadCommitRestoresOriginalAndKeepsCompletedUpload() {
+        val local = LocalFileSystem()
+        val failing = object : FileSystem by local, FileSystemProvider {
+            override val scheme = VfsPath.SCHEME_FILE
+            private var previous: VfsPath? = null
+            override fun fileSystemFor(path: VfsPath): FileSystem = this
+            override suspend fun rename(path: VfsPath, newName: String): VfsPath {
+                if (newName == "a.txt" && path != previous) throw VfsException.Io("Commit refused")
+                return local.rename(path, newName).also { if (path.name == "a.txt") previous = it }
+            }
+        }
+        serve(provider = failing) { root ->
+            val target = File(root, "a.txt").apply { writeText("old") }
+            val response = client.put("/api/upload?path=/a.txt&overwrite=1") {
+                header("X-Requested-With", "fe")
+                setBody("new")
+            }
+
+            assertThat(response.status).isEqualTo(HttpStatusCode.InternalServerError)
+            assertThat(target.readText()).isEqualTo("old")
+            assertThat(root.listFiles()!!.filter { it != target }.single().readText()).isEqualTo("new")
+        }
+    }
+
+    @Test
+    fun concurrentUploadsDoNotShareStagingFilesOrLoseData() {
+        val local = LocalFileSystem()
+        val bothWriting = CountDownLatch(2)
+        val staging = ConcurrentLinkedQueue<VfsPath>()
+        val concurrent = object : FileSystem by local, FileSystemProvider {
+            override val scheme = VfsPath.SCHEME_FILE
+            override fun fileSystemFor(path: VfsPath): FileSystem = this
+            override suspend fun openWrite(path: VfsPath, append: Boolean): OutputStream {
+                staging += path
+                val output = local.openWrite(path, append)
+                return object : FilterOutputStream(output) {
+                    override fun write(b: ByteArray, off: Int, len: Int) {
+                        bothWriting.countDown()
+                        if (!bothWriting.await(10, TimeUnit.SECONDS)) throw IOException("Uploads did not overlap")
+                        out.write(b, off, len)
+                    }
+                }
+            }
+        }
+        serve(provider = concurrent) { root ->
+            val target = File(root, "a.txt").apply { writeText("old") }
+            val responses = coroutineScope {
+                listOf("first", "second").map { body ->
+                    async {
+                        client.put("/api/upload?path=/a.txt&overwrite=1") {
+                            header("X-Requested-With", "fe")
+                            setBody(body)
+                        }
+                    }
+                }.map { it.await() }
+            }
+
+            assertThat(responses.map { it.status }).containsExactly(HttpStatusCode.Created, HttpStatusCode.Created)
+            assertThat(staging.toSet()).hasSize(2)
+            assertThat(target.readText()).isAnyOf("first", "second")
+            assertThat(root.listFiles()).asList().containsExactly(target)
+        }
     }
 
     @Test

@@ -1,9 +1,11 @@
 package net.lenni0451.fileexplorer.ops
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.lenni0451.fileexplorer.vfs.Capability
 import net.lenni0451.fileexplorer.vfs.FileSystem
+import net.lenni0451.fileexplorer.vfs.FileReplacement
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
 import java.io.File
@@ -27,35 +29,37 @@ object SafeWrite {
         when {
             // Content URIs can't be renamed; in a zip a written file only replaces the old one once complete.
             path.scheme == "content" || Capability.WRITE_ON_CLOSE in fs.capabilities -> fs.openWrite(path).use { it.write(data) }
-            localFile != null && localFile.parentFile?.canWrite() == true -> replaceLocal(localFile, data)
+            localFile != null && localFile.parentFile?.canWrite() == true -> replaceLocal(fs, path, localFile, data)
             else -> replaceRemote(fs, path, data)
         }
     }
 
-    private fun replaceLocal(file: File, data: ByteArray) {
-        val temp = File(file.parentFile, "." + file.name + TEMP_SUFFIX)
+    private suspend fun replaceLocal(fs: FileSystem, path: VfsPath, file: File, data: ByteArray) {
+        val temp = File.createTempFile(".fe-", TEMP_SUFFIX, file.parentFile)
+        var complete = false
         try {
             FileOutputStream(temp).use { out ->
                 out.write(data)
                 out.fd.sync()
             }
+            complete = true
             try {
                 Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
             } catch (_: AtomicMoveNotSupportedException) {
-                Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                FileReplacement.commit(fs, VfsPath.local(temp.absolutePath), path, overwrite = true)
             }
             // Android's shared storage carries the replaced file's modification time over to the new one.
             file.setLastModified(System.currentTimeMillis())
         } catch (e: Exception) {
-            temp.delete()
-            throw VfsException.Io(e.message ?: "Could not save ${file.name}", e)
+            if (!complete) temp.delete()
+            if (e is CancellationException) throw e
+            throw VfsException.Io("Could not save ${file.name}. Recovery paths: $file, $temp. ${e.message.orEmpty()}", e)
         }
     }
 
     private suspend fun replaceRemote(fs: FileSystem, path: VfsPath, data: ByteArray) {
-        val temp = path.sibling("." + path.name + TEMP_SUFFIX)
+        val temp = FileReplacement.temporarySibling(path, TEMP_SUFFIX)
         try {
-            if (fs.stat(temp) != null) fs.delete(temp)
             fs.openWrite(temp).use { it.write(data) }
             val written = fs.stat(temp)?.size ?: -1
             if (written >= 0 && written != data.size.toLong()) throw VfsException.Io("Size mismatch after writing ${path.name}")
@@ -63,13 +67,6 @@ object SafeWrite {
             runCatching { fs.delete(temp) }
             throw e
         }
-        // From here the new content is complete in the temporary file: if taking the file's place fails, it
-        // stays there (named in the error) instead of being lost.
-        try {
-            if (fs.stat(path) != null) fs.delete(path)
-            fs.rename(temp, path.name)
-        } catch (e: VfsException) {
-            throw VfsException.Io("Saved as ${temp.name}, but couldn't replace ${path.name}: ${e.message}", e)
-        }
+        FileReplacement.commit(fs, temp, path, overwrite = true)
     }
 }
