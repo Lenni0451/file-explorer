@@ -123,8 +123,11 @@ data class BrowserUiState(
     val reveal: VfsPath? = null,
     /** Folder of entries that need it to be told apart: same-named files in a library category. */
     val locations: Map<VfsPath, String> = emptyMap(),
+    /** A drag selection is in progress: selection mode stays, also with nothing selected (see [selectionMode]). */
+    val dragging: Boolean = false,
 ) {
-    val selectionMode: Boolean get() = selection.isNotEmpty()
+    // Leaving selection mode mid-drag would hide the action bar, shift the list under the finger and select again.
+    val selectionMode: Boolean get() = selection.isNotEmpty() || dragging
     val selectedEntries: List<FileEntry> get() = entries.orEmpty().filter { it.path in selection }
 }
 
@@ -171,6 +174,8 @@ class BrowserViewModel @Inject constructor(
     private val listing = MutableStateFlow(Listing(current.value, entries = listingCache[current.value], refreshing = false, error = null))
     private val reloadRequests = MutableSharedFlow<Boolean>(extraBufferCapacity = 1) // value = user-initiated
     private val selection = MutableStateFlow<Set<VfsPath>>(emptySet())
+    /** A drag selection is in progress (see [BrowserUiState.dragging]). */
+    private val dragging = MutableStateFlow(false)
     private val reveal = MutableStateFlow<VfsPath?>(null)
     private val volumes = MutableStateFlow(storageVolumes.lastKnown)
     private val scrollPositions = mutableMapOf<VfsPath, Pair<Int, Int>>()
@@ -210,10 +215,10 @@ class BrowserViewModel @Inject constructor(
     val uiState: StateFlow<BrowserUiState> = combine(
         combine(history, listing, reveal, ::Triple),
         optionsSnapshot,
-        selection,
+        combine(selection, dragging, ::Pair),
         volumes,
-    ) { (hist, list, revealPath), snapshot, selected, vols ->
-        buildState(hist, list, revealPath, snapshot, selected, vols)
+    ) { (hist, list, revealPath), snapshot, (selected, drag), vols ->
+        buildState(hist, list, revealPath, snapshot, selected, vols).copy(dragging = drag)
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, initialState())
@@ -537,6 +542,7 @@ class BrowserViewModel @Inject constructor(
         val started = DragSelection.begin(paths, selection.value, paths.indexOf(entry.path), lastTouched)
         if (started == null) return toggleSelection(entry.path)
         drag = started
+        dragging.value = true
         selection.value = started.selectionTo(paths.indexOf(entry.path))
         lastTouched = entry.path
     }
@@ -553,11 +559,13 @@ class BrowserViewModel @Inject constructor(
 
     fun endDragSelection() {
         drag = null
+        dragging.value = false
     }
 
     fun clearSelection() {
         selection.value = emptySet()
         lastTouched = null
+        endDragSelection()
     }
 
     // --- Simple file operations (long-running ones move to the background ops engine) ---

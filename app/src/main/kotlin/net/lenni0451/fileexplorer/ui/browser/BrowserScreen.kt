@@ -615,7 +615,8 @@ private fun FileList(
             // A long press selects (or selects a range) and keeps selecting while the finger drags over the list.
             null -> ItemCallbacks(onClick = viewModel::open, onLongClick = {
                 viewModel.beginDragSelection(currentEntries, it)
-                dragState.start()
+                // Without a finger down (accessibility, keyboard) no drag follows that would end it.
+                if (!dragState.start()) viewModel.endDragSelection()
             })
             // Picking: a tap picks (or selects, when several files may be picked); folders open as usual.
             is ExternalMode.Pick -> ItemCallbacks(
