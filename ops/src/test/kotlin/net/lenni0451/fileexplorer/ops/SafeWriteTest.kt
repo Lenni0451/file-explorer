@@ -3,6 +3,7 @@ package net.lenni0451.fileexplorer.ops
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import net.lenni0451.fileexplorer.vfs.VfsPath
+import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.local.LocalFileSystem
 import org.junit.Rule
 import org.junit.Test
@@ -26,5 +27,22 @@ class SafeWriteTest {
         SafeWrite.replace(LocalFileSystem(), VfsPath.local(file.absolutePath), "new content".toByteArray(), null)
         assertThat(file.readText()).isEqualTo("new content")
         assertThat(tmp.root.list()).asList().containsExactly("note.txt")
+    }
+
+    @Test
+    fun localCommitFailureKeepsCompletedContentAndExistingDirectory(): Unit = runBlocking {
+        // The original file may have been replaced by a directory since the editor loaded it.
+        val target = tmp.newFolder("note.txt")
+        val kept = java.io.File(target, "keep.txt").apply { writeText("old") }
+
+        val failure = runCatching {
+            SafeWrite.replace(LocalFileSystem(), VfsPath.local(target.absolutePath), "new".toByteArray(), target)
+        }.exceptionOrNull()
+
+        assertThat(failure).isInstanceOf(VfsException.Io::class.java)
+        assertThat(kept.readText()).isEqualTo("old")
+        val completed = tmp.root.listFiles()!!.single { it != target }
+        assertThat(completed.readText()).isEqualTo("new")
+        assertThat(failure!!.message).contains(completed.name)
     }
 }
