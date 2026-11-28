@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -41,25 +42,30 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
@@ -93,6 +99,12 @@ private sealed interface HomeRow {
         override val key: String get() = "$SLOT$categoryId:$index"
     }
 }
+
+/**
+ * Keeps the item [key] at [top] (pixels below the start of the content) once the grid shows something else than [from].
+ * [leading] is the number of the screen's own items in front of the rows.
+ */
+private class Anchor(val key: String, val top: Int, val leading: Int, val from: List<HomeRow>)
 
 private const val HEADER = "cat:"
 private const val SLOT = "slot:"
@@ -216,6 +228,33 @@ internal fun HomeGrid(
         }
     }
 
+    // Starting to edit adds empty categories, and dragging a category hides all entries. Either would pull the
+    // content away from under the finger, so the held item is scrolled back to where it was.
+    var anchor by remember { mutableStateOf<Anchor?>(null) }
+    // While a category is dragged: empty room above, so that its title can stay where it was although hardly
+    // anything is left above it (and room below for the same reason, at the end of the list).
+    var roomAbove by remember { mutableIntStateOf(0) }
+    // The drag handles keep the callbacks they were created with: what those read has to be state.
+    val currentCells by rememberUpdatedState(cells)
+    val currentEditing by rememberUpdatedState(editing)
+    val hold = hold@{ key: String ->
+        val info = gridState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key } ?: return@hold
+        val index = currentCells.indexOfFirst { it.key == key }
+        if (index < 0) return@hold
+        val room = if (draggingCategory != null) 1 else 0
+        anchor = Anchor(key, info.offset.y, info.index - index - room, currentCells)
+    }
+    // After the composition that changed the cells and before they are measured, so no frame shows them unscrolled.
+    SideEffect {
+        val held = anchor ?: return@SideEffect
+        if (held.from === cells) return@SideEffect
+        anchor = null
+        val index = cells.indexOfFirst { it.key == held.key }
+        if (index < 0) return@SideEffect
+        val room = if (draggingCategory != null) 1 else 0
+        gridState.requestScrollToItem((held.leading + room + index).coerceAtLeast(0), -held.top)
+    }
+
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 104.dp),
         state = gridState,
@@ -225,6 +264,11 @@ internal fun HomeGrid(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         header()
+        if (draggingCategory != null) {
+            item(key = "roomAbove", span = { GridItemSpan(maxLineSpan) }) {
+                Spacer(Modifier.height(with(LocalDensity.current) { roomAbove.toDp() }))
+            }
+        }
         items(
             cells,
             key = { it.key },
@@ -248,11 +292,14 @@ internal fun HomeGrid(
                             title = title,
                             modifier = Modifier.draggableHandle(
                                 onDragStarted = {
+                                    hold(cell.key)
+                                    roomAbove = anchor?.top?.coerceAtLeast(0) ?: 0
                                     draggingCategory = cell.key
                                     moved = false
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 },
                                 onDragStopped = {
+                                    hold(cell.key)
                                     draggingCategory = null
                                     if (moved) commit()
                                 },
@@ -283,6 +330,7 @@ internal fun HomeGrid(
                             .longPressDraggableHandle(
                                 onDragStarted = {
                                     moved = false
+                                    if (!currentEditing) hold(cell.key)
                                     viewModel.setEditing(true)
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 },
@@ -302,7 +350,12 @@ internal fun HomeGrid(
                 }
             }
         }
-        if (editing) {
+        if (draggingCategory != null) {
+            item(key = "roomBelow", span = { GridItemSpan(maxLineSpan) }) {
+                Spacer(Modifier.height(LocalWindowInfo.current.containerDpSize.height))
+            }
+        }
+        if (editing && draggingCategory == null) {
             item(key = "newCategory", span = { GridItemSpan(maxLineSpan) }) {
                 OutlinedButton(onClick = { newCategory = true }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Outlined.Add, contentDescription = null)
@@ -399,19 +452,27 @@ internal fun SectionTitle(text: String) {
         text = text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 12.dp),
+        modifier = Modifier.padding(top = TITLE_PADDING),
     )
 }
 
 /**
  * A category's title while editing: a handle to move it, its name (tap to rename), add, rename and delete.
  * [modifier] goes on the drag handle.
+ *
+ * It is exactly as tall as [SectionTitle], with the name at the same height: otherwise everything below would move
+ * when editing starts. The buttons are taller than that and reach into the space around the title.
  */
 @Suppress("ModifierParameter")
 @Composable
 private fun CategoryTitle(title: String, modifier: Modifier, onAdd: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.padding(top = 4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.fillMaxWidth()) {
+        // Only takes up the height of a title.
+        Box(Modifier.alpha(0f).clearAndSetSemantics {}) { SectionTitle(title.take(1)) }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.matchParentSize().padding(top = TITLE_PADDING).wrapContentHeight(unbounded = true),
+        ) {
             Icon(
                 Icons.Outlined.DragIndicator,
                 contentDescription = stringResource(R.string.home_move_category),
@@ -438,6 +499,8 @@ private fun CategoryTitle(title: String, modifier: Modifier, onAdd: () -> Unit, 
         }
     }
 }
+
+private val TITLE_PADDING = 12.dp
 
 /** Name of a category. [allowBlank]: an empty name gives a built-in category its default name back. */
 @Composable
