@@ -36,12 +36,17 @@ class EditHistory(private val limit: Int = 1000) {
     var savedPosition: Int? = 0
         private set
 
+    /** Changes with every edit, undo and redo; tells whether the text is still the one a save started with. */
+    var revision = 0L
+        private set
+
     val canUndo get() = position > 0
     val canRedo get() = position < edits.size
     val isDirty get() = savedPosition != position
 
     fun record(start: Int, before: String, after: String) {
         if (before.isEmpty() && after.isEmpty()) return
+        revision++
         val now = System.currentTimeMillis()
         // Anything that could be redone is gone now; so is the saved state, if it was among it.
         if (position < edits.size) {
@@ -66,15 +71,20 @@ class EditHistory(private val limit: Int = 1000) {
         }
     }
 
-    fun undo(): TextEdit? = if (canUndo) edits[--position] else null
+    fun undo(): TextEdit? = if (canUndo) edits[--position].also { revision++ } else null
 
-    fun redo(): TextEdit? = if (canRedo) edits[position++] else null
+    fun redo(): TextEdit? = if (canRedo) edits[position++].also { revision++ } else null
 
-    fun markSaved() {
-        savedPosition = position
+    /**
+     * The text of [atRevision] was saved. If it was edited meanwhile (a slow save), the saved state may not be
+     * anywhere in the history anymore (typing merges into the last step), so it stays dirty.
+     */
+    fun markSaved(atRevision: Long = revision) {
+        savedPosition = if (atRevision == revision) position else null
     }
 
     fun clear() {
+        revision++
         edits.clear()
         position = 0
         savedPosition = 0

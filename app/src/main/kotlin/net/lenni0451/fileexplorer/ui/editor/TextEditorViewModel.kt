@@ -282,6 +282,7 @@ class TextEditorViewModel @Inject constructor(
         val ui = _ui.value
         if (ui.saving || ui.readOnly) return
         _ui.update { it.copy(saving = true) }
+        val revision = history.revision
         viewModelScope.launch {
             try {
                 val data = withContext(Dispatchers.Default) { TextFiles.encode(current, ui.encoding, ui.bom, ui.lineEnding) }
@@ -289,7 +290,7 @@ class TextEditorViewModel @Inject constructor(
                 withContext(Dispatchers.IO) { fs.openWrite(path).use { it.write(data) } }
                 bytes = data
                 text = current
-                history.markSaved()
+                history.markSaved(revision)
                 formatChanged = false
                 _ui.update { it.copy(saving = false, malformed = false) }
                 onEdited()
