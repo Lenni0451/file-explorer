@@ -148,7 +148,7 @@ class SftpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPr
     }
 
     private inner class SftpFileSystem(private val id: Long) : FileSystem {
-        override val capabilities = setOf(Capability.WRITE, Capability.SEEKABLE_READ, Capability.MOVE_WITHIN)
+        override val capabilities = setOf(Capability.WRITE, Capability.SEEKABLE_READ, Capability.SYMLINK_STAT, Capability.MOVE_WITHIN)
 
         private suspend fun <T> withSftp(path: VfsPath, block: (SFTPClient) -> T): T = remoteIo {
             sessions.use(connection(id, path)) { mapErrors(path) { block(it.sftp) } }

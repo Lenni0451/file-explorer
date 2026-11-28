@@ -9,6 +9,9 @@ enum class Capability {
     /** [FileSystem.openRead] honours offsets efficiently (needed for media streaming). */
     SEEKABLE_READ,
 
+    /** [FileSystem.stat] reliably identifies symbolic links even when other metadata describes their target. */
+    SYMLINK_STAT,
+
     /** [FileSystem.move] works for arbitrary targets inside this file system (no copy needed). */
     MOVE_WITHIN,
 

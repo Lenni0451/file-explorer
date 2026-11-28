@@ -28,6 +28,8 @@ class ServerAccessTest {
         assertThat(access(showHidden = true).resolve("/.ssh/key")).isEqualTo(root.child(".ssh").child("key"))
         assertThat(access().isValidChildName(".x")).isFalse()
         assertThat(access().isValidChildName("a\u0000")).isFalse()
+        assertThat(access().resolve("/..\\outside")).isNull()
+        assertThat(access().isValidChildName("..\\outside")).isFalse()
     }
 
     @Test
