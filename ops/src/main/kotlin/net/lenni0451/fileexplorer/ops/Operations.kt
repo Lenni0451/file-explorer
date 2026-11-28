@@ -473,14 +473,27 @@ internal object Operations {
             return
         }
         var target = destination
+        var sources = entries.map { it.path }
         if (intoFolder) {
             val dstFs = ctx.registry.fileSystemFor(destination)
             val name = ArchivePaths.baseName(archive.name)
             target = destination.child(name).let { if (dstFs.stat(it) == null) it else uniqueTarget(dstFs, destination, name) }
             dstFs.createDirectory(target)
             ctx.changed(destination)
+            // An archive that holds just one folder (e.g. a zipped folder): its content goes into the new folder,
+            // instead of nesting a second folder of (usually) the same name inside it.
+            val single = entries.singleOrNull()?.takeIf { it.isDirectory }
+            if (single != null) {
+                sources = try {
+                    ctx.registry.fileSystemFor(single.path).list(single.path).map { it.path }
+                } catch (e: VfsException) {
+                    ctx.error(single.path, e.message ?: "Could not open the archive")
+                    return
+                }
+            }
         }
-        transfer(ctx, entries.map { it.path }, target, move = false)
+        if (sources.isEmpty()) return
+        transfer(ctx, sources, target, move = false)
     }
 
     private suspend fun compress(ctx: JobContext, request: OperationRequest.Compress) {

@@ -83,6 +83,20 @@ class ArchiveOperationsTest {
     }
 
     @Test
+    fun zippedFolderExtractsWithoutASecondFolderInside() {
+        createSources()
+        runJob(OperationRequest.Compress(listOf(path("src/folder")), path("out/folder.zip")))
+        val extract = runJob(OperationRequest.Extract(path("out/folder.zip"), path("out"), intoFolder = true))
+        assertThat(extract.status).isEqualTo(JobStatus.COMPLETED)
+        assertThat(tree("out/folder")).containsExactly("b.txt=" + "B".repeat(5000), "sub/", "sub/c.txt=C")
+
+        // Directly: the folder itself lands in the destination.
+        File(root, "out2").mkdirs()
+        runJob(OperationRequest.Extract(path("out/folder.zip"), path("out2"), intoFolder = false))
+        assertThat(tree("out2")).containsExactly("folder/", "folder/b.txt=" + "B".repeat(5000), "folder/sub/", "folder/sub/c.txt=C")
+    }
+
+    @Test
     fun everyFormatAndLevelRoundTrips() {
         createSources()
         for (format in CompressFormat.entries) {
