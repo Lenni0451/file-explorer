@@ -45,6 +45,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -185,6 +186,12 @@ fun AppDetailsScreen(onBack: () -> Unit, onOpenFolder: (VfsPath) -> Unit, viewMo
         }
     }
     val app = state.app
+    // Uninstalled while shown (by its own Uninstall, usually): nothing left to look at, back to where it came from.
+    // Opened for an app that isn't installed at all, the screen says so instead.
+    var wasInstalled by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(app == null) {
+        if (app != null) wasInstalled = true else if (state.loaded && wasInstalled) onBack()
+    }
     Scaffold(
         topBar = {
             TopAppBar(

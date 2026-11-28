@@ -144,6 +144,9 @@ class SearchViewModel @Inject constructor(
     }
 
     fun setQuery(value: String) {
+        // Shown right away, not only once the flow above gets to it: the text field reads it, and a late update
+        // loses keystrokes and jumps the cursor while typing fast.
+        _state.update { it.copy(query = value) }
         query.value = value
     }
 

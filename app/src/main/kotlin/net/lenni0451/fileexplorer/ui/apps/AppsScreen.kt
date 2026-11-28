@@ -245,11 +245,14 @@ fun AppsScreen(
 private fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
+    // The text lives here: [query] comes back through the list state only after the list is filtered, and a field
+    // fed from that loses keystrokes and jumps its cursor while typing fast.
+    var text by rememberSaveable { mutableStateOf(query) }
     TopAppBar(
         title = {
             TextField(
-                value = query,
-                onValueChange = onQuery,
+                value = text,
+                onValueChange = { text = it; onQuery(it) },
                 placeholder = { Text(stringResource(R.string.apps_search_hint)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
