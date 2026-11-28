@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer.navigation
 
+import net.lenni0451.fileexplorer.ui.settings.BackupScreen
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -82,6 +83,9 @@ data object HomeLayoutRoute
 
 @Serializable
 data object ElevatedAccessRoute
+
+@Serializable
+data object BackupRoute
 
 /** [category] is a SettingsCategory name. */
 @Serializable
@@ -211,7 +215,11 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
                 onOpenPlayerSettings = { navController.navigate(PlayerSettingsRoute) },
                 onOpenServer = { navController.navigate(ServerRoute()) },
                 onOpenElevatedAccess = { navController.navigate(ElevatedAccessRoute) },
+                onOpenBackup = { navController.navigate(BackupRoute) },
             )
+        }
+        composable<BackupRoute> { entry ->
+            BackupScreen(onBack = { navController.back(entry) })
         }
         composable<SettingsCategoryRoute> { entry ->
             val route = entry.toRoute<SettingsCategoryRoute>()

@@ -104,6 +104,12 @@ interface OpenWithDao {
 
     @Query("DELETE FROM open_with_default WHERE `key` = :key")
     suspend fun clearDefault(key: String)
+
+    @Query("SELECT * FROM open_with_usage")
+    suspend fun allUsage(): List<OpenWithUsageEntity>
+
+    @Upsert
+    suspend fun upsertUsage(entity: OpenWithUsageEntity)
 }
 
 // --- Media resume positions ---

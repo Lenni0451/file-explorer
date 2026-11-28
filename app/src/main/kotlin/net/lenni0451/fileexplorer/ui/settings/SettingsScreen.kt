@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer.ui.settings
 
+import androidx.compose.material.icons.outlined.SettingsBackupRestore
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -80,6 +81,7 @@ fun SettingsScreen(
     onOpenPlayerSettings: () -> Unit,
     onOpenServer: () -> Unit,
     onOpenElevatedAccess: () -> Unit,
+    onOpenBackup: () -> Unit,
 ) {
     SettingsScaffold(stringResource(R.string.settings_title), onBack) {
         item { CategoryItem(SettingsCategory.APPEARANCE, onOpenCategory) }
@@ -117,6 +119,14 @@ fun SettingsScreen(
                 summary = stringResource(R.string.elevated_summary),
                 icon = Icons.Outlined.AdminPanelSettings,
                 onClick = onOpenElevatedAccess,
+            )
+        }
+        item {
+            SettingsClickItem(
+                title = stringResource(R.string.backup_title),
+                summary = stringResource(R.string.backup_summary),
+                icon = Icons.Outlined.SettingsBackupRestore,
+                onClick = onOpenBackup,
             )
         }
     }

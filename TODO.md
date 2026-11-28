@@ -49,7 +49,7 @@
 
 ## Settings
 - [x] Better categorization of the options
-- [ ] Backup and restore: settings, connections (passwords encrypted or left out), bookmarks, folder view options
+- [x] Backup and restore: settings, connections (passwords encrypted or left out), bookmarks, folder view options
 
 ## PC access (FTP + web)
 - [x] Configurable or random password, shared between FTP and web

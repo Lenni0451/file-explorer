@@ -1,5 +1,7 @@
 package net.lenni0451.fileexplorer.core.data.settings
 
+import kotlinx.coroutines.flow.first
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -101,6 +103,39 @@ class SettingsRepository @Inject constructor(
         .distinctUntilChanged()
 
     suspend fun setViewSheetTab(value: ViewSheetTab) = dataStore.edit { it[Keys.VIEW_SHEET_TAB] = value.name }
+
+    // --- Backup ---
+
+    /**
+     * All settings for a backup, by key name, except secrets: those are encrypted with a key of this device
+     * (useless anywhere else) and go into a backup separately, if at all.
+     */
+    suspend fun exportSettings(): Map<String, Any> =
+        dataStore.data.first().asMap().filterKeys { it.name !in SECRET_KEYS }.mapKeys { it.key.name }
+
+    /**
+     * Replaces all settings (but the secrets) with [values] from a backup. Values are Boolean, Int, Long, Float,
+     * Double, String or Set<String>; others are skipped.
+     */
+    suspend fun importSettings(values: Map<String, Any>) = dataStore.edit { p ->
+        p.asMap().keys.filter { it.name !in SECRET_KEYS }.forEach { p.remove(it) }
+        for ((name, value) in values) {
+            if (name in SECRET_KEYS) continue
+            @Suppress("UNCHECKED_CAST")
+            when (value) {
+                is Boolean -> p[booleanPreferencesKey(name)] = value
+                is Int -> p[intPreferencesKey(name)] = value
+                is Long -> p[longPreferencesKey(name)] = value
+                is Float -> p[floatPreferencesKey(name)] = value
+                is Double -> p[doublePreferencesKey(name)] = value
+                is String -> p[stringPreferencesKey(name)] = value
+                is Set<*> -> p[stringSetPreferencesKey(name)] = value.filterIsInstance<String>().toSet()
+            }
+        }
+    }
+
+    /** The PC access password in plain text (for a backup that includes passwords). */
+    suspend fun serverPasswordForBackup(): String? = dataStore.data.first()[Keys.SERVER_PASSWORD]?.let(vault::decrypt)
 
     /** Whether search looks inside files (instead of at their names). */
     val searchContents: Flow<Boolean> = dataStore.data.map { it[Keys.SEARCH_CONTENTS] ?: false }.distinctUntilChanged()
@@ -350,6 +385,8 @@ class SettingsRepository @Inject constructor(
         this[Keys.SHOW_HIDDEN] = o.showHidden
         this[Keys.SHOW_THUMBNAILS] = o.showThumbnails
     }
+
+    private val SECRET_KEYS = setOf("server.password")
 
     private object Keys {
         val THEME_MODE = stringPreferencesKey("appearance.theme_mode")
