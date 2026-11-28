@@ -11,3 +11,19 @@
 -dontwarn java.rmi.**
 -dontwarn javax.el.**
 -dontwarn org.ietf.jgss.**
+
+# Libraries that look classes up by name or annotation at runtime and ship no R8 rules of their own; without
+# these, release builds break where debug builds work.
+# - Apache MINA (under the FTP server) creates its I/O processors reflectively.
+-keep class !org.apache.mina.proxy.**, org.apache.mina.** { *; }
+-keep class !org.apache.ftpserver.config.spring.**, !org.apache.ftpserver.main.**, org.apache.ftpserver.** { *; }
+# - BouncyCastle's JCE provider (SFTP) maps algorithm names to class names.
+-keep class org.bouncycastle.jcajce.provider.** { *; }
+-keep class org.bouncycastle.jce.provider.** { *; }
+# (their LDAP certificate store is never used)
+-dontwarn javax.naming.**
+# - smbj's event bus (mbassador) finds its @Handler methods by annotation.
+-keepattributes RuntimeVisibleAnnotations
+-keep class net.engio.mbassy.** { *; }
+-keepclassmembers class * { @net.engio.mbassy.listener.Handler <methods>; }
+-dontwarn net.engio.mbassy.**

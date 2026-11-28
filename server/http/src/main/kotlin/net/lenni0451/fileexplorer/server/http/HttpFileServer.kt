@@ -442,8 +442,9 @@ private const val ZIP_LEVEL = 1
 
 private const val SNIFF_BYTES = 4096
 
+// An absolute name: release builds move the classes to other packages, which breaks names relative to them.
 private val INDEX: String by lazy {
-    requireNotNull(HttpFileServer::class.java.getResourceAsStream("index.html")) { "Web page missing" }.use { it.readBytes().decodeToString() }
+    requireNotNull(HttpFileServer::class.java.getResourceAsStream("/net/lenni0451/fileexplorer/server/http/index.html")) { "Web page missing" }.use { it.readBytes().decodeToString() }
 }
 
 /** The page with its texts filled in. */

@@ -17,6 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -119,9 +121,7 @@ fun ListFileItem(
                 )
             }
         }
-        if (selectionMode) {
-            Checkbox(checked = selected, onCheckedChange = { callbacks.onClick(entry) })
-        }
+        if (selectionMode) SelectionCheckbox(selected) { callbacks.onClick(entry) }
     }
 }
 
@@ -164,9 +164,7 @@ fun DetailedFileItem(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (selectionMode) {
-            Checkbox(checked = selected, onCheckedChange = { callbacks.onClick(entry) })
-        }
+        if (selectionMode) SelectionCheckbox(selected) { callbacks.onClick(entry) }
     }
 }
 
@@ -213,5 +211,16 @@ fun GridFileItem(
                     .background(MaterialTheme.colorScheme.surface, CircleShape),
             )
         }
+    }
+}
+
+/**
+ * The row itself handles taps, so the checkbox only needs its visual size: with the usual 48dp touch target it
+ * would make compact rows taller the moment selection starts, moving the item under the finger.
+ */
+@Composable
+private fun SelectionCheckbox(selected: Boolean, onClick: () -> Unit) {
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+        Checkbox(checked = selected, onCheckedChange = { onClick() }, modifier = Modifier.padding(start = 12.dp))
     }
 }
