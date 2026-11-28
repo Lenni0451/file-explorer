@@ -14,6 +14,15 @@ enum class Capability {
 
     /** Thumbnails can be loaded directly from the file without downloading it. */
     LOCAL_THUMBNAILS,
+
+    /**
+     * A file written with [FileSystem.openWrite] only appears once its stream is closed: copies go to their real
+     * name directly (renaming a temporary file afterwards would be the expensive step, e.g. inside a zip).
+     */
+    WRITE_ON_CLOSE,
+
+    /** [FileSystem.delete] of a folder is one cheap step; deleting its content first would only be slower. */
+    DELETE_TREE,
 }
 
 /**
@@ -51,6 +60,14 @@ interface FileSystem {
 
     /** The largest single file that can be stored at [path] (4 GB on FAT32), or null if there is no known limit. */
     suspend fun maxFileSize(path: VfsPath): Long? = null
+}
+
+/**
+ * An output stream (of a file system with [Capability.WRITE_ON_CLOSE]) whose content can be dropped: after
+ * [discard], closing it doesn't create or replace the file. For writes that failed halfway.
+ */
+interface DiscardableStream {
+    fun discard()
 }
 
 /** Supplies the [FileSystem] for all paths with one [scheme]. */

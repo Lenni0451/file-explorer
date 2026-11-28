@@ -1,5 +1,7 @@
 package net.lenni0451.fileexplorer.ops
 
+import net.lenni0451.fileexplorer.vfs.DiscardableStream
+import net.lenni0451.fileexplorer.vfs.Capability
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -172,26 +174,34 @@ object HexFiles {
             }
             return
         }
-        val temp = path.sibling(".${path.name}.fe-hex")
+        // In a zip the new content only replaces the old once complete: written in place (renaming is the slow part).
+        val temp = if (Capability.WRITE_ON_CLOSE in fs.capabilities) path else path.sibling(".${path.name}.fe-hex")
         try {
             fs.openRead(path).use { input ->
                 fs.openWrite(temp).use { output ->
-                    val buffer = ByteArray(CHUNK)
-                    var position = 0L
-                    while (true) {
-                        coroutineContext.ensureActive()
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        for ((at, value) in edits.subMap(position, position + read)) buffer[(at - position).toInt()] = value
-                        output.write(buffer, 0, read)
-                        position += read
+                    try {
+                        val buffer = ByteArray(CHUNK)
+                        var position = 0L
+                        while (true) {
+                            coroutineContext.ensureActive()
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            for ((at, value) in edits.subMap(position, position + read)) buffer[(at - position).toInt()] = value
+                            output.write(buffer, 0, read)
+                            position += read
+                        }
+                    } catch (e: Throwable) {
+                        // Written in place (zip): dropped instead of replacing the file with half of it.
+                        (output as? DiscardableStream)?.discard()
+                        throw e
                     }
                 }
             }
         } catch (e: Exception) {
-            runCatching { fs.delete(temp) }
+            if (temp != path) runCatching { fs.delete(temp) }
             throw e
         }
+        if (temp == path) return
         fs.delete(path)
         fs.rename(temp, path.name)
     }

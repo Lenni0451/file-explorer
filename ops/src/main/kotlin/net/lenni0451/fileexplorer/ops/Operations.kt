@@ -3,6 +3,7 @@ package net.lenni0451.fileexplorer.ops
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import net.lenni0451.fileexplorer.vfs.Capability
+import net.lenni0451.fileexplorer.vfs.DiscardableStream
 import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileSystem
 import net.lenni0451.fileexplorer.vfs.VfsException
@@ -93,7 +94,11 @@ internal object Operations {
         ensureSpace(dstFs, destination, toCopy.sumOf { it.node!!.bytes })
         ensureFileSizes(dstFs, destination, toCopy.flatMap { it.node!!.files() })
         for (item in toCopy) {
-            copyNode(ctx, item.fs, dstFs, item.node!!, destination, move)
+            // Where a folder goes in one step (inside a zip, each single delete rewrites it), the source of a move
+            // is deleted as a whole once all of it was copied.
+            val wholeTree = move && Capability.DELETE_TREE in item.fs.capabilities
+            val complete = copyNode(ctx, item.fs, dstFs, item.node!!, destination, deleteSources = move && !wholeTree)
+            if (wholeTree && complete) deleteSource(ctx, item.fs, item.entry.path)
             ctx.changed(destination, if (move) item.entry.path.parent else null)
         }
     }
@@ -160,7 +165,7 @@ internal object Operations {
         dstFs: FileSystem,
         node: Node,
         destDir: VfsPath,
-        move: Boolean,
+        deleteSources: Boolean,
     ): Boolean {
         ctx.checkpoint()
         val entry = node.entry
@@ -196,9 +201,9 @@ internal object Operations {
             ctx.fileDone()
             var complete = true
             for (child in node.children.orEmpty()) {
-                complete = copyNode(ctx, srcFs, dstFs, child, target, move) && complete
+                complete = copyNode(ctx, srcFs, dstFs, child, target, deleteSources) && complete
             }
-            if (move && complete) complete = deleteSource(ctx, srcFs, entry.path)
+            if (deleteSources && complete) complete = deleteSource(ctx, srcFs, entry.path)
             return complete
         }
 
@@ -237,7 +242,7 @@ internal object Operations {
             return false
         }
         ctx.fileDone()
-        return if (move) deleteSource(ctx, srcFs, entry.path) else true
+        return if (deleteSources) deleteSource(ctx, srcFs, entry.path) else true
     }
 
     /**
@@ -252,6 +257,7 @@ internal object Operations {
         target: VfsPath,
         overwrite: Boolean,
     ) {
+        if (Capability.WRITE_ON_CLOSE in dstFs.capabilities) return copyDirect(ctx, srcFs, dstFs, entry, target)
         val temp = target.sibling("." + target.name + TEMP_SUFFIX)
         var written = 0L
         try {
@@ -281,6 +287,40 @@ internal object Operations {
                 runCatching { dstFs.delete(temp) }
                 ctx.addBytes(-written)
             }
+            throw e
+        }
+    }
+
+    /**
+     * Copies straight to [target] on a file system where a written file only appears once complete (a zip):
+     * a failed copy is discarded instead of committed, so there is nothing to clean up.
+     */
+    private suspend fun copyDirect(ctx: JobContext, srcFs: FileSystem, dstFs: FileSystem, entry: FileEntry, target: VfsPath) {
+        var written = 0L
+        try {
+            srcFs.openRead(entry.path).use { input ->
+                dstFs.openWrite(target).use { output ->
+                    try {
+                        val buffer = ByteArray(BUFFER_SIZE)
+                        while (true) {
+                            ctx.checkpoint()
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                            written += read
+                            ctx.addBytes(read.toLong())
+                        }
+                        if (entry.size >= 0 && written != entry.size) {
+                            throw VfsException.Io("Size mismatch for ${entry.name}: expected ${entry.size}, wrote $written")
+                        }
+                    } catch (e: Throwable) {
+                        (output as? DiscardableStream)?.discard()
+                        throw e
+                    }
+                }
+            }
+        } catch (e: Throwable) {
+            withContext(NonCancellable) { ctx.addBytes(-written) }
             throw e
         }
     }
@@ -317,6 +357,18 @@ internal object Operations {
     /** Children first, so progress moves and cancellation can stop between files. */
     private suspend fun deleteNode(ctx: JobContext, fs: FileSystem, node: Node): Boolean {
         ctx.checkpoint()
+        if (node.entry.isDirectory && Capability.DELETE_TREE in fs.capabilities) {
+            // The whole folder in one step (inside a zip, each single delete would rewrite it).
+            ctx.current(node.entry.name)
+            return try {
+                fs.delete(node.entry.path)
+                ctx.filesDone(node.count)
+                true
+            } catch (e: VfsException) {
+                ctx.error(node.entry.path, e.message ?: "Could not delete")
+                false
+            }
+        }
         var complete = true
         for (child in node.children.orEmpty()) complete = deleteNode(ctx, fs, child) && complete
         if (!complete) return false

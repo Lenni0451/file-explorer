@@ -20,7 +20,7 @@
 - [x] Pause and resume copy/move, also from the notification when the app is closed
 - [x] Multi-file rename with regex
 - [x] Compress settings (minimum level and format)
-- [ ] Edit archives: add files to a zip or delete from it without extracting everything
+- [x] Edit archives: add files to a zip or delete from it without extracting everything
 
 ## Recycle bin
 - [x] Better recycle bin location

@@ -2,6 +2,7 @@ package net.lenni0451.fileexplorer.ops
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import net.lenni0451.fileexplorer.vfs.Capability
 import net.lenni0451.fileexplorer.vfs.FileSystem
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
@@ -24,7 +25,8 @@ object SafeWrite {
      */
     suspend fun replace(fs: FileSystem, path: VfsPath, data: ByteArray, localFile: File? = null) = withContext(Dispatchers.IO) {
         when {
-            path.scheme == "content" -> fs.openWrite(path).use { it.write(data) }
+            // Content URIs can't be renamed; in a zip a written file only replaces the old one once complete.
+            path.scheme == "content" || Capability.WRITE_ON_CLOSE in fs.capabilities -> fs.openWrite(path).use { it.write(data) }
             localFile != null && localFile.parentFile?.canWrite() == true -> replaceLocal(localFile, data)
             else -> replaceRemote(fs, path, data)
         }

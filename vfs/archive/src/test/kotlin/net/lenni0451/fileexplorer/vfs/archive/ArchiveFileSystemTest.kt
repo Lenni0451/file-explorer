@@ -1,5 +1,8 @@
 package net.lenni0451.fileexplorer.vfs.archive
 
+import net.lenni0451.fileexplorer.vfs.FileSystem
+import net.lenni0451.fileexplorer.vfs.DiscardableStream
+import net.lenni0451.fileexplorer.vfs.Capability
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
@@ -215,5 +218,66 @@ class ArchiveFileSystemTest {
         assertThat(ArchiveFormat.of("a.gz")).isEqualTo(ArchiveFormat.GZ)
         assertThat(ArchiveFormat.of("app.apk")).isEqualTo(ArchiveFormat.ZIP)
         assertThat(ArchiveFormat.of("notes.txt")).isNull()
+    }
+
+    // --- Editing zips ---
+
+    private suspend fun FileSystem.text(path: VfsPath) = openRead(path).use { it.readBytes().decodeToString() }
+
+    private fun names(archive: File): List<String> = net.lingala.zip4j.ZipFile(archive).use { zip -> zip.fileHeaders.map { it.fileName }.sorted() }
+
+    @Test
+    fun localZipsAreWritableOthersNot() {
+        val archives = fs()
+        val zip = writeZip("edit.zip")
+        val root = ArchivePaths.root(local(zip))
+        assertThat(archives.fileSystemFor(root).capabilities).contains(Capability.WRITE)
+        // The same view every time: moves and locks compare file systems by identity.
+        assertThat(archives.fileSystemFor(root.child("docs"))).isSameInstanceAs(archives.fileSystemFor(root))
+        val encrypted = writeZip("secret.zip", password = "pw")
+        assertThat(runCatching { runBlocking { archives.fileSystemFor(ArchivePaths.root(local(encrypted))).createDirectory(ArchivePaths.root(local(encrypted)).child("x")) } }.isFailure).isTrue()
+    }
+
+    @Test
+    fun addRenameMoveAndDeleteInsideAZip(): Unit = runBlocking {
+        val archives = fs()
+        val zip = writeZip("edit.zip")
+        val root = ArchivePaths.root(local(zip))
+        val fs = archives.fileSystemFor(root)
+
+        fs.createDirectory(root.child("new"))
+        fs.openWrite(root.child("new").child("added.txt")).use { it.write("added!".toByteArray()) }
+        assertThat(fs.text(root.child("new").child("added.txt"))).isEqualTo("added!")
+        assertThat(fs.list(root).map { it.name }).containsAtLeast("new", "docs", "readme.txt")
+
+        // Replacing a file keeps one entry of that name.
+        fs.openWrite(root.child("readme.txt")).use { it.write("replaced".toByteArray()) }
+        assertThat(fs.text(root.child("readme.txt"))).isEqualTo("replaced")
+        assertThat(names(zip).count { it == "readme.txt" }).isEqualTo(1)
+
+        // A folder rename takes everything below along (also folders without an entry of their own).
+        fs.rename(root.child("docs"), "papers")
+        assertThat(fs.text(root.child("papers").child("deep").child("b.txt"))).isEqualTo("content b".repeat(1000))
+        assertThat(fs.stat(root.child("docs"))).isNull()
+
+        fs.move(root.child("papers").child("a.txt"), root.child("new").child("a.txt"))
+        assertThat(fs.text(root.child("new").child("a.txt"))).isEqualTo("content a")
+
+        fs.delete(root.child("papers"))
+        assertThat(names(zip).none { it.startsWith("papers") }).isTrue()
+        assertThat(fs.list(root).map { it.name }).containsExactly("new", "readme.txt")
+    }
+
+    @Test
+    fun aDiscardedWriteLeavesTheZipAsItWas(): Unit = runBlocking {
+        val archives = fs()
+        val zip = writeZip("edit.zip")
+        val root = ArchivePaths.root(local(zip))
+        val fs = archives.fileSystemFor(root)
+        fs.openWrite(root.child("readme.txt")).use {
+            it.write("half".toByteArray())
+            (it as DiscardableStream).discard()
+        }
+        assertThat(fs.text(root.child("readme.txt"))).isEqualTo("hello")
     }
 }

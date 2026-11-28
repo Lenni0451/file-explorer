@@ -1,5 +1,15 @@
 package net.lenni0451.fileexplorer.vfs.archive
 
+import net.lingala.zip4j.model.enums.CompressionMethod
+import net.lingala.zip4j.model.ZipParameters
+import net.lingala.zip4j.exception.ZipException
+import net.lingala.zip4j.ZipFile
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import java.io.FileOutputStream
+import java.io.ByteArrayInputStream
+import net.lenni0451.fileexplorer.vfs.DiscardableStream
 import net.lenni0451.fileexplorer.vfs.Capability
 import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileSystem
@@ -31,7 +41,19 @@ class ArchiveFileSystem(
     override val scheme: String = ArchivePaths.SCHEME
     override val capabilities: Set<Capability> = emptySet()
 
-    override fun fileSystemFor(path: VfsPath): FileSystem = this
+    /** One view per editable zip: callers compare file systems by identity (moves within one, locks). */
+    private val zipViews = ConcurrentHashMap<VfsPath, ZipView>()
+
+    /** Local, writable zip archives can be changed; everything else is shown read-only. */
+    override fun fileSystemFor(path: VfsPath): FileSystem {
+        val archive = ArchivePaths.archiveOf(path)
+        if (!editable(archive)) return this
+        return zipViews.computeIfAbsent(archive) { ZipView(it) }
+    }
+
+    private fun editable(archive: VfsPath): Boolean =
+        archive.scheme == VfsPath.SCHEME_FILE && archive.name.endsWith(".zip", ignoreCase = true) &&
+            File(archive.path).let { it.isFile && it.canWrite() }
 
     private class Opened(
         val file: File,
@@ -227,6 +249,140 @@ class ArchiveFileSystem(
     override suspend fun openWrite(path: VfsPath, append: Boolean): OutputStream = readOnly()
 
     private fun readOnly(): Nothing = throw VfsException.Unsupported("archives are read-only")
+
+    /**
+     * A zip archive on this device that can be changed: files and folders are added, replaced, renamed, moved and
+     * deleted in place (zip4j). Reading goes through the shared index like for any archive; every change drops
+     * it, so the next listing shows the new content. Encrypted zips stay read-only (new entries would need the
+     * password and the same encryption).
+     */
+    private inner class ZipView(private val archive: VfsPath) : FileSystem {
+        override val capabilities = setOf(Capability.WRITE, Capability.MOVE_WITHIN, Capability.WRITE_ON_CLOSE, Capability.DELETE_TREE)
+        private val lock = Mutex()
+        private val file = File(archive.path)
+
+        // Entries of an editable zip can be changed (editors open them for writing).
+        override suspend fun list(dir: VfsPath) = this@ArchiveFileSystem.list(dir).map { it.copy(canWrite = true) }
+        override suspend fun stat(path: VfsPath) = this@ArchiveFileSystem.stat(path)?.copy(canWrite = true)
+        override suspend fun openRead(path: VfsPath, offset: Long) = this@ArchiveFileSystem.openRead(path, offset)
+        override suspend fun freeSpace(path: VfsPath): Long? = file.parentFile?.usableSpace
+        override suspend fun maxFileSize(path: VfsPath): Long? = null
+
+        override suspend fun createDirectory(path: VfsPath) {
+            if (stat(path) != null) throw VfsException.AlreadyExists(path)
+            change(path) { zip, name -> zip.addStream(ByteArrayInputStream(ByteArray(0)), parameters("$name/")) }
+        }
+
+        override suspend fun createFile(path: VfsPath) {
+            if (stat(path) != null) throw VfsException.AlreadyExists(path)
+            change(path) { zip, name -> zip.addStream(ByteArrayInputStream(ByteArray(0)), parameters(name)) }
+        }
+
+        override suspend fun rename(path: VfsPath, newName: String): VfsPath {
+            val target = path.sibling(newName)
+            move(path, target)
+            return target
+        }
+
+        override suspend fun move(source: VfsPath, target: VfsPath) {
+            if (ArchivePaths.archiveOf(target) != archive) throw VfsException.Unsupported("moving between archives")
+            if (stat(target) != null) throw VfsException.AlreadyExists(target)
+            val entry = stat(source) ?: throw VfsException.NotFound(source)
+            val newName = innerPath(target)
+            if (newName.isEmpty() || newName == innerPath(source)) return
+            change(source) { zip, name -> rename(zip, name, newName, entry.isDirectory) }
+        }
+
+        private fun rename(zip: ZipFile, name: String, newName: String, isDirectory: Boolean) {
+            if (isDirectory) {
+                // Every entry below the folder, so folders the zip has no entry of its own for move too.
+                val renames = zip.fileHeaders.map { it.fileName }.filter { it.startsWith("$name/") }
+                    .associateWith { newName + "/" + it.removePrefix("$name/") }
+                if (renames.isNotEmpty()) zip.renameFiles(renames)
+            } else {
+                zip.renameFile(name, newName)
+            }
+        }
+
+        override suspend fun delete(path: VfsPath) {
+            val entry = stat(path) ?: throw VfsException.NotFound(path)
+            change(path) { zip, name ->
+                if (entry.isDirectory) {
+                    val names = zip.fileHeaders.map { it.fileName }.filter { it.startsWith("$name/") }
+                    if (names.isNotEmpty()) zip.removeFiles(names)
+                } else {
+                    zip.removeFile(name)
+                }
+            }
+        }
+
+        /** Collects the content in a temporary file and adds it to the zip when the stream is closed. */
+        override suspend fun openWrite(path: VfsPath, append: Boolean): OutputStream {
+            if (append) throw VfsException.Unsupported("appending inside a zip")
+            val name = innerPath(path).ifEmpty { throw VfsException.Io("Not a file: $path") }
+            checkWritable()
+            val temp = withContext(Dispatchers.IO) {
+                tempDir.mkdirs() // the cache folder may not exist yet (or was cleared)
+                File.createTempFile("zip-add", ".tmp", tempDir)
+            }
+            return object : FileOutputStream(temp), DiscardableStream {
+                private var closed = false
+                private var discarded = false
+
+                override fun discard() {
+                    discarded = true
+                }
+
+                override fun close() {
+                    if (closed) return
+                    closed = true
+                    super.close()
+                    if (discarded) {
+                        temp.delete()
+                        return
+                    }
+                    try {
+                        runBlocking {
+                            change(path) { zip, _ -> temp.inputStream().use { zip.addStream(it, parameters(name)) } }
+                        }
+                    } catch (e: VfsException) {
+                        throw IOException(e.message, e)
+                    } finally {
+                        temp.delete()
+                    }
+                }
+            }
+        }
+
+        private suspend fun checkWritable() {
+            val opened = index(archive)
+            if (opened.anyEncrypted) throw VfsException.Unsupported("changing encrypted zip archives")
+        }
+
+        /** Runs one change of the zip; afterwards the archive is read anew. */
+        private suspend fun change(path: VfsPath, block: (ZipFile, String) -> Unit) {
+            checkWritable()
+            lock.withLock {
+                withContext(Dispatchers.IO) {
+                    try {
+                        // The index's reader holds the zip open: let go of it before the file is rewritten.
+                        synchronized(open) { open.remove(archive)?.let { runCatching { it.reader.close() } } }
+                        ZipFile(file).use { zip -> block(zip, innerPath(path)) }
+                    } catch (e: ZipException) {
+                        throw VfsException.Io(e.message ?: "Could not change ${archive.name}", e)
+                    } finally {
+                        synchronized(open) { open.remove(archive)?.let { runCatching { it.reader.close() } } }
+                    }
+                }
+            }
+        }
+
+        private fun parameters(name: String) = ZipParameters().apply {
+            fileNameInZip = name
+            compressionMethod = CompressionMethod.DEFLATE
+            lastModifiedFileTime = System.currentTimeMillis()
+        }
+    }
 
     private companion object {
         const val MAX_OPEN = 4

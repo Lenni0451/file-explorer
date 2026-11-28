@@ -176,4 +176,30 @@ class ArchiveOperationsTest {
     fun passwordIsNotInToString() {
         assertThat(OperationRequest.Compress(listOf(path("a")), path("b.zip"), "hunter2").toString()).doesNotContain("hunter2")
     }
+
+    // --- Editing zips through the engine ---
+
+    private fun zipNames(rel: String) = net.lingala.zip4j.ZipFile(File(root, rel)).use { zip -> zip.fileHeaders.map { it.fileName }.sorted() }
+
+    @Test
+    fun copyIntoDeleteInAndMoveOutOfAZip() {
+        createSources()
+        runJob(OperationRequest.Compress(listOf(path("src/a.txt")), path("out/box.zip")))
+        val box = ArchivePaths.root(path("out/box.zip"))
+
+        val copy = runJob(OperationRequest.Copy(listOf(path("src/folder")), box))
+        assertThat(copy.status).isEqualTo(JobStatus.COMPLETED)
+        // Straight to the real names: no temporary entries left behind.
+        assertThat(zipNames("out/box.zip").filter { !it.endsWith("/") }).containsExactly("a.txt", "folder/b.txt", "folder/sub/c.txt")
+
+        val delete = runJob(OperationRequest.Delete(listOf(box.child("folder").child("sub"))))
+        assertThat(delete.status).isEqualTo(JobStatus.COMPLETED)
+        assertThat(zipNames("out/box.zip").none { it.startsWith("folder/sub") }).isTrue()
+
+        File(root, "moved").mkdirs()
+        val move = runJob(OperationRequest.Move(listOf(box.child("folder")), path("moved")))
+        assertThat(move.status).isEqualTo(JobStatus.COMPLETED)
+        assertThat(tree("moved")).containsExactly("folder/", "folder/b.txt=" + "B".repeat(5000))
+        assertThat(zipNames("out/box.zip")).containsExactly("a.txt")
+    }
 }

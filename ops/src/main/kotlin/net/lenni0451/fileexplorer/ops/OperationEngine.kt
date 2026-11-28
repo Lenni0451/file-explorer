@@ -233,6 +233,12 @@ internal class JobContext(
         publish(force = false)
     }
 
+    /** [count] items finished in one step (e.g. a whole folder deleted at once). */
+    fun filesDone(count: Int) {
+        filesDone += count
+        publish(force = false)
+    }
+
     fun skip(files: Int, bytes: Long) {
         skipped += files
         filesDone += files
