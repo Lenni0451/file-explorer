@@ -18,7 +18,8 @@ import androidx.core.content.ContextCompat
  * receiver posts the notification again. After the service stops, the receiver is gone and nothing comes back.
  */
 class StickyNotification(private val service: Service, name: String, private val repost: () -> Unit) {
-    private val action = "${service.packageName}.action.REPOST_$name"
+    // Services construct this helper before Android attaches their base context.
+    private val action by lazy { "${service.packageName}.action.REPOST_$name" }
     private var registered = false
 
     private val receiver = object : BroadcastReceiver() {
