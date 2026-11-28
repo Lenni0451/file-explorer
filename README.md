@@ -16,6 +16,7 @@ Package: `net.lenni0451.fileexplorer` · Android 8.0 (API 26) and newer, built a
 - Search by name or inside files (opens the editor at the match), filters by type
 - Library categories (images, audio, videos, documents, APKs, archives, recent) and bookmarks, also of the recycle bin
 - Customizable home screen: order and visibility of sections and entries
+- Two folders side by side on wide screens (tablets, foldables, phones in landscape), with copy and move between them
 
 **File operations**
 - Copy, move, rename (also many at once, with regular expressions), delete, compress, extract, properties with checksums
@@ -27,7 +28,7 @@ Package: `net.lenni0451.fileexplorer` · Android 8.0 (API 26) and newer, built a
 
 **Network**
 - SMB (2/3), FTP and FTPS, SFTP (password or key) and WebDAV (HTTP/HTTPS) connections
-- Finding SMB servers in the local network
+- Finding SMB, FTP, SFTP and WebDAV servers in the local network
 - Streaming audio and video from shares with seeking; other files are opened through a local copy that is
   uploaded again when an app changes it
 - Self-signed certificates and SSH host keys are confirmed once and pinned
@@ -45,8 +46,15 @@ Package: `net.lenni0451.fileexplorer` · Android 8.0 (API 26) and newer, built a
   picture-in-picture, background playback, mini player; HEVC, AV1, AC3 and Blu-ray/camcorder `.m2ts` included
 - Text editor with encodings, line endings, find and replace, undo; files over 1 MiB open read-only line by line
 - Hex editor for files of any size
+- PDF viewer with zoom (sharp at any zoom level), page jumps and password-protected documents (Android 15+)
+- APK files show their details first: name, version compared with the installed one, permissions, Install
 - The built-in viewers appear in "Open with" and can optionally be offered to other apps
 - Own "Open with" chooser that learns which apps you use; file picker and "Save to" share target for other apps
+
+**Apps**
+- Installed apps with search, filters (installed/system), sorting by name, size or date, and sizes including data
+  and cache (with usage access)
+- App details, saving APKs (apps installed in splits as `.apks`), sharing, uninstalling, browsing an APK's content
 
 **Settings**
 - Every setting persists; backup and restore of settings, connections and bookmarks (passwords only with a

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.core.net.toUri
 
 /** Hands apps over to the system: uninstalling, their settings page, their store page. */
 internal object AppIntents {
@@ -19,8 +20,8 @@ internal object AppIntents {
 
     /** The app's page in an app store; the Play Store website if no store app takes it. */
     fun storePage(context: Context, packageName: String) {
-        if (!start(context, Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName")))) {
-            start(context, Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$packageName")))
+        if (!start(context, Intent(Intent.ACTION_VIEW, "market://details?id=$packageName".toUri()))) {
+            start(context, Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=$packageName".toUri()))
         }
     }
 

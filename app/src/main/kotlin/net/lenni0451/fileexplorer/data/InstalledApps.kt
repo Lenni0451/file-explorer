@@ -154,7 +154,7 @@ class InstalledApps @Inject constructor(@ApplicationContext private val context:
             label = app.loadLabel(pm).toString(),
             versionName = info.versionName,
             versionCode = info.versionCodeCompat,
-            minSdk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) app.minSdkVersion else 0,
+            minSdk = app.minSdkVersion,
             targetSdk = app.targetSdkVersion,
             permissions = permissionsOf(info, installed = false),
             installed = packageInfo(info.packageName, 0)?.toAppInfo(),
@@ -195,7 +195,7 @@ class InstalledApps @Inject constructor(@ApplicationContext private val context:
             updated = lastUpdateTime,
             apks = apks,
             apkBytes = apks.sumOf { File(it).length() },
-            minSdk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) app.minSdkVersion else 0,
+            minSdk = app.minSdkVersion,
             targetSdk = app.targetSdkVersion,
         )
     }

@@ -1,7 +1,7 @@
 package net.lenni0451.fileexplorer.ui.pdf
 
 import android.content.Context
-import android.net.Uri
+import androidx.core.net.toUri
 import android.os.ParcelFileDescriptor
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -98,10 +98,16 @@ class PdfViewerViewModel @Inject constructor(
     private suspend fun open(): ParcelFileDescriptor = withContext(Dispatchers.IO) {
         when (path.scheme) {
             VfsPath.SCHEME_FILE -> ParcelFileDescriptor.open(path.toFile(), ParcelFileDescriptor.MODE_READ_ONLY)
-            "content" -> context.contentResolver.openFileDescriptor(Uri.parse(path.toString()), "r")
-                // Not every provider hands out seekable descriptors; a copy always is one.
-                ?.takeIf { it.statSize >= 0 }
-                ?: ParcelFileDescriptor.open(copies.fileFor(path), ParcelFileDescriptor.MODE_READ_ONLY)
+            "content" -> {
+                val fd = context.contentResolver.openFileDescriptor(path.toString().toUri(), "r")
+                // Not every provider hands out seekable descriptors (a pipe has no size); a copy always is one.
+                if (fd != null && fd.statSize >= 0) {
+                    fd
+                } else {
+                    fd?.close()
+                    ParcelFileDescriptor.open(copies.fileFor(path), ParcelFileDescriptor.MODE_READ_ONLY)
+                }
+            }
             else -> ParcelFileDescriptor.open(copies.fileFor(path), ParcelFileDescriptor.MODE_READ_ONLY)
         }
     }
