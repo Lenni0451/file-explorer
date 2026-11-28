@@ -1,5 +1,7 @@
 package net.lenni0451.fileexplorer
 
+import net.lenni0451.fileexplorer.ui.apps.InstallFailureHost
+import net.lenni0451.fileexplorer.data.ApkInstaller
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
 import net.lenni0451.fileexplorer.ui.open.DownloadHost
@@ -50,6 +52,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var operations: OperationsController
     @Inject lateinit var pendingNavigation: PendingNavigation
     @Inject lateinit var fileOpener: FileOpener
+    @Inject lateinit var apkInstaller: ApkInstaller
     @Inject lateinit var player: PlayerController
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -91,6 +94,7 @@ class MainActivity : ComponentActivity() {
                 OperationsHost()
                 OpenWithHost()
                 ArchivePasswordHost()
+                InstallFailureHost(apkInstaller)
                 DownloadHost()
             }
         }

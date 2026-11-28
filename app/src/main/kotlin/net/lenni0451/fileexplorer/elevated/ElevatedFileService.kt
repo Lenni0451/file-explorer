@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer.elevated
 
+import java.io.InputStream
 import android.content.Context
 import android.os.ParcelFileDescriptor
 import androidx.annotation.Keep
@@ -53,6 +54,37 @@ class ElevatedFileService() : IElevatedFileService.Stub() {
 
     override fun readLink(path: String): String? =
         runCatching { Files.readSymbolicLink(File(path).toPath()).toString() }.getOrNull()
+
+    override fun installApks(apks: Array<ParcelFileDescriptor>, sizes: LongArray, flags: Array<String>): String {
+        val streams = apks.map { ParcelFileDescriptor.AutoCloseInputStream(it) }
+        try {
+            val allowed = setOf("-d", "-t", "-g", "--bypass-low-target-sdk-block")
+            val created = pm(null, "install-create", "-r", *flags.filter { it in allowed }.toTypedArray())
+            val session = Regex("""\[(\d+)]""").find(created)?.groupValues?.get(1) ?: return created
+            streams.forEachIndexed { index, input ->
+                val written = pm(input, "install-write", "-S", sizes[index].toString(), session, "$index.apk", "-")
+                if (!written.startsWith("Success")) {
+                    pm(null, "install-abandon", session)
+                    return written
+                }
+            }
+            val committed = pm(null, "install-commit", session)
+            return if (committed.startsWith("Success")) "" else committed
+        } catch (e: IOException) {
+            return e.message ?: "Could not run pm"
+        } finally {
+            streams.forEach { runCatching { it.close() } }
+        }
+    }
+
+    /** Runs the package manager's command line tool (no shell in between) and returns what it said. */
+    private fun pm(input: InputStream?, vararg args: String): String {
+        val process = ProcessBuilder("/system/bin/pm", *args).redirectErrorStream(true).start()
+        process.outputStream.use { out -> input?.copyTo(out) }
+        val output = process.inputStream.bufferedReader().readText().trim()
+        process.waitFor()
+        return output.ifEmpty { "pm ${args.first()} failed (${process.exitValue()})" }
+    }
 
     override fun openRead(path: String): ParcelFileDescriptor {
         val file = File(path)

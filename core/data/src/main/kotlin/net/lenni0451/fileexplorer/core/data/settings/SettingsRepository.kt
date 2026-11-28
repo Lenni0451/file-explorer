@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer.core.data.settings
 
+import net.lenni0451.fileexplorer.core.model.ApkInstallOptions
 import kotlinx.coroutines.flow.first
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.core.DataStore
@@ -87,6 +88,27 @@ class SettingsRepository @Inject constructor(
         .distinctUntilChanged()
 
     suspend fun setElevatedMode(value: ElevatedMode) = dataStore.edit { it[Keys.ELEVATED_MODE] = value.name }
+
+    val apkInstall: Flow<ApkInstallOptions> = dataStore.data
+        .map { p ->
+            val d = ApkInstallOptions()
+            ApkInstallOptions(
+                withoutAsking = p[Keys.INSTALL_WITHOUT_ASKING] ?: d.withoutAsking,
+                allowDowngrade = p[Keys.INSTALL_DOWNGRADE] ?: d.allowDowngrade,
+                allowTestOnly = p[Keys.INSTALL_TEST_ONLY] ?: d.allowTestOnly,
+                grantPermissions = p[Keys.INSTALL_GRANT_PERMISSIONS] ?: d.grantPermissions,
+                allowOldTarget = p[Keys.INSTALL_OLD_TARGET] ?: d.allowOldTarget,
+            )
+        }
+        .distinctUntilChanged()
+
+    suspend fun setApkInstall(options: ApkInstallOptions) = dataStore.edit {
+        it[Keys.INSTALL_WITHOUT_ASKING] = options.withoutAsking
+        it[Keys.INSTALL_DOWNGRADE] = options.allowDowngrade
+        it[Keys.INSTALL_TEST_ONLY] = options.allowTestOnly
+        it[Keys.INSTALL_GRANT_PERMISSIONS] = options.grantPermissions
+        it[Keys.INSTALL_OLD_TARGET] = options.allowOldTarget
+    }
 
     // --- Browser ---
 
@@ -417,6 +439,11 @@ class SettingsRepository @Inject constructor(
         val DYNAMIC_COLOR = booleanPreferencesKey("appearance.dynamic_color")
 
         val ELEVATED_MODE = stringPreferencesKey("elevated.mode")
+        val INSTALL_WITHOUT_ASKING = booleanPreferencesKey("install.without_asking")
+        val INSTALL_DOWNGRADE = booleanPreferencesKey("install.downgrade")
+        val INSTALL_TEST_ONLY = booleanPreferencesKey("install.test_only")
+        val INSTALL_GRANT_PERMISSIONS = booleanPreferencesKey("install.grant_permissions")
+        val INSTALL_OLD_TARGET = booleanPreferencesKey("install.old_target")
         val BINARY_SIZES = booleanPreferencesKey("display.binary_sizes")
         val DIM_HIDDEN = booleanPreferencesKey("display.dim_hidden")
 

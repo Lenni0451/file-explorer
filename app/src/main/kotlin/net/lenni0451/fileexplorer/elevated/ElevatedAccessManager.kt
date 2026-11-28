@@ -52,6 +52,10 @@ class ElevatedAccessManager @Inject constructor(
     @Volatile private var files: ElevatedFiles? = null
     override fun current(): ElevatedFiles? = files
 
+    /** The connected service itself, for what isn't file access (installing apps). */
+    @Volatile var service: IElevatedFileService? = null
+        private set
+
     private val _state = MutableStateFlow<ElevatedState>(ElevatedState.Off)
     val state: StateFlow<ElevatedState> = _state.asStateFlow()
 
@@ -65,12 +69,15 @@ class ElevatedAccessManager @Inject constructor(
                 _state.value = ElevatedState.Failed("The service didn't start")
                 return
             }
-            files = BinderElevatedFiles(IElevatedFileService.Stub.asInterface(binder))
+            val connected = IElevatedFileService.Stub.asInterface(binder)
+            service = connected
+            files = BinderElevatedFiles(connected)
             _state.value = ElevatedState.Connected
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
             files = null
+            service = null
             shizukuBound = false
             rootBound = false
             // Shizuku stopped, or the service process died: try again (Shizuku's listener catches a restart).
@@ -176,6 +183,7 @@ class ElevatedAccessManager @Inject constructor(
 
     private fun disconnect() {
         files = null
+        service = null
         if (shizukuBound) runCatching { Shizuku.unbindUserService(shizukuArgs, connection, true) }
         if (rootBound) runCatching { RootService.unbind(connection) }
         shizukuBound = false

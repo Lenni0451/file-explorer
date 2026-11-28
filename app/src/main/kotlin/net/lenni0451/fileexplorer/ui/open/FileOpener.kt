@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer.ui.open
 
+import net.lenni0451.fileexplorer.data.ApkInstaller
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.first
 import net.lenni0451.fileexplorer.core.model.ApkAction
@@ -22,6 +23,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class FileOpener @Inject constructor(
+    private val installer: ApkInstaller,
     private val settings: SettingsRepository,
     private val openWith: OpenWithController,
     private val viewers: InternalViewers,
@@ -41,6 +43,15 @@ class FileOpener @Inject constructor(
         browse: ((VfsPath) -> Unit)? = null,
     ) {
         val enabled = settings.viewers.first()
+        // A bundle of split APKs is a zip by type, but taps on it mean what they mean for an APK.
+        if (ApkInstaller.isBundle(entry)) {
+            when (enabled.apkAction) {
+                ApkAction.DETAILS -> openActions.emit(OpenAction.ShowApk(entry.path))
+                ApkAction.INSTALL -> installer.install(entry)
+                ApkAction.OPEN_WITH -> openWith.open(entry, container = container, visible = visible)
+            }
+            return
+        }
         val viewer = if (entry.mimeType == InternalViewer.PDF_MIME) {
             InternalViewer.PDF_VIEWER.takeIf { enabled.builtInPdfViewer }
         } else when (entry.kind) {
@@ -60,7 +71,11 @@ class FileOpener @Inject constructor(
                     openActions.emit(OpenAction.ShowApk(entry.path))
                     return
                 }
-                ApkAction.INSTALL -> if (openWith.install(entry)) return else null
+                ApkAction.INSTALL -> {
+                    // With "install without asking" this goes through extended access.
+                    installer.install(entry)
+                    return
+                }
                 ApkAction.OPEN_WITH -> null
             }
             else -> null

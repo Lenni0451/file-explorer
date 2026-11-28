@@ -1,5 +1,8 @@
 package net.lenni0451.fileexplorer.ui.settings
 
+import net.lenni0451.fileexplorer.core.ui.components.SettingsSwitchItem
+import net.lenni0451.fileexplorer.core.model.ApkInstallOptions
+import android.os.Build
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.core.net.toUri
@@ -63,6 +66,11 @@ class ElevatedAccessViewModel @Inject constructor(
 ) : ViewModel() {
     val mode: StateFlow<ElevatedMode?> = settings.elevatedMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val state: StateFlow<ElevatedState> = manager.state
+    val install: StateFlow<ApkInstallOptions> = settings.apkInstall.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ApkInstallOptions())
+
+    fun setInstall(options: ApkInstallOptions) {
+        viewModelScope.launch { settings.setApkInstall(options) }
+    }
 
     fun setMode(mode: ElevatedMode) {
         viewModelScope.launch { settings.setElevatedMode(mode) }
@@ -75,6 +83,7 @@ class ElevatedAccessViewModel @Inject constructor(
 fun ElevatedAccessScreen(onBack: () -> Unit, viewModel: ElevatedAccessViewModel = hiltViewModel()) {
     val mode by viewModel.mode.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val install by viewModel.install.collectAsStateWithLifecycle()
     // Coming back from the Shizuku app or the root manager: things may have changed.
     LifecycleResumeEffect(Unit) {
         if (viewModel.state.value != ElevatedState.Connected) viewModel.manager.retry()
@@ -113,6 +122,42 @@ fun ElevatedAccessScreen(onBack: () -> Unit, viewModel: ElevatedAccessViewModel 
             }
             if (current != ElevatedMode.OFF) {
                 StatusCard(state, viewModel.manager, Modifier.padding(16.dp))
+                SettingsSectionHeader(stringResource(R.string.elevated_install))
+                SettingsSwitchItem(
+                    title = stringResource(R.string.elevated_install_silent),
+                    summary = stringResource(R.string.elevated_install_silent_summary),
+                    checked = install.withoutAsking,
+                    onCheckedChange = { viewModel.setInstall(install.copy(withoutAsking = it)) },
+                )
+                // The rest only exists for installs that don't go through Android's installer.
+                if (install.withoutAsking) {
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.elevated_install_downgrade),
+                        summary = stringResource(R.string.elevated_install_downgrade_summary),
+                        checked = install.allowDowngrade,
+                        onCheckedChange = { viewModel.setInstall(install.copy(allowDowngrade = it)) },
+                    )
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.elevated_install_test),
+                        summary = stringResource(R.string.elevated_install_test_summary),
+                        checked = install.allowTestOnly,
+                        onCheckedChange = { viewModel.setInstall(install.copy(allowTestOnly = it)) },
+                    )
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.elevated_install_permissions),
+                        summary = stringResource(R.string.elevated_install_permissions_summary),
+                        checked = install.grantPermissions,
+                        onCheckedChange = { viewModel.setInstall(install.copy(grantPermissions = it)) },
+                    )
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        SettingsSwitchItem(
+                            title = stringResource(R.string.elevated_install_old),
+                            summary = stringResource(R.string.elevated_install_old_summary),
+                            checked = install.allowOldTarget,
+                            onCheckedChange = { viewModel.setInstall(install.copy(allowOldTarget = it)) },
+                        )
+                    }
+                }
             }
         }
     }

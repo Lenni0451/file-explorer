@@ -22,6 +22,12 @@ interface IElevatedFileService {
     /** The target of a symbolic link, or null. */
     String readLink(String path) = 10;
 
+    /**
+     * Installs the APKs (one app: base and splits) as one session of "pm". [flags] are options of
+     * "pm install-create". Returns an empty string, or why it failed.
+     */
+    String installApks(in ParcelFileDescriptor[] apks, in long[] sizes, in String[] flags) = 11;
+
     /** Shizuku calls this transaction to stop the service. */
     void destroy() = 16777114;
 }
