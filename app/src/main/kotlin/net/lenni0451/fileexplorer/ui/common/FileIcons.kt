@@ -1,5 +1,10 @@
 package net.lenni0451.fileexplorer.ui.common
 
+import net.lenni0451.fileexplorer.R
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.outlined.NorthEast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -106,7 +111,22 @@ fun FileThumbnail(
         } else {
             KindIcon(kind, size, shape)
         }
+        if (entry.isSymlink) LinkBadge(size, Modifier.align(Alignment.BottomStart))
     }
+}
+
+/** The small arrow that marks a symbolic link, like on a desktop's shortcuts. */
+@Composable
+private fun LinkBadge(size: Dp, modifier: Modifier) {
+    Icon(
+        imageVector = Icons.Outlined.NorthEast,
+        contentDescription = stringResource(R.string.file_link),
+        tint = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier
+            .size((size * 0.4f).coerceIn(12.dp, 24.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(3.dp))
+            .padding(1.dp),
+    )
 }
 
 @Composable
