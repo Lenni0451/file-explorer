@@ -3,6 +3,8 @@ package net.lenni0451.fileexplorer.elevated
 import android.content.Context
 import android.os.ParcelFileDescriptor
 import androidx.annotation.Keep
+import net.lenni0451.fileexplorer.vfs.local.sameRenameEntry
+import java.nio.file.LinkOption
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.File
@@ -89,8 +91,8 @@ class ElevatedFileService() : IElevatedFileService.Stub() {
         val source = File(from)
         val target = File(to)
         if (!source.exists()) throw fail("notfound", from)
-        // A pure case change ("a" -> "A") is allowed on case-insensitive storage.
-        if (target.exists() && !source.name.equals(target.name, ignoreCase = true)) throw fail("exists", to)
+        // Only an alias of this directory entry may already exist, never a distinct case-sensitive entry.
+        if (Files.exists(target.toPath(), LinkOption.NOFOLLOW_LINKS) && !sameRenameEntry(source, target)) throw fail("exists", to)
         if (source.renameTo(target)) return
         // Android/data and Android/obb are mounts of their own: moving across them needs a copy.
         if (target.exists()) throw fail("io", "Could not move $from to $to")

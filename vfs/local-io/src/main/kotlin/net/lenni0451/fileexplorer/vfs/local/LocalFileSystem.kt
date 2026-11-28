@@ -159,8 +159,10 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
             val from = path.toFile()
             val to = target.toFile()
             if (!from.exists()) throw VfsException.NotFound(path)
-            // Allow pure case changes ("a.txt" -> "A.txt") on case-insensitive storage.
-            if (to.exists() && !from.name.equals(newName, ignoreCase = true)) throw VfsException.AlreadyExists(target)
+            // A different spelling may alias the source on case-insensitive storage, but not a distinct entry.
+            if (Files.exists(to.toPath(), LinkOption.NOFOLLOW_LINKS) && !sameRenameEntry(from, to)) {
+                throw VfsException.AlreadyExists(target)
+            }
             if (!from.renameTo(to)) throw failure(path, "Could not rename")
         }) { it.rename(path.path, target.path) }
         target
@@ -172,7 +174,7 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
             val from = source.toFile()
             val to = target.toFile()
             if (!from.exists()) throw VfsException.NotFound(source)
-            if (to.exists()) throw VfsException.AlreadyExists(target)
+            if (Files.exists(to.toPath(), LinkOption.NOFOLLOW_LINKS)) throw VfsException.AlreadyExists(target)
             if (!from.renameTo(to)) {
                 if (from.parentFile?.canWrite() == false || to.parentFile?.canWrite() == false) throw VfsException.AccessDenied(source)
                 throw VfsException.Io("Could not move $source to $target (different volume?)")
