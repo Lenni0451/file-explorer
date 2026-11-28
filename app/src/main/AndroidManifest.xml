@@ -229,6 +229,21 @@
                 android:value="Runs an FTP and HTTP file server, started by the user, so other devices in the local network can access files on this device until the user stops it." />
         </service>
 
+        <!-- Quick settings tile: PC access on and off. -->
+        <service
+            android:name=".network.ServerTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_server"
+            android:label="@string/server_title_short"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
+
         <!-- Shizuku hands its binder to the app through this provider. -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"

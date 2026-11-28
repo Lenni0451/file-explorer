@@ -58,7 +58,7 @@
 - [x] Option: don't download files instantly in the browser (e.g. show images at their raw path; download only on Ctrl+S)
 - [x] Deleting from a PC should use the recycle bin
 - [x] Make the web page translatable, preferably in the phone's app language
-- [ ] Quick settings tile to switch PC access on and off
+- [x] Quick settings tile to switch PC access on and off
 
 ## Network shares
 - [ ] Find SMB servers on the local network (fills in the connection form)

@@ -666,6 +666,9 @@
     <!-- Network access (FTP / web server) -->
     <string name="server_title">Access from network</string>
     <string name="server_title_short">PC access</string>
+    <string name="tile_server_on">On</string>
+    <string name="tile_server_off">Off</string>
+    <string name="tile_server_starting">Starting…</string>
     <!-- The web page of "PC access", shown in the computer's browser -->
     <!-- Translators: the language code of this translation, e.g. "de" or "pt-BR" -->
     <string name="web_language">en</string>
