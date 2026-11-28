@@ -48,6 +48,8 @@ data class HomeUiState(
     val hasStorageAccess: Boolean = true,
     val volumes: List<VolumeInfo> = emptyList(),
     val folders: List<FolderShortcut> = emptyList(),
+    /** The first [HomeViewModel.refresh] is done (volumes and folders are known). */
+    val loaded: Boolean = false,
 )
 
 @HiltViewModel
@@ -108,8 +110,9 @@ class HomeViewModel @Inject constructor(
         .map { it is ServerState.Running || it == ServerState.Starting }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
-    val connections: StateFlow<List<RemoteConnection>> =
-        connectionRepository.connections.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    /** Null until read, like [bookmarks]: the screen waits for everything so entries don't pop in one by one. */
+    val connections: StateFlow<List<RemoteConnection>?> =
+        connectionRepository.connections.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _openFolder = Channel<VfsPath>(Channel.BUFFERED)
     val openFolder = _openFolder.receiveAsFlow()
@@ -144,8 +147,8 @@ class HomeViewModel @Inject constructor(
     private val _state = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
 
-    val bookmarks: StateFlow<List<Bookmark>> =
-        bookmarkRepository.bookmarks.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val bookmarks: StateFlow<List<Bookmark>?> =
+        bookmarkRepository.bookmarks.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun removeBookmark(bookmark: Bookmark) {
         viewModelScope.launch { bookmarkRepository.remove(bookmark.path) }
@@ -162,7 +165,7 @@ class HomeViewModel @Inject constructor(
             val volumes = storageVolumes.mounted()
             val folders = standardFolders()
             val hasAccess = StorageAccess.isGranted(context)
-            _state.update { it.copy(hasStorageAccess = hasAccess, volumes = volumes, folders = folders) }
+            _state.update { it.copy(hasStorageAccess = hasAccess, volumes = volumes, folders = folders, loaded = true) }
             // Local places on this screen open complete in their first frame (see FolderListings). Listing a
             // few folders on this device takes milliseconds; network shares are left alone.
             if (hasAccess) {

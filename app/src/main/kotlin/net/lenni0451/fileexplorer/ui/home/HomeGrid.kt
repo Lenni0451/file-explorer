@@ -237,8 +237,11 @@ internal fun HomeGrid(
                 GridItemSpan(if (full) maxLineSpan else 1)
             },
         ) { cell ->
+            // Only while editing do entries glide to new places. Otherwise everything that loads after the first
+            // frame (the layout, bookmarks, connections, storage cards) would make the entries slide around on start.
+            val animation = if (editing) Modifier.animateItem() else Modifier
             when (cell) {
-                is HomeRow.Header -> ReorderableItem(reorder, key = cell.key, enabled = editable) {
+                is HomeRow.Header -> ReorderableItem(reorder, key = cell.key, enabled = editable, animateItemModifier = animation) {
                     val title = cell.category.displayTitle()
                     if (editing) {
                         CategoryTitle(
@@ -266,7 +269,7 @@ internal fun HomeGrid(
                         SectionTitle(title)
                     }
                 }
-                is HomeRow.Entry -> ReorderableItem(reorder, key = cell.key, enabled = editable) { dragging ->
+                is HomeRow.Entry -> ReorderableItem(reorder, key = cell.key, enabled = editable, animateItemModifier = animation) { dragging ->
                     val item = byKey[cell.itemKey] ?: return@ReorderableItem
                     val scale by animateFloatAsState(if (dragging) 1.06f else 1f, label = "drag")
                     if (!editable) {
@@ -294,7 +297,7 @@ internal fun HomeGrid(
                         } else null,
                     )
                 }
-                is HomeRow.Slot -> ReorderableItem(reorder, key = cell.key, enabled = editable) {
+                is HomeRow.Slot -> ReorderableItem(reorder, key = cell.key, enabled = editable, animateItemModifier = animation) {
                     EmptySlot()
                 }
             }

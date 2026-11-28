@@ -178,8 +178,8 @@ fun HomeScreen(
     ) { padding ->
         val items = homeItems(
             state = state,
-            connections = connections,
-            bookmarks = bookmarks,
+            connections = connections.orEmpty(),
+            bookmarks = bookmarks.orEmpty(),
             serverRunning = serverRunning,
             opening = opening,
             external = external,
@@ -195,8 +195,9 @@ fun HomeScreen(
             onAddConnection = { onEditConnection?.invoke(0) },
             onBookmarkMenu = { removeBookmark = it },
         )
-        // Nothing until the layout is read (a moment), so the default order doesn't flash first.
-        val l = layout
+        // Nothing until the layout and everything in it is read (a moment): otherwise the default order would
+        // flash first, and categories and entries would pop in one after another.
+        val l = layout?.takeIf { state.loaded && connections != null && bookmarks != null }
         HomeGrid(
             layout = l ?: HomeLayout(categories = emptyList()),
             items = items,
