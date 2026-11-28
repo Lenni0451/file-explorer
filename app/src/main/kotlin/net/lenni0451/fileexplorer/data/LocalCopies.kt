@@ -2,10 +2,12 @@ package net.lenni0451.fileexplorer.data
 
 import android.content.Context
 import android.os.FileObserver
+import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -21,6 +23,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import net.lenni0451.fileexplorer.R
+import net.lenni0451.fileexplorer.core.data.db.ExternalEditDao
+import net.lenni0451.fileexplorer.core.data.db.ExternalEditEntity
 import net.lenni0451.fileexplorer.core.model.CacheSettings
 import net.lenni0451.fileexplorer.di.ApplicationScope
 import net.lenni0451.fileexplorer.vfs.FileEntry
@@ -46,6 +50,7 @@ class LocalCopies @Inject constructor(
     @ApplicationContext private val context: Context,
     private val registry: Provider<VfsRegistry>,
     @ApplicationScope private val scope: CoroutineScope,
+    private val dao: ExternalEditDao,
 ) {
     /** A copy in progress; [cancel] stops it. */
     data class Download(val name: String, val done: Long, val total: Long, val cancel: () -> Unit)
@@ -58,8 +63,12 @@ class LocalCopies @Inject constructor(
 
     private val dir = File(context.cacheDir, "copies")
 
-    /** Copies other apps may save into, apart from the ones that are only read. */
-    private val editDir = File(context.cacheDir, "edits")
+    /**
+     * Copies other apps may save into, apart from the ones that are only read. They can hold the only copy of an
+     * edit, so the system must not clear them like a cache; and as they are other people's files from a server,
+     * they stay out of the device's backups.
+     */
+    private val editDir = File(context.noBackupFilesDir, "external-edits")
 
     private val _download = MutableStateFlow<Download?>(null)
     val download: StateFlow<Download?> = _download.asStateFlow()
@@ -107,6 +116,7 @@ class LocalCopies @Inject constructor(
     private suspend fun copyOf(path: VfsPath, forEditing: Boolean): File {
         if (path.scheme == VfsPath.SCHEME_FILE) return path.toFile()
         return withContext(Dispatchers.IO) {
+            if (forEditing) restored.await()
             val fs = registry.get().fileSystemFor(path)
             val entry = fs.stat(path)
             // One folder per source keeps the original file name, which matters to the apps opening it.
@@ -121,7 +131,7 @@ class LocalCopies @Inject constructor(
                     (entry.lastModified == 0L || target.lastModified() >= entry.lastModified)
                 if (!fresh && !pending) download(fs, path, entry, target)
                 if (forEditing) {
-                    if (!pending && (!fresh || edit == null)) edits[target] = Edit(path, ExternalEdits.baseline(target))
+                    if (!pending && (!fresh || edit == null)) remember(target, path, ExternalEdits.baseline(target))
                     watch(target)
                 }
                 // The folder's time is when the copy was last used: the cache cleanup goes by it.
@@ -189,7 +199,8 @@ class LocalCopies @Inject constructor(
         val folder = copy.parentFile ?: return
         if (folder in watchers) return
         @Suppress("DEPRECATION") // The File constructor needs API 29.
-        val observer = object : FileObserver(folder.absolutePath, CLOSE_WRITE) {
+        // MOVED_TO: some editors save into a temporary file and rename it over the original.
+        val observer = object : FileObserver(folder.absolutePath, CLOSE_WRITE or MOVED_TO) {
             override fun onEvent(event: Int, path: String?) {
                 if (path != copy.name) return // e.g. our own download into the .part file
                 scheduleUpload(copy)
@@ -267,10 +278,10 @@ class LocalCopies @Inject constructor(
                             val entry = fs.stat(source)
                             if (entry == null) {
                                 copy.delete()
-                                edits.remove(copy)
+                                forget(copy)
                             } else {
                                 download(fs, source, entry, copy)
-                                edits[copy] = Edit(source, ExternalEdits.baseline(copy))
+                                remember(copy, source, ExternalEdits.baseline(copy))
                             }
                         }
                     }
@@ -308,26 +319,44 @@ class LocalCopies @Inject constructor(
             } else {
                 ExternalEdits.Baseline(version)
             }
-            edits[copy] = Edit(source, baseline)
+            remember(copy, source, baseline)
         }
     }
 
+    private suspend fun remember(copy: File, source: VfsPath, baseline: ExternalEdits.Baseline) {
+        edits[copy] = Edit(source, baseline)
+        dao.upsert(ExternalEditEntity(copy.absolutePath, source.toString(), baseline.fingerprint, baseline.size, baseline.modified))
+    }
+
+    private suspend fun forget(copy: File) {
+        edits.remove(copy)
+        dao.delete(copy.absolutePath)
+    }
+
     /** Bytes the copies take up. */
-    suspend fun usage(): Long = withContext(Dispatchers.IO) { cached().sumOf { it.size } }
+    suspend fun usage(): Long = withContext(Dispatchers.IO) {
+        restored.await()
+        cached().sumOf { it.size }
+    }
 
     /** Deletes the copies [CachePolicy] picks for [limits]. */
     suspend fun prune(limits: CacheSettings) = withContext(Dispatchers.IO) {
+        restored.await()
         delete(CachePolicy.toDelete(cached(), limits, System.currentTimeMillis()))
     }
 
     /** Number of copies holding edits that haven't reached their server. */
-    suspend fun unsavedEdits(): Int = withContext(Dispatchers.IO) { cached().count { it.unsaved } }
+    suspend fun unsavedEdits(): Int = withContext(Dispatchers.IO) {
+        restored.await()
+        cached().count { it.unsaved }
+    }
 
     /**
      * Deletes every copy that isn't being transferred. Copies with edits that haven't been uploaded only go with
      * [includeUnsaved].
      */
     suspend fun clear(includeUnsaved: Boolean = false) = withContext(Dispatchers.IO) {
+        restored.await()
         delete(cached().filterNot { it.busy || (it.unsaved && !includeUnsaved) })
     }
 
@@ -343,11 +372,11 @@ class LocalCopies @Inject constructor(
             CachedCopy(folder, folder.lastModified(), files.sumOf { it.length() }, busy, unsaved)
         }
 
-    private fun delete(copies: List<CachedCopy>) {
+    private suspend fun delete(copies: List<CachedCopy>) {
         if (copies.isEmpty()) return
         for (copy in copies) {
             synchronized(watchers) { watchers.remove(copy.folder)?.stopWatching() }
-            edits.keys.removeAll { it.parentFile == copy.folder }
+            edits.keys.filter { it.parentFile == copy.folder }.forEach { forget(it) }
             _conflicts.update { open -> open.filterNot { it.copy.parentFile == copy.folder } }
             copy.folder.deleteRecursively()
         }
@@ -356,6 +385,28 @@ class LocalCopies @Inject constructor(
 
     private fun hash(value: String): String =
         MessageDigest.getInstance("SHA-1").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }.take(16)
+
+    // Declared last: it starts right away and uses the fields above.
+    /** Watches the editable copies of earlier runs again, and uploads what was saved into them meanwhile. */
+    private val restored = scope.async(Dispatchers.IO) {
+        for (record in dao.all()) {
+            try {
+                val copy = File(record.localPath)
+                if (!copy.isFile) {
+                    dao.delete(record.localPath)
+                    continue
+                }
+                val baseline = ExternalEdits.Baseline(record.fingerprint, record.size, record.modified)
+                edits[copy] = Edit(VfsPath.parse(record.source), baseline)
+                watch(copy)
+                if (ExternalEdits.isEdited(copy, baseline)) scheduleUpload(copy)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("LocalCopies", "Could not restore an external edit", e)
+            }
+        }
+    }
 
     private companion object {
         const val PROGRESS_STEP = 256 * 1024L

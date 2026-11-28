@@ -20,6 +20,22 @@ class ExternalEditsTest {
     private val local = LocalFileSystem()
 
     @Test
+    fun recoveryRecognizesAnUploadCommittedBeforeItsBaselineWasRecorded(): Unit = runBlocking {
+        val source = tmp.newFile("original").apply { writeText("old") }
+        val copy = tmp.newFile("copy").apply { writeText("old") }
+        val expected = ExternalEdits.fingerprint(copy)
+        copy.writeText("committed edit")
+        source.writeText("committed edit")
+        val fs = object : FileSystem by local {
+            override suspend fun openWrite(path: VfsPath, append: Boolean): OutputStream = error("Must not upload twice")
+        }
+        val version = ExternalEdits.upload(fs, VfsPath.local(source.path), copy, expected)
+        assertThat(version).isEqualTo(ExternalEdits.fingerprint(source))
+        assertThat(source.readText()).isEqualTo("committed edit")
+        assertThat(tmp.root.list()).asList().containsExactly("original", "copy")
+    }
+
+    @Test
     fun uploadCommitsAStableSnapshot(): Unit = runBlocking {
         val source = tmp.newFile("original").apply { writeText("old") }
         val copy = tmp.newFile("copy").apply { writeText("old") }

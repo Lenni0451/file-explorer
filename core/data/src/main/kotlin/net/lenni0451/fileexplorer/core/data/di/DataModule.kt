@@ -11,6 +11,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import net.lenni0451.fileexplorer.core.data.db.ExternalEditDao
 import net.lenni0451.fileexplorer.core.data.db.AppDatabase
 import net.lenni0451.fileexplorer.core.data.db.BookmarkDao
 import net.lenni0451.fileexplorer.core.data.db.DocumentPositionDao
@@ -51,6 +52,9 @@ object DataModule {
 
     @Provides
     fun provideRemoteConnectionDao(db: AppDatabase): RemoteConnectionDao = db.remoteConnections()
+
+    @Provides
+    fun provideExternalEditDao(db: AppDatabase): ExternalEditDao = db.externalEdits()
 
     @Provides
     fun provideDocumentPositionDao(db: AppDatabase): DocumentPositionDao = db.documentPositions()

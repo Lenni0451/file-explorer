@@ -61,7 +61,12 @@ object ExternalEdits {
      * Returns the committed content's fingerprint; failures leave the local edit available for recovery.
      */
     suspend fun upload(fs: FileSystem, source: VfsPath, copy: File, expected: String?): String = withContext(Dispatchers.IO) {
-        if (expected != null && !matches(fs, source, expected)) throw ExternalEditConflict()
+        if (expected != null && !matches(fs, source, expected)) {
+            // A previous process may have committed successfully before recording its new baseline.
+            val localVersion = fingerprint(copy)
+            if (matches(fs, source, localVersion)) return@withContext localVersion
+            throw ExternalEditConflict()
+        }
         send(fs, source, copy, overwrite = true) {
             // Check again after the potentially long upload; a conflict never replaces the newer original.
             if (expected != null && !matches(fs, source, expected)) throw ExternalEditConflict()
