@@ -121,6 +121,8 @@ data class BrowserUiState(
     val canWrite: Boolean = true,
     /** Item to scroll into view once it appears (e.g. right after creating or renaming it). */
     val reveal: VfsPath? = null,
+    /** Folder of entries that need it to be told apart: same-named files in a library category. */
+    val locations: Map<VfsPath, String> = emptyMap(),
 ) {
     val selectionMode: Boolean get() = selection.isNotEmpty()
     val selectedEntries: List<FileEntry> get() = entries.orEmpty().filter { it.path in selection }
@@ -321,11 +323,12 @@ class BrowserViewModel @Inject constructor(
         val crumbs = crumbsFor(path, vols)
         val sameFolder = list.path == path
         val options = snapshot?.resolve(path.toString()) ?: DEFAULT_RESOLVED
+        val entries = if (sameFolder && snapshot != null) list.entries?.let { FileListing.apply(it, options.options) } else null
         return BrowserUiState(
             path = path,
             title = crumbs.last().label,
             crumbs = crumbs,
-            entries = if (sameFolder && snapshot != null) list.entries?.let { FileListing.apply(it, options.options) } else null,
+            entries = entries,
             isRefreshing = sameFolder && list.refreshing,
             error = if (sameFolder) list.error else null,
             viewOptions = options,
@@ -333,7 +336,20 @@ class BrowserViewModel @Inject constructor(
             selectionWritable = selected.all { writable(it) },
             canWrite = runCatching { Capability.WRITE in registry.fileSystemFor(path).capabilities }.getOrDefault(false),
             reveal = revealPath,
+            locations = if (isLibrary(path) && entries != null) duplicateLocations(entries, vols) else emptyMap(),
         )
+    }
+
+    /** Library categories gather files from everywhere: same-named ones get their folder shown. */
+    private fun duplicateLocations(entries: List<FileEntry>, vols: List<VolumeInfo>): Map<VfsPath, String> {
+        val counts = entries.groupingBy { it.name }.eachCount()
+        return entries.filter { (counts[it.name] ?: 0) > 1 }.associate { entry ->
+            val folder = entry.path.parent ?: entry.path
+            val volume = storageVolumes.volumeOf(folder, vols)
+            val label = if (volume == null) folder.path
+            else folder.segments.drop(volume.root.segments.size).joinToString("/").ifEmpty { volume.label }
+            entry.path to label
+        }
     }
 
     private fun VfsException.toBrowserError(path: VfsPath): BrowserError = when (this) {
@@ -682,7 +698,7 @@ class BrowserViewModel @Inject constructor(
     fun toggleBookmark(path: VfsPath = current.value) {
         viewModelScope.launch {
             val exists = bookmarks.bookmarks.first().any { it.path == path }
-            if (exists) bookmarks.remove(path) else bookmarks.add(path, labelFor(path))
+            if (exists) bookmarks.remove(path) else bookmarks.add(path, labels.bookmarkLabelFor(path) ?: labelFor(path))
             _events.send(BrowserEvent.BookmarkChanged(added = !exists))
         }
     }

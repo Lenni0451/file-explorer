@@ -88,6 +88,7 @@ fun ListFileItem(
     selectionMode: Boolean,
     callbacks: ItemCallbacks,
     subtitleOverride: String? = null,
+    location: String? = null,
 ) {
     val context = LocalContext.current
     Row(
@@ -120,6 +121,7 @@ fun ListFileItem(
                     maxLines = 1,
                 )
             }
+            if (location != null) LocationLine(location)
         }
         if (selectionMode) SelectionCheckbox(selected) { callbacks.onClick(entry) }
     }
@@ -132,6 +134,7 @@ fun DetailedFileItem(
     selected: Boolean,
     selectionMode: Boolean,
     callbacks: ItemCallbacks,
+    location: String? = null,
 ) {
     val context = LocalContext.current
     Row(
@@ -144,13 +147,15 @@ fun DetailedFileItem(
         val fade = Modifier.hiddenFade(entry)
         FileThumbnail(entry, thumbnails, size = 28.dp, modifier = fade)
         Spacer(Modifier.width(12.dp))
-        Text(
-            entry.name,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.MiddleEllipsis,
-            modifier = Modifier.weight(1f).then(fade),
-        )
+        Column(Modifier.weight(1f).then(fade)) {
+            Text(
+                entry.name,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.MiddleEllipsis,
+            )
+            if (location != null) LocationLine(location)
+        }
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End, modifier = fade) {
             Text(
@@ -223,4 +228,16 @@ private fun SelectionCheckbox(selected: Boolean, onClick: () -> Unit) {
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
         Checkbox(checked = selected, onCheckedChange = { onClick() }, modifier = Modifier.padding(start = 12.dp))
     }
+}
+
+/** The folder of a file that is shown away from it (e.g. one of several same-named files in a library category). */
+@Composable
+private fun LocationLine(location: String) {
+    Text(
+        location,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+        overflow = TextOverflow.MiddleEllipsis,
+    )
 }

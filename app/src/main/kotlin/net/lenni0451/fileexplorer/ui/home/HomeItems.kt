@@ -52,6 +52,7 @@ import net.lenni0451.fileexplorer.core.model.HomeSection
 import net.lenni0451.fileexplorer.core.model.RemoteConnection
 import net.lenni0451.fileexplorer.core.model.RemoteProtocol
 import net.lenni0451.fileexplorer.data.Bookmark
+import net.lenni0451.fileexplorer.data.TrashRepository
 import net.lenni0451.fileexplorer.data.label
 import net.lenni0451.fileexplorer.ui.common.formatSize
 import net.lenni0451.fileexplorer.ui.common.icon
@@ -215,13 +216,16 @@ internal fun homeItems(
         }
     }
 
-    val bookmarkItems = bookmarks.map { bookmark ->
+    val bookmarkItems = bookmarks.mapNotNull { bookmark ->
+        // A bookmark of the recycle bin's folder stands for the recycle bin itself (not offered when picking files).
+        val trash = TrashRepository.isTrashDir(bookmark.path)
+        if (trash && external != null) return@mapNotNull null
         HomeItem(
             key = HomeKeys.bookmark(bookmark.path.toString()),
             label = bookmark.label,
-            icon = Icons.Filled.Bookmark,
-            tint = folderTint,
-            onClick = { onOpenFolder(bookmark.path) },
+            icon = if (trash) Icons.Outlined.Delete else Icons.Filled.Bookmark,
+            tint = if (trash) muted else folderTint,
+            onClick = { if (trash) onOpenTrash() else onOpenFolder(bookmark.path) },
             onLongClick = { onBookmarkMenu(bookmark) },
         )
     }

@@ -1,5 +1,11 @@
 package net.lenni0451.fileexplorer.ui.trash
 
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.filled.Bookmark
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import net.lenni0451.fileexplorer.data.BookmarkRepository
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,10 +68,23 @@ import javax.inject.Inject
 
 @HiltViewModel
 class TrashViewModel @Inject constructor(
-    trash: TrashRepository,
+    private val trash: TrashRepository,
     private val operations: OperationsController,
+    private val bookmarks: BookmarkRepository,
 ) : ViewModel() {
     val items: StateFlow<List<TrashRecord>?> = trash.items.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The recycle bin can be bookmarked (as its folder on internal storage, shown as the recycle bin). */
+    val isBookmarked: StateFlow<Boolean> = bookmarks.bookmarks.map { list -> list.any { TrashRepository.isTrashDir(it.path) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun toggleBookmark(label: String) {
+        viewModelScope.launch {
+            val existing = bookmarks.bookmarks.first().filter { TrashRepository.isTrashDir(it.path) }
+            if (existing.isNotEmpty()) existing.forEach { bookmarks.remove(it.path) }
+            else trash.primaryTrashDir()?.let { bookmarks.add(it, label) }
+        }
+    }
 
     fun restore(records: List<TrashRecord>) {
         if (records.isNotEmpty()) operations.start(OperationRequest.Restore(records))
@@ -83,6 +102,8 @@ class TrashViewModel @Inject constructor(
 @Composable
 fun TrashScreen(onBack: () -> Unit, viewModel: TrashViewModel = hiltViewModel()) {
     val items by viewModel.items.collectAsStateWithLifecycle()
+    val isBookmarked by viewModel.isBookmarked.collectAsStateWithLifecycle()
+    val title = stringResource(R.string.trash_title)
     var confirmEmpty by rememberSaveable { mutableStateOf(false) }
     // A permanent delete is one tap on a small icon: ask first, unless the user turned confirmations off.
     var confirmId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -98,12 +119,17 @@ fun TrashScreen(onBack: () -> Unit, viewModel: TrashViewModel = hiltViewModel())
                     }
                 },
                 actions = {
-                    if (!items.isNullOrEmpty()) {
-                        Box {
-                            IconButton(onClick = { menu = true }) {
-                                Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.action_more))
-                            }
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    Box {
+                        IconButton(onClick = { menu = true }) {
+                            Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.action_more))
+                        }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(if (isBookmarked) R.string.action_remove_bookmark else R.string.action_bookmark)) },
+                                leadingIcon = { Icon(if (isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, null) },
+                                onClick = { menu = false; viewModel.toggleBookmark(title) },
+                            )
+                            if (!items.isNullOrEmpty()) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.trash_restore_all)) },
                                     leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Undo, null) },

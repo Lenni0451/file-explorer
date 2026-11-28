@@ -24,6 +24,10 @@ class LocationLabels @Inject constructor(
         ArchivePaths.SCHEME -> if (path.isRoot) ArchivePaths.archiveOf(path).name else null
         else -> if (path.isRoot) connections.cached(path)?.displayName else null
     }
+
+    /** Name for a bookmark of [path]: the recycle bin's folder is bookmarked as the recycle bin. */
+    fun bookmarkLabelFor(path: VfsPath): String? =
+        if (TrashRepository.isTrashDir(path)) context.getString(R.string.trash_title) else labelFor(path)
 }
 
 @get:StringRes

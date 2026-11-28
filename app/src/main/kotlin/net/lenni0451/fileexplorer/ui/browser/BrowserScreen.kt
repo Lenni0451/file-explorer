@@ -619,9 +619,9 @@ private fun FileList(
                 items(entries, key = { it.path.toString() }) { entry ->
                     val selected = entry.path in state.selection
                     if (options.viewMode == ViewMode.DETAILED) {
-                        DetailedFileItem(entry, (options.showThumbnails && thumbnailsAllowed), selected, state.selectionMode, callbacks)
+                        DetailedFileItem(entry, (options.showThumbnails && thumbnailsAllowed), selected, state.selectionMode, callbacks, location = state.locations[entry.path])
                     } else {
-                        ListFileItem(entry, (options.showThumbnails && thumbnailsAllowed), selected, state.selectionMode, callbacks)
+                        ListFileItem(entry, (options.showThumbnails && thumbnailsAllowed), selected, state.selectionMode, callbacks, location = state.locations[entry.path])
                     }
                 }
             }

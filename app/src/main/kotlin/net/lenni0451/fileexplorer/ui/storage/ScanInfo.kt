@@ -74,8 +74,9 @@ internal fun ScanInfo(scan: ScanState.Done, onRescan: () -> Unit) {
             }
         }
     } else {
+        // Scanning again is in the top bar; only the warning above repeats it, as its way out.
         Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Outlined.History, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
@@ -86,7 +87,6 @@ internal fun ScanInfo(scan: ScanState.Done, onRescan: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = onRescan) { Text(stringResource(R.string.storage_rescan)) }
         }
     }
 }

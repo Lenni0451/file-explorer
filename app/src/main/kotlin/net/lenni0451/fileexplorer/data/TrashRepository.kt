@@ -31,7 +31,18 @@ class TrashRepository @Inject constructor(
     override suspend fun trashDirFor(path: VfsPath): VfsPath? {
         if (!supports(path)) return null
         val volume = volumes.volumeOf(path, volumes.mounted()) ?: return null
-        return volume.root.child("Android").child(".Trash").child(BuildConfig.APPLICATION_ID)
+        return trashDirOf(volume.root)
+    }
+
+    /** The recycle bin folder of internal storage, e.g. for a bookmark that stands for the recycle bin. */
+    suspend fun primaryTrashDir(): VfsPath? = volumes.mounted().firstOrNull { it.isPrimary }?.let { trashDirOf(it.root) }
+
+    companion object {
+        private fun trashDirOf(volumeRoot: VfsPath) = volumeRoot.child("Android").child(".Trash").child(BuildConfig.APPLICATION_ID)
+
+        /** Whether [path] is the recycle bin folder of some volume (bookmarks of it open the recycle bin). */
+        fun isTrashDir(path: VfsPath): Boolean =
+            path.scheme == VfsPath.SCHEME_FILE && path.segments.takeLast(3) == listOf("Android", ".Trash", BuildConfig.APPLICATION_ID)
     }
 
     override suspend fun add(record: TrashRecord) = dao.upsert(
