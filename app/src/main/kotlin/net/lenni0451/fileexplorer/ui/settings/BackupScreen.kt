@@ -30,7 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -156,7 +157,7 @@ fun BackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = hiltViewModel(
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var askPassword by rememberSaveable { mutableStateOf(false) }
-    val context = LocalContext.current
+    val resources = LocalResources.current
 
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) viewModel.save(uri) else viewModel.exportPassword = null
@@ -168,9 +169,9 @@ fun BackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = hiltViewModel(
         viewModel.messages.collect { message ->
             snackbar.showSnackbar(
                 when (message) {
-                    BackupMessage.Saved -> context.getString(R.string.backup_saved)
-                    BackupMessage.Restored -> context.getString(R.string.backup_restored)
-                    is BackupMessage.Failed -> context.getString(R.string.backup_failed, message.reason)
+                    BackupMessage.Saved -> resources.getString(R.string.backup_saved)
+                    BackupMessage.Restored -> resources.getString(R.string.backup_restored)
+                    is BackupMessage.Failed -> resources.getString(R.string.backup_failed, message.reason)
                 },
             )
         }
@@ -295,7 +296,10 @@ private fun RestoreDialog(backup: LoadedBackup, wrongPassword: Boolean, busy: Bo
                     stringResource(
                         R.string.backup_contents,
                         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(s.created)),
-                        s.settings, s.connections, s.bookmarks, s.folderViews,
+                        pluralStringResource(R.plurals.backup_settings, s.settings, s.settings),
+                        pluralStringResource(R.plurals.backup_connections, s.connections, s.connections),
+                        pluralStringResource(R.plurals.backup_bookmarks, s.bookmarks, s.bookmarks),
+                        pluralStringResource(R.plurals.backup_folder_views, s.folderViews, s.folderViews),
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                 )

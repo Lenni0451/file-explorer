@@ -69,7 +69,11 @@
     <string name="backup_password_mismatch">The passwords differ</string>
     <string name="backup_save_action">Save</string>
     <string name="backup_save_without_passwords">Save without passwords</string>
-    <string name="backup_contents">Backup from %1$s: %2$d settings, %3$d connections, %4$d bookmarks, %5$d folder view options.</string>
+    <string name="backup_contents">Backup from %1$s: %2$s, %3$s, %4$s, %5$s.</string>
+    <plurals name="backup_settings"><item quantity="one">%d setting</item><item quantity="other">%d settings</item></plurals>
+    <plurals name="backup_connections"><item quantity="one">%d connection</item><item quantity="other">%d connections</item></plurals>
+    <plurals name="backup_bookmarks"><item quantity="one">%d bookmark</item><item quantity="other">%d bookmarks</item></plurals>
+    <plurals name="backup_folder_views"><item quantity="one">%d folder view option</item><item quantity="other">%d folder view options</item></plurals>
     <string name="backup_restore_explained">Settings are replaced. Connections, bookmarks and folder view options are added; a connection to the same server and account is updated.</string>
     <string name="backup_password_restore">Backup password</string>
     <string name="backup_password_restore_hint">Leave empty to restore without the passwords</string>
