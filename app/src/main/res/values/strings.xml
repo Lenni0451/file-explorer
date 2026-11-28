@@ -528,9 +528,10 @@
     <string name="apps_remove_from_system">Remove from the system (root)</string>
     <string name="apps_remove_from_system_text">A Magisk module hides the app from the system for all users, after a restart. Restoring it or removing the module brings it back. Removing the wrong app can stop the phone from starting: Magisk\'s safe mode disables modules again.</string>
     <string name="apps_system_removed_text">%1$s is gone after the next start.</string>
-    <string name="apps_removed_from_system">From the system</string>
+    <string name="apps_removed_from_system">Removed from the system</string>
     <string name="apps_restart_to_restore">It comes back at the next start.</string>
     <string name="apps_removed_title">Removed system apps</string>
+    <string name="apps_removed_hint">Restoring brings an app back.</string>
     <string name="apps_removed_none">No system apps were removed.</string>
     <string name="apps_restore">Restore</string>
     <string name="apps_restore_failed">Couldn\'t restore %1$s</string>

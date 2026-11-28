@@ -42,7 +42,10 @@ data class AppIcon(val packageName: String, val updated: Long)
 
 class AppIconFetcher(private val icon: AppIcon, private val context: Context) : Fetcher {
     override suspend fun fetch(): FetchResult? {
-        val drawable = runCatching { context.packageManager.getApplicationIcon(icon.packageName) }.getOrNull() ?: return null
+        val pm = context.packageManager
+        // Also apps removed for this user (the list of removed system apps shows them).
+        val drawable = runCatching { pm.getApplicationInfo(icon.packageName, PackageManager.MATCH_UNINSTALLED_PACKAGES).loadIcon(pm) }
+            .getOrNull() ?: return null
         return ImageFetchResult(image = drawable.asImage(), isSampled = false, dataSource = DataSource.DISK)
     }
 

@@ -1,5 +1,11 @@
 package net.lenni0451.fileexplorer.ui.apps
 
+import net.lenni0451.fileexplorer.data.RemovedApp
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.RestoreFromTrash
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -106,32 +112,7 @@ fun AppsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val hasExtendedAccess by viewModel.hasExtendedAccess.collectAsStateWithLifecycle()
     val removed by viewModel.removed.collectAsStateWithLifecycle()
-    removed?.let { apps ->
-        AlertDialog(
-            onDismissRequest = viewModel::hideRemoved,
-            title = { Text(stringResource(R.string.apps_removed_title)) },
-            text = {
-                if (apps.isEmpty()) {
-                    Text(stringResource(R.string.apps_removed_none))
-                } else {
-                    LazyColumn {
-                        items(apps, key = { it.packageName }) { app ->
-                            ListItem(
-                                headlineContent = { Text(app.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                supportingContent = {
-                                    val where = if (app.fromSystem) stringResource(R.string.apps_removed_from_system) + " · " else ""
-                                    Text(where + app.packageName, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                },
-                                trailingContent = { TextButton(onClick = { viewModel.restore(app) }) { Text(stringResource(R.string.apps_restore)) } },
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = viewModel::hideRemoved) { Text(stringResource(R.string.action_close)) } },
-        )
-    }
+    removed?.let { apps -> RemovedAppsSheet(apps, onRestore = viewModel::restore, onDismiss = viewModel::hideRemoved) }
     val context = LocalContext.current
     val resources = LocalResources.current
     val snackbar = remember { SnackbarHostState() }
@@ -427,4 +408,43 @@ private fun SaveFolderDialog(current: String, onSave: (String) -> Unit, onDismis
         confirmButton = { TextButton(onClick = { onSave(text) }) { Text(stringResource(R.string.action_save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
+}
+
+/** The system apps that were removed, to bring them back. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RemovedAppsSheet(apps: List<RemovedApp>, onRestore: (RemovedApp) -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Text(
+            stringResource(R.string.apps_removed_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(horizontal = 24.dp),
+        )
+        Text(
+            stringResource(if (apps.isEmpty()) R.string.apps_removed_none else R.string.apps_removed_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 12.dp),
+        )
+        LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
+            items(apps, key = { it.packageName }) { app ->
+                // Android has no icon left for an app that a module took out of the system.
+                val fallback = rememberVectorPainter(Icons.Outlined.Android)
+                ListItem(
+                    leadingContent = {
+                        AsyncImage(model = AppIcon(app.packageName, 0), contentDescription = null, error = fallback, modifier = Modifier.size(40.dp))
+                    },
+                    headlineContent = { Text(app.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    supportingContent = {
+                        Column {
+                            Text(app.packageName, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+                            if (app.fromSystem) Text(stringResource(R.string.apps_removed_from_system), color = MaterialTheme.colorScheme.primary)
+                        }
+                    },
+                    trailingContent = { FilledTonalButton(onClick = { onRestore(app) }) { Text(stringResource(R.string.apps_restore)) } },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                )
+            }
+        }
+    }
 }
