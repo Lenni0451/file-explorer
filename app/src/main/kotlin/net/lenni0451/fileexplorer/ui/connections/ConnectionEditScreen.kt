@@ -1,5 +1,12 @@
 package net.lenni0451.fileexplorer.ui.connections
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ModalBottomSheet
+import net.lenni0451.fileexplorer.network.FoundServer
+import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -146,8 +153,18 @@ private fun ConnectionForm(state: ConnectionEditState, viewModel: ConnectionEdit
         }
     }
 
+    val find = rememberLocalNetworkAccess<Unit> { viewModel.findServers() }
     TextField(form.host, { v -> edit { it.copy(host = v) } }, R.string.connection_host, fieldModifier,
-        supporting = stringResource(R.string.connection_host_hint), keyboardType = KeyboardType.Uri)
+        supporting = stringResource(R.string.connection_host_hint), keyboardType = KeyboardType.Uri,
+        trailing = if (form.protocol == RemoteProtocol.SMB) {
+            {
+                IconButton(onClick = { find(Unit) }) {
+                    Icon(Icons.Outlined.TravelExplore, contentDescription = stringResource(R.string.connection_find_servers))
+                }
+            }
+        } else null)
+    val found by viewModel.found.collectAsStateWithLifecycle()
+    found?.let { FoundServersSheet(it, onPick = viewModel::pickServer, onRetry = { find(Unit) }, onDismiss = viewModel::closeFinder) }
     TextField(
         if (form.port == 0) "" else form.port.toString(),
         { v -> edit { it.copy(port = v.filter(Char::isDigit).take(5).toIntOrNull() ?: 0) } },
@@ -364,15 +381,51 @@ private fun TextField(
     supporting: String? = null,
     placeholder: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(stringResource(label)) },
+        trailingIcon = trailing,
         supportingText = supporting?.let { { Text(it) } },
         placeholder = placeholder?.let { { Text(it) } },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Next, autoCorrectEnabled = false),
         modifier = modifier,
     )
+}
+
+/** SMB servers in the local network, filling in while the search runs; one tap takes it into the form. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FoundServersSheet(found: FoundServers, onPick: (FoundServer) -> Unit, onRetry: () -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+            Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.connection_found_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                if (!found.searching) TextButton(onClick = onRetry) { Text(stringResource(R.string.connection_found_again)) }
+            }
+            if (found.searching) {
+                LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp))
+            } else {
+                Spacer(Modifier.height(8.dp))
+            }
+            if (found.servers.isEmpty() && !found.searching) {
+                Text(
+                    stringResource(R.string.connection_found_none),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                )
+            }
+            found.servers.forEach { server ->
+                ListItem(
+                    headlineContent = { Text(server.name ?: server.address) },
+                    supportingContent = server.name?.let { { Text(server.address) } },
+                    leadingContent = { Icon(Icons.Outlined.Dns, contentDescription = null) },
+                    modifier = Modifier.clickable { onPick(server) },
+                )
+            }
+        }
+    }
 }

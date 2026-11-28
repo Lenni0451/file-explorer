@@ -1,5 +1,7 @@
 package net.lenni0451.fileexplorer.ui.connections
 
+import net.lenni0451.fileexplorer.network.FoundServer
+import net.lenni0451.fileexplorer.network.SmbDiscovery
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
@@ -33,6 +35,8 @@ sealed interface TestState {
     data class Failed(val error: VfsException) : TestState
 }
 
+data class FoundServers(val servers: List<FoundServer>, val searching: Boolean)
+
 data class ConnectionEditState(
     val loaded: Boolean = false,
     val isNew: Boolean = true,
@@ -51,6 +55,7 @@ class ConnectionEditViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val repository: ConnectionRepository,
     private val providers: RemoteProviders,
+    private val discovery: SmbDiscovery,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<ConnectionEditRoute>()
 
@@ -61,6 +66,31 @@ class ConnectionEditViewModel @Inject constructor(
     val saved = _saved.receiveAsFlow()
 
     private var testJob: Job? = null
+
+    /** SMB servers found in the local network; null while that list isn't shown. */
+    private val _found = MutableStateFlow<FoundServers?>(null)
+    val found: StateFlow<FoundServers?> = _found.asStateFlow()
+    private var findJob: Job? = null
+
+    fun findServers() {
+        findJob?.cancel()
+        _found.value = FoundServers(emptyList(), searching = true)
+        findJob = viewModelScope.launch {
+            discovery.discover().collect { list -> _found.update { it?.copy(servers = list) } }
+            _found.update { it?.copy(searching = false) }
+        }
+    }
+
+    fun closeFinder() {
+        findJob?.cancel()
+        _found.value = null
+    }
+
+    /** Takes a found server's address (more dependable than its name on Android) and its name as the label. */
+    fun pickServer(server: FoundServer) {
+        edit { it.copy(host = server.address, label = it.label.ifBlank { server.name.orEmpty() }) }
+        closeFinder()
+    }
 
     init {
         viewModelScope.launch {

@@ -624,6 +624,10 @@
     <string name="connection_label">Display name</string>
     <string name="connection_label_hint">Optional, the host is shown otherwise</string>
     <string name="connection_host">Host</string>
+    <string name="connection_find_servers">Find on network</string>
+    <string name="connection_found_title">Servers in this network</string>
+    <string name="connection_found_again">Search again</string>
+    <string name="connection_found_none">No SMB servers found. A server may still be reachable by its address.</string>
     <string name="connection_host_hint">Server name or IP address</string>
     <string name="connection_port">Port</string>
     <string name="connection_port_default">Default: %1$d</string>

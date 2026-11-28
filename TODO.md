@@ -61,5 +61,5 @@
 - [x] Quick settings tile to switch PC access on and off
 
 ## Network shares
-- [ ] Find SMB servers on the local network (fills in the connection form)
+- [x] Find SMB servers on the local network (fills in the connection form)
 - [ ] WebDAV connections
