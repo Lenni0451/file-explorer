@@ -74,6 +74,9 @@ class TrashViewModel @Inject constructor(
     fun purge(records: List<TrashRecord>) {
         if (records.isNotEmpty()) operations.start(OperationRequest.PurgeTrash(records))
     }
+
+    /** Whether deleting asks first (the same setting as deleting in the browser). */
+    val confirmDelete: Boolean get() = operations.operationSettings.value.confirmDelete
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,6 +84,8 @@ class TrashViewModel @Inject constructor(
 fun TrashScreen(onBack: () -> Unit, viewModel: TrashViewModel = hiltViewModel()) {
     val items by viewModel.items.collectAsStateWithLifecycle()
     var confirmEmpty by rememberSaveable { mutableStateOf(false) }
+    // A permanent delete is one tap on a small icon: ask first, unless the user turned confirmations off.
+    var confirmId by rememberSaveable { mutableStateOf<String?>(null) }
     var menu by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -128,7 +133,7 @@ fun TrashScreen(onBack: () -> Unit, viewModel: TrashViewModel = hiltViewModel())
                     TrashItem(
                         record = record,
                         onRestore = { viewModel.restore(listOf(record)) },
-                        onDelete = { viewModel.purge(listOf(record)) },
+                        onDelete = { if (viewModel.confirmDelete) confirmId = record.id else viewModel.purge(listOf(record)) },
                     )
                 }
             }
@@ -147,6 +152,20 @@ fun TrashScreen(onBack: () -> Unit, viewModel: TrashViewModel = hiltViewModel())
                 }
             },
             dismissButton = { TextButton(onClick = { confirmEmpty = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+
+    items.orEmpty().firstOrNull { it.id == confirmId }?.let { record ->
+        AlertDialog(
+            onDismissRequest = { confirmId = null },
+            title = { Text(stringResource(R.string.browser_delete_title)) },
+            text = { Text(stringResource(R.string.trash_delete_message, record.name)) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.purge(listOf(record)); confirmId = null }) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmId = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }
