@@ -157,33 +157,17 @@ class SettingsRepository @Inject constructor(
     // --- Home screen ---
 
     val homeLayout: Flow<HomeLayout> = dataStore.data.map { p ->
-        val d = HomeLayout()
-        HomeLayout(
-            sections = p[Keys.HOME_SECTIONS]?.split(SEPARATOR)?.mapNotNull { name -> HomeSection.entries.firstOrNull { it.name == name } }
-                ?: d.sections,
-            hiddenSections = p[Keys.HOME_HIDDEN_SECTIONS]?.mapNotNull { name -> HomeSection.entries.firstOrNull { it.name == name } }?.toSet()
-                ?: d.hiddenSections,
-            entryOrder = HomeSection.entries.mapNotNull { section ->
-                p[homeOrderKey(section)]?.let { section to it.split(SEPARATOR).filter(String::isNotEmpty) }
-            }.toMap(),
-            hiddenEntries = p[Keys.HOME_HIDDEN_ENTRIES] ?: d.hiddenEntries,
-        )
+        p[Keys.HOME_LAYOUT]?.let(HomeLayoutCodec::decode) ?: HomeLayout()
     }.distinctUntilChanged()
 
-    suspend fun setHomeLayout(layout: HomeLayout) = dataStore.edit { p ->
-        p[Keys.HOME_SECTIONS] = layout.sections.joinToString(SEPARATOR) { it.name }
-        p[Keys.HOME_HIDDEN_SECTIONS] = layout.hiddenSections.mapTo(mutableSetOf()) { it.name }
-        HomeSection.entries.forEach { section ->
-            val order = layout.entryOrder[section]
-            if (order == null) p.remove(homeOrderKey(section)) else p[homeOrderKey(section)] = order.joinToString(SEPARATOR)
-        }
-        p[Keys.HOME_HIDDEN_ENTRIES] = layout.hiddenEntries
+    /** Changes the stored layout in one step, so quick edits in a row all count. */
+    suspend fun updateHomeLayout(transform: (HomeLayout) -> HomeLayout) = dataStore.edit { p ->
+        val current = p[Keys.HOME_LAYOUT]?.let(HomeLayoutCodec::decode) ?: HomeLayout()
+        p[Keys.HOME_LAYOUT] = HomeLayoutCodec.encode(transform(current))
     }
 
     /** Back to the default layout. */
-    suspend fun resetHomeLayout() = setHomeLayout(HomeLayout())
-
-    private fun homeOrderKey(section: HomeSection) = stringPreferencesKey("home.order.${section.name.lowercase()}")
+    suspend fun resetHomeLayout() = dataStore.edit { it.remove(Keys.HOME_LAYOUT) }
 
     // --- File operations ---
 
@@ -437,9 +421,7 @@ class SettingsRepository @Inject constructor(
         val SHOW_HIDDEN = booleanPreferencesKey("view.show_hidden")
         val SHOW_THUMBNAILS = booleanPreferencesKey("view.show_thumbnails")
 
-        val HOME_SECTIONS = stringPreferencesKey("home.sections")
-        val HOME_HIDDEN_SECTIONS = stringSetPreferencesKey("home.hidden_sections")
-        val HOME_HIDDEN_ENTRIES = stringSetPreferencesKey("home.hidden_entries")
+        val HOME_LAYOUT = stringPreferencesKey("home.layout")
 
         val BACK_BEHAVIOR = stringPreferencesKey("browser.back_behavior")
         val TWO_PANES = booleanPreferencesKey("browser.two_panes")
@@ -515,6 +497,7 @@ class SettingsRepository @Inject constructor(
 
 /** Joins stored lists; can't appear in paths or ids typed by people. */
 private const val SEPARATOR = "\u001F"
+
 
 internal inline fun <reified E : Enum<E>> String?.toEnum(default: E): E =
     this?.let { name -> enumValues<E>().firstOrNull { it.name == name } } ?: default

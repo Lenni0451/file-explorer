@@ -1,0 +1,473 @@
+package net.lenni0451.fileexplorer.ui.home
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DragIndicator
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import net.lenni0451.fileexplorer.R
+import net.lenni0451.fileexplorer.core.model.HomeCategory
+import net.lenni0451.fileexplorer.core.model.HomeLayout
+import net.lenni0451.fileexplorer.core.model.HomeSection
+import net.lenni0451.fileexplorer.core.model.ResolvedCategory
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
+
+/** A row of the editable list behind the grid: a category's title or one of its entries. */
+private sealed interface HomeRow {
+    val key: String
+
+    data class Header(val category: HomeCategory) : HomeRow {
+        override val key: String get() = HEADER + category.id
+    }
+
+    data class Entry(val itemKey: String) : HomeRow {
+        override val key: String get() = itemKey
+    }
+
+    /**
+     * An empty spot of an empty category while editing. The drag library only swaps with an item whose middle the
+     * dragged one covers, which a tile can't do with a title as wide as the screen; spots across the whole row can.
+     */
+    data class Slot(val categoryId: String, val index: Int) : HomeRow {
+        override val key: String get() = "$SLOT$categoryId:$index"
+    }
+}
+
+private const val HEADER = "cat:"
+private const val SLOT = "slot:"
+
+private fun List<ResolvedCategory>.toRows(): List<HomeRow> =
+    flatMap { (category, items) -> listOf(HomeRow.Header(category)) + items.map(HomeRow::Entry) }
+
+private fun List<HomeRow>.toOrder(): List<Pair<String, List<String>>> {
+    val order = mutableListOf<Pair<String, MutableList<String>>>()
+    for (row in this) {
+        when (row) {
+            is HomeRow.Header -> order += row.category.id to mutableListOf()
+            is HomeRow.Entry -> order.lastOrNull()?.second?.add(row.itemKey)
+            is HomeRow.Slot -> {}
+        }
+    }
+    return order
+}
+
+/** The rows with the row [from] moved to where [to] is; null if that would put an entry before every category. */
+private fun List<HomeRow>.movedRow(from: String, to: String): List<HomeRow>? {
+    if (to.startsWith(SLOT)) {
+        // Into an empty category: right after its title.
+        val categoryId = to.removePrefix(SLOT).substringBeforeLast(':')
+        val row = firstOrNull { it.key == from } ?: return null
+        val rest = this - row
+        val header = rest.indexOfFirst { it is HomeRow.Header && it.category.id == categoryId }
+        if (header < 0) return null
+        return rest.toMutableList().apply { add(header + 1, row) }
+    }
+    val fromIndex = indexOfFirst { it.key == from }
+    val toIndex = indexOfFirst { it.key == to }
+    if (fromIndex < 0 || toIndex < 0) return null
+    if (toIndex == 0) return null
+    return toMutableList().apply { add(toIndex, removeAt(fromIndex)) }
+}
+
+/** The rows with category [from] (title and entries) moved to where category [to] is. */
+private fun List<HomeRow>.movedCategory(from: String, to: String): List<HomeRow> {
+    val blocks = mutableListOf<MutableList<HomeRow>>()
+    for (row in this) if (row is HomeRow.Header || blocks.isEmpty()) blocks += mutableListOf(row) else blocks.last() += row
+    val fromIndex = blocks.indexOfFirst { it.first().key == from }
+    val toIndex = blocks.indexOfFirst { it.first().key == to }
+    if (fromIndex < 0 || toIndex < 0) return this
+    blocks.add(toIndex, blocks.removeAt(fromIndex))
+    return blocks.flatten()
+}
+
+/**
+ * The home screen's entries in their categories. With [editable], it works like a launcher: a long press on an entry
+ * starts editing and drags it (to another place or category); while editing, entries have a remove badge, each
+ * category title has a handle to move it and buttons to add entries, rename and delete it, and new categories can be added at the end.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun HomeGrid(
+    layout: HomeLayout,
+    items: Map<HomeSection, List<HomeItem>>,
+    editable: Boolean,
+    editing: Boolean,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+    viewModel: HomeViewModel,
+    header: LazyGridScope.() -> Unit,
+) {
+    val available = remember(items) { items.mapValues { (_, list) -> list.map(HomeItem::key) } }
+    val byKey = remember(items) { items.values.flatten().associateBy(HomeItem::key) }
+    val resolved = remember(layout, available) { layout.resolve(available) }
+    // One state object for good: the drag handles keep the callbacks they were created with, so a state replaced
+    // when the layout changes would leave them saving an outdated order.
+    var rows by remember { mutableStateOf(resolved.toRows()) }
+    var rowsFor by remember { mutableStateOf(resolved) }
+    if (rowsFor != resolved) {
+        rowsFor = resolved
+        rows = resolved.toRows()
+    }
+    val currentAvailable by rememberUpdatedState(available)
+    var draggingCategory by remember { mutableStateOf<String?>(null) }
+    var moved by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
+    val gridState = rememberLazyGridState()
+    val reorder = rememberReorderableLazyGridState(gridState) { from, to ->
+        val fromKey = from.key as? String ?: return@rememberReorderableLazyGridState
+        val toKey = to.key as? String ?: return@rememberReorderableLazyGridState
+        rows = if (draggingCategory != null) {
+            if (!toKey.startsWith(HEADER)) return@rememberReorderableLazyGridState
+            rows.movedCategory(fromKey, toKey)
+        } else {
+            rows.movedRow(fromKey, toKey) ?: return@rememberReorderableLazyGridState
+        }
+        moved = true
+        haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+    }
+    val commit = { viewModel.arrange(currentAvailable, rows.toOrder()) }
+
+    var addTo by remember { mutableStateOf<HomeCategory?>(null) }
+    var rename by remember { mutableStateOf<HomeCategory?>(null) }
+    var newCategory by remember { mutableStateOf(false) }
+    var deleteCategory by remember { mutableStateOf<Pair<HomeCategory, Int>?>(null) }
+
+    // What the grid shows: while a category is dragged only the titles (so it moves past whole categories), while
+    // editing everything (empty categories too, each with its "+"), otherwise the categories that have entries.
+    val filled = remember(rows) {
+        rows.toOrder().filter { it.second.isNotEmpty() }.mapTo(HashSet()) { it.first }
+    }
+    val columns by remember { derivedStateOf { gridState.layoutInfo.maxSpan.coerceAtLeast(1) } }
+    val cells: List<HomeRow> = remember(rows, editing, draggingCategory, filled, columns) {
+        buildList {
+            for (row in rows) {
+                when (row) {
+                    is HomeRow.Header -> if (editing || row.category.id in filled) {
+                        add(row)
+                        if (editing && draggingCategory == null && row.category.id !in filled) {
+                            repeat(columns) { add(HomeRow.Slot(row.category.id, it)) }
+                        }
+                    }
+                    is HomeRow.Entry -> if (draggingCategory == null && row.itemKey in byKey) add(row)
+                    is HomeRow.Slot -> {}
+                }
+            }
+        }
+    }
+
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 104.dp),
+        state = gridState,
+        modifier = modifier,
+        contentPadding = contentPadding,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        header()
+        items(
+            cells,
+            key = { it.key },
+            span = { cell ->
+                val full = when (cell) {
+                    is HomeRow.Header -> true
+                    is HomeRow.Entry -> byKey[cell.itemKey]?.fullRow == true
+                    is HomeRow.Slot -> false
+                }
+                GridItemSpan(if (full) maxLineSpan else 1)
+            },
+        ) { cell ->
+            when (cell) {
+                is HomeRow.Header -> ReorderableItem(reorder, key = cell.key, enabled = editable) {
+                    val title = cell.category.displayTitle()
+                    if (editing) {
+                        CategoryTitle(
+                            title = title,
+                            modifier = Modifier.draggableHandle(
+                                onDragStarted = {
+                                    draggingCategory = cell.key
+                                    moved = false
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                },
+                                onDragStopped = {
+                                    draggingCategory = null
+                                    if (moved) commit()
+                                },
+                            ),
+                            onAdd = { addTo = cell.category },
+                            onRename = { rename = cell.category },
+                            onDelete = {
+                                val count = rows.toOrder().firstOrNull { it.first == cell.category.id }?.second?.count { it in byKey } ?: 0
+                                if (count == 0) viewModel.deleteCategory(available, cell.category.id)
+                                else deleteCategory = cell.category to count
+                            },
+                        )
+                    } else {
+                        SectionTitle(title)
+                    }
+                }
+                is HomeRow.Entry -> ReorderableItem(reorder, key = cell.key, enabled = editable) { dragging ->
+                    val item = byKey[cell.itemKey] ?: return@ReorderableItem
+                    val scale by animateFloatAsState(if (dragging) 1.06f else 1f, label = "drag")
+                    if (!editable) {
+                        HomeItemView(item, onLongClick = item.onMenu)
+                        return@ReorderableItem
+                    }
+                    HomeItemView(
+                        item,
+                        modifier = Modifier
+                            .graphicsLayer { scaleX = scale; scaleY = scale }
+                            .longPressDraggableHandle(
+                                onDragStarted = {
+                                    moved = false
+                                    viewModel.setEditing(true)
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                },
+                                onDragStopped = {
+                                    // A long press that didn't move anything opens the entry's menu, if it has one.
+                                    if (moved) commit() else item.onMenu?.invoke()
+                                },
+                            ),
+                        onClick = if (editing) item.onMenu ?: {} else item.onClick,
+                        onRemove = if (editing) {
+                            { viewModel.removeEntry(available, item.key) }
+                        } else null,
+                    )
+                }
+                is HomeRow.Slot -> ReorderableItem(reorder, key = cell.key, enabled = editable) {
+                    EmptySlot()
+                }
+            }
+        }
+        if (editing) {
+            item(key = "newCategory", span = { GridItemSpan(maxLineSpan) }) {
+                OutlinedButton(onClick = { newCategory = true }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Outlined.Add, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.home_new_category))
+                }
+            }
+        }
+    }
+
+    addTo?.let { category ->
+        val off = items.values.flatten().filter { it.key in layout.removed }
+        ModalBottomSheet(onDismissRequest = { addTo = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            Text(
+                stringResource(R.string.home_add_to, category.displayTitle()),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            )
+            if (off.isEmpty()) {
+                Text(
+                    stringResource(R.string.home_add_nothing),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                )
+            }
+            LazyColumn {
+                items(off, key = { it.key }) { item ->
+                    ListItem(
+                        modifier = Modifier.clickable {
+                            viewModel.addEntry(available, item.key, category.id)
+                            addTo = null
+                        },
+                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        leadingContent = { Icon(item.icon, contentDescription = null, tint = item.tint) },
+                        headlineContent = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = item.subtitle?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+                    )
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+    rename?.let { category ->
+        CategoryNameDialog(
+            title = stringResource(R.string.home_rename_category),
+            initial = category.displayTitle(),
+            allowBlank = category.section != null,
+            onConfirm = { viewModel.renameCategory(available, category.id, it); rename = null },
+            onDismiss = { rename = null },
+        )
+    }
+    if (newCategory) {
+        CategoryNameDialog(
+            title = stringResource(R.string.home_new_category),
+            initial = "",
+            allowBlank = false,
+            onConfirm = { viewModel.addCategory(available, it.trim()); newCategory = false },
+            onDismiss = { newCategory = false },
+        )
+    }
+    deleteCategory?.let { (category, count) ->
+        AlertDialog(
+            onDismissRequest = { deleteCategory = null },
+            title = { Text(stringResource(R.string.home_delete_category_title, category.displayTitle())) },
+            text = { Text(pluralStringResource(R.plurals.home_delete_category_text, count, count)) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.deleteCategory(available, category.id); deleteCategory = null }) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = { TextButton(onClick = { deleteCategory = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun HomeCategory.displayTitle(): String = title ?: section?.let { stringResource(it.label) }.orEmpty()
+
+/** A free spot in an empty category. */
+@Composable
+private fun EmptySlot() {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(72.dp)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
+    )
+}
+
+@Composable
+internal fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 12.dp),
+    )
+}
+
+/**
+ * A category's title while editing: a handle to move it, its name (tap to rename), add, rename and delete.
+ * [modifier] goes on the drag handle.
+ */
+@Suppress("ModifierParameter")
+@Composable
+private fun CategoryTitle(title: String, modifier: Modifier, onAdd: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.padding(top = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Outlined.DragIndicator,
+                contentDescription = stringResource(R.string.home_move_category),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = modifier.size(40.dp).padding(8.dp),
+            )
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).clickable(onClick = onRename).padding(vertical = 8.dp),
+            )
+            IconButton(onClick = onAdd) {
+                Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.home_add_to, title))
+            }
+            IconButton(onClick = onRename) {
+                Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.home_rename_category))
+            }
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.home_delete_category))
+            }
+        }
+    }
+}
+
+/** Name of a category. [allowBlank]: an empty name gives a built-in category its default name back. */
+@Composable
+private fun CategoryNameDialog(title: String, initial: String, allowBlank: Boolean, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+    var value by remember { mutableStateOf(TextFieldValue(initial, TextRange(0, initial.length))) }
+    val valid = allowBlank || value.text.isNotBlank()
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    label = { Text(stringResource(R.string.home_category_name)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { if (valid) onConfirm(value.text) }),
+                    modifier = Modifier.focusRequester(focus),
+                )
+                if (allowBlank) {
+                    Text(
+                        stringResource(R.string.home_category_name_default),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(value.text) }, enabled = valid) { Text(stringResource(R.string.action_ok)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}

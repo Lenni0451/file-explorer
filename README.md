@@ -15,7 +15,7 @@ Package: `net.lenni0451.fileexplorer` · Android 8.0 (API 26) and newer, built a
 - Breadcrumbs, back by history or to the parent folder, predictive back with the destination folder drawn underneath
 - Search by name or inside files (opens the editor at the match), filters by type
 - Library categories (images, audio, videos, documents, APKs, archives, recent) and bookmarks, also of the recycle bin
-- Customizable home screen: order and visibility of sections and entries
+- Customizable home screen, edited like a launcher: long-press to drag entries anywhere, own categories, remove and add back entries, reset
 - Two folders side by side on wide screens (tablets, foldables, phones in landscape), with copy and move between them
 
 **File operations**

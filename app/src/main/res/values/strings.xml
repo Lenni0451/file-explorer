@@ -29,13 +29,22 @@
     <string name="home_storage_with_fs">%1$s · %2$s</string>
     <string name="home_system_root">System root</string>
     <string name="home_edit_layout">Edit home screen</string>
-    <string name="settings_home_layout">Home screen</string>
-    <string name="settings_home_layout_summary">Order and visibility of sections and entries</string>
-    <string name="home_layout_section_empty">Nothing here right now</string>
     <string name="home_layout_reset_title">Reset the home screen?</string>
-    <string name="home_layout_reset_text">All sections and entries go back to their original order and visibility.</string>
-    <string name="action_move_up">Move up</string>
-    <string name="action_move_down">Move down</string>
+    <string name="home_layout_reset_text">The original categories come back with all entries in their original order. Your own categories are deleted.</string>
+    <string name="home_remove_entry">Remove %1$s from the home screen</string>
+    <string name="home_add_to">Add to %1$s</string>
+    <string name="home_add_nothing">Everything is on the home screen already. Entries you remove show up here.</string>
+    <string name="home_new_category">New category</string>
+    <string name="home_rename_category">Rename category</string>
+    <string name="home_delete_category">Delete category</string>
+    <string name="home_move_category">Move category</string>
+    <string name="home_category_name">Name</string>
+    <string name="home_category_name_default">Leave it empty for the original name.</string>
+    <string name="home_delete_category_title">Delete “%1$s”?</string>
+    <plurals name="home_delete_category_text">
+        <item quantity="one">Its entry is taken off the home screen. You can add it back with + in any category.</item>
+        <item quantity="other">Its %1$d entries are taken off the home screen. You can add them back with + in any category.</item>
+    </plurals>
     <string name="home_permission_title">Storage access needed</string>
     <string name="home_permission_text">To browse and manage all your files, allow File Explorer to access all files on this device.</string>
     <string name="home_permission_grant">Allow access</string>
@@ -960,6 +969,7 @@
     <string name="open_with_built_in">File Explorer</string>
     <string name="open_with_other_apps">Other apps</string>
     <string name="action_ok">OK</string>
+    <string name="action_done">Done</string>
 
     <!-- Text editor -->
     <string name="editor_saved">Saved</string>

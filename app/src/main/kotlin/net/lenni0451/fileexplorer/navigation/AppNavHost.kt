@@ -37,7 +37,6 @@ import net.lenni0451.fileexplorer.ui.settings.DefaultAppsScreen
 import net.lenni0451.fileexplorer.ui.settings.ElevatedAccessScreen
 import net.lenni0451.fileexplorer.ui.settings.SettingsCategory
 import net.lenni0451.fileexplorer.ui.settings.SettingsCategoryScreen
-import net.lenni0451.fileexplorer.ui.home.HomeLayoutScreen
 import net.lenni0451.fileexplorer.ui.settings.DefaultViewOptionsScreen
 import net.lenni0451.fileexplorer.ui.trash.TrashScreen
 import net.lenni0451.fileexplorer.ui.storage.StorageToolScreen
@@ -82,9 +81,6 @@ data object DefaultAppsRoute
 
 @Serializable
 data object PlayerSettingsRoute
-
-@Serializable
-data object HomeLayoutRoute
 
 @Serializable
 data object ElevatedAccessRoute
@@ -201,7 +197,6 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
         composable<HomeRoute> {
             HomeScreen(
                 onOpenSettings = { navController.navigate(SettingsRoute) },
-                onEditLayout = { navController.navigate(HomeLayoutRoute) },
                 onOpenFolder = { navController.navigate(BrowserRoute(it.toString())) },
                 onOpenTrash = { navController.navigate(TrashRoute) },
                 onOpenStorageTools = { navController.navigate(StorageToolsRoute()) },
@@ -237,7 +232,6 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
             SettingsScreen(
                 onBack = { navController.back(entry) },
                 onOpenCategory = { navController.navigate(SettingsCategoryRoute(it.name)) },
-                onOpenHomeLayout = { navController.navigate(HomeLayoutRoute) },
                 onOpenPlayerSettings = { navController.navigate(PlayerSettingsRoute) },
                 onOpenServer = { navController.navigate(ServerRoute()) },
                 onOpenElevatedAccess = { navController.navigate(ElevatedAccessRoute) },
@@ -289,9 +283,6 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
         }
         composable<DefaultAppsRoute> { entry ->
             DefaultAppsScreen(onBack = { navController.back(entry) })
-        }
-        composable<HomeLayoutRoute> { entry ->
-            HomeLayoutScreen(onBack = { navController.back(entry) })
         }
         composable<PlayerSettingsRoute> { entry ->
             PlayerSettingsScreen(onBack = { navController.back(entry) })

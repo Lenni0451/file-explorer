@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Folder
@@ -49,7 +53,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.lenni0451.fileexplorer.R
 import net.lenni0451.fileexplorer.core.model.HomeKeys
-import net.lenni0451.fileexplorer.core.model.HomeLayout
 import net.lenni0451.fileexplorer.core.model.HomeSection
 import net.lenni0451.fileexplorer.core.model.RemoteConnection
 import net.lenni0451.fileexplorer.core.model.RemoteProtocol
@@ -80,7 +83,8 @@ internal class HomeItem(
     val volume: VolumeInfo? = null,
     val busy: Boolean = false,
     val onClick: () -> Unit = {},
-    val onLongClick: (() -> Unit)? = null,
+    /** Its menu (edit a connection, remove a bookmark): opened by a long press that doesn't drag, or a tap while editing. */
+    val onMenu: (() -> Unit)? = null,
 )
 
 @get:StringRes
@@ -221,7 +225,7 @@ internal fun homeItems(
                     subtitle = stringResource(connection.protocol.label),
                     busy = opening == connection.id,
                     onClick = { onOpenConnection(connection) },
-                    onLongClick = if (canEditConnections) { { onConnectionMenu(connection) } } else null,
+                    onMenu = if (canEditConnections) { { onConnectionMenu(connection) } } else null,
                 ),
             )
         }
@@ -240,7 +244,7 @@ internal fun homeItems(
             icon = if (trash) Icons.Outlined.Delete else Icons.Filled.Bookmark,
             tint = if (trash) muted else folderTint,
             onClick = { if (trash) onOpenTrash() else onOpenFolder(bookmark.path) },
-            onLongClick = { onBookmarkMenu(bookmark) },
+            onMenu = { onBookmarkMenu(bookmark) },
         )
     }
 
@@ -253,26 +257,44 @@ internal fun homeItems(
     )
 }
 
+/**
+ * [item] as a card, tile or button. [modifier] goes on the clickable surface (the drag handle while editing);
+ * [onRemove] shows a remove badge.
+ */
 @Composable
-internal fun HomeItemView(item: HomeItem) {
-    when {
-        item.action -> ActionButton(item)
-        item.wide -> WideCard(item)
-        else -> Tile(item)
+internal fun HomeItemView(
+    item: HomeItem,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit = item.onClick,
+    onLongClick: (() -> Unit)? = null,
+    onRemove: (() -> Unit)? = null,
+) {
+    if (item.action) {
+        ActionButton(item, modifier, onClick, onRemove)
+        return
+    }
+    Box {
+        if (item.wide) WideCard(item, modifier, onClick, onLongClick) else Tile(item, modifier, onClick, onLongClick)
+        onRemove?.let { RemoveBadge(item, it) }
+    }
+}
+
+@Composable
+private fun BoxScope.RemoveBadge(item: HomeItem, onRemove: () -> Unit) {
+    FilledTonalIconButton(
+        onClick = onRemove,
+        modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp).size(28.dp),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.home_remove_entry, item.label), modifier = Modifier.size(16.dp))
     }
 }
 
 /** Whether the item takes a whole row of the grid. */
 internal val HomeItem.fullRow: Boolean get() = wide
 
-/** [items] of [section] in the user's order, with action buttons pinned to the end. */
-internal fun HomeLayout.arrange(section: HomeSection, items: List<HomeItem>): List<HomeItem> {
-    val (actions, entries) = items.partition { it.action }
-    return order(section, entries) { it.key } + actions
-}
-
 @Composable
-private fun ActionButton(item: HomeItem) {
+private fun ActionButton(item: HomeItem, modifier: Modifier, onClick: () -> Unit, onRemove: (() -> Unit)?) {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         // An invisible tile (with a subtitle line, like the connections next to it) gives the cell the same
         // height as its neighbours, so the button sits in the middle of the row.
@@ -288,20 +310,23 @@ private fun ActionButton(item: HomeItem) {
             Text(" ", style = MaterialTheme.typography.labelLarge)
             Text(" ", style = MaterialTheme.typography.labelSmall)
         }
-        FilledTonalIconButton(onClick = item.onClick, modifier = Modifier.size(56.dp)) {
-            Icon(item.icon, contentDescription = item.label)
+        Box {
+            FilledTonalIconButton(onClick = onClick, modifier = modifier.size(56.dp)) {
+                Icon(item.icon, contentDescription = item.label)
+            }
+            onRemove?.let { RemoveBadge(item, it) }
         }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun WideCard(item: HomeItem) {
+private fun WideCard(item: HomeItem, modifier: Modifier, onClick: () -> Unit, onLongClick: (() -> Unit)?) {
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Row(
-            Modifier
+            modifier
                 .fillMaxWidth()
-                .combinedClickable(onClick = item.onClick, onLongClick = item.onLongClick)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -334,12 +359,12 @@ private fun WideCard(item: HomeItem) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Tile(item: HomeItem) {
+private fun Tile(item: HomeItem, modifier: Modifier, onClick: () -> Unit, onLongClick: (() -> Unit)?) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
-            Modifier
+            modifier
                 .fillMaxWidth()
-                .combinedClickable(onClick = item.onClick, onLongClick = item.onLongClick)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(vertical = 16.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

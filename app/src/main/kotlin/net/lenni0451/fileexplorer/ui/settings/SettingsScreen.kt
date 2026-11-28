@@ -13,7 +13,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.DashboardCustomize
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PlayCircle
@@ -78,7 +77,6 @@ enum class SettingsCategory(@StringRes val title: Int, @StringRes val summary: I
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenCategory: (SettingsCategory) -> Unit,
-    onOpenHomeLayout: () -> Unit,
     onOpenPlayerSettings: () -> Unit,
     onOpenServer: () -> Unit,
     onOpenElevatedAccess: () -> Unit,
@@ -86,14 +84,6 @@ fun SettingsScreen(
 ) {
     SettingsScaffold(stringResource(R.string.settings_title), onBack) {
         item { CategoryItem(SettingsCategory.APPEARANCE, onOpenCategory) }
-        item {
-            SettingsClickItem(
-                title = stringResource(R.string.settings_home_layout),
-                summary = stringResource(R.string.settings_home_layout_summary),
-                icon = Icons.Outlined.DashboardCustomize,
-                onClick = onOpenHomeLayout,
-            )
-        }
         item { CategoryItem(SettingsCategory.BROWSER, onOpenCategory) }
         item { CategoryItem(SettingsCategory.OPERATIONS, onOpenCategory) }
         item { CategoryItem(SettingsCategory.OPENING, onOpenCategory) }

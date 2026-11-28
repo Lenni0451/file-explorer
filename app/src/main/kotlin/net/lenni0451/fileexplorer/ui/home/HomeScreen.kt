@@ -1,6 +1,10 @@
 package net.lenni0451.fileexplorer.ui.home
 
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.RestartAlt
+import net.lenni0451.fileexplorer.core.model.HomeLayout
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -108,8 +112,6 @@ fun HomeScreen(
     onEditConnection: ((Long) -> Unit)? = null,
     /** Opens "Access from network"; null hides it. */
     onOpenServer: (() -> Unit)? = null,
-    /** Opens the home screen editor; null hides the button. */
-    onEditLayout: (() -> Unit)? = null,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val connections by viewModel.connections.collectAsStateWithLifecycle()
@@ -124,6 +126,10 @@ fun HomeScreen(
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
     val layout by viewModel.layout.collectAsStateWithLifecycle()
     var removeBookmark by remember { mutableStateOf<Bookmark?>(null) }
+    val editing by viewModel.editing.collectAsStateWithLifecycle()
+    var confirmReset by remember { mutableStateOf(false) }
+    val editable = external == null
+    BackHandler(enabled = editing) { viewModel.setEditing(false) }
     LifecycleResumeEffect(Unit) {
         viewModel.refresh()
         onPauseOrDispose {}
@@ -132,6 +138,22 @@ fun HomeScreen(
     Scaffold(
         floatingActionButton = { OperationsIndicator() },
         topBar = {
+            if (editing) {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.home_edit_layout)) },
+                    navigationIcon = {
+                        IconButton(onClick = { viewModel.setEditing(false) }) {
+                            Icon(Icons.Outlined.Check, contentDescription = stringResource(R.string.action_done))
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { confirmReset = true }) {
+                            Icon(Icons.Outlined.RestartAlt, contentDescription = stringResource(R.string.action_reset))
+                        }
+                    },
+                )
+                return@Scaffold
+            }
             TopAppBar(
                 title = { Text(externalTitle(external) ?: stringResource(R.string.app_name)) },
                 navigationIcon = {
@@ -142,12 +164,10 @@ fun HomeScreen(
                     }
                 },
                 actions = {
-                    if (external == null && onEditLayout != null) {
-                        IconButton(onClick = onEditLayout) {
+                    if (editable) {
+                        IconButton(onClick = { viewModel.setEditing(true) }) {
                             Icon(Icons.Outlined.DashboardCustomize, contentDescription = stringResource(R.string.home_edit_layout))
                         }
-                    }
-                    if (external == null) {
                         IconButton(onClick = onOpenSettings) {
                             Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.action_settings))
                         }
@@ -175,8 +195,14 @@ fun HomeScreen(
             onAddConnection = { onEditConnection?.invoke(0) },
             onBookmarkMenu = { removeBookmark = it },
         )
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 104.dp),
+        // Nothing until the layout is read (a moment), so the default order doesn't flash first.
+        val l = layout
+        HomeGrid(
+            layout = l ?: HomeLayout(categories = emptyList()),
+            items = items,
+            editable = editable && l != null,
+            editing = editing,
+            viewModel = viewModel,
             modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 start = 16.dp,
@@ -185,27 +211,12 @@ fun HomeScreen(
                 top = (padding.calculateTopPadding() - 12.dp).coerceAtLeast(0.dp),
                 bottom = padding.calculateBottomPadding() + 16.dp,
             ),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // The grid keeps its first visible item in place when items appear above it. Volumes and the layout
             // arrive a moment after the rest, so without a fixed first item the screen would open scrolled down.
             item(key = "top", span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(0.dp)) }
             if (!state.hasStorageAccess) {
-                item(span = { GridItemSpan(maxLineSpan) }) { PermissionCard() }
-            }
-            // Nothing until the layout is read (a moment), so the default order doesn't flash first.
-            val l = layout ?: return@LazyVerticalGrid
-            for (section in l.orderedSections) {
-                if (!l.isVisible(section)) continue
-                val visible = l.arrange(section, items[section].orEmpty()).filter { l.isVisible(it.key) }
-                if (visible.isEmpty()) continue
-                item(key = "section:" + section.name, span = { GridItemSpan(maxLineSpan) }) {
-                    SectionTitle(stringResource(section.label))
-                }
-                items(visible, key = { it.key }, span = { GridItemSpan(if (it.fullRow) maxLineSpan else 1) }) { item ->
-                    HomeItemView(item)
-                }
+                item(key = "permission", span = { GridItemSpan(maxLineSpan) }) { PermissionCard() }
             }
         }
     }
@@ -236,6 +247,18 @@ fun HomeScreen(
         )
     }
 
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            title = { Text(stringResource(R.string.home_layout_reset_title)) },
+            text = { Text(stringResource(R.string.home_layout_reset_text)) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.resetLayout(); confirmReset = false }) { Text(stringResource(R.string.action_reset)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+
     removeBookmark?.let { bookmark ->
         AlertDialog(
             onDismissRequest = { removeBookmark = null },
@@ -256,16 +279,6 @@ fun externalTitle(mode: ExternalMode?): String? = when (mode) {
     null -> null
     is ExternalMode.Pick -> stringResource(if (mode.multiple) R.string.external_pick_files else R.string.external_pick_file)
     is ExternalMode.Save -> stringResource(R.string.external_save_to)
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 12.dp),
-    )
 }
 
 @Composable

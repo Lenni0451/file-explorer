@@ -64,27 +64,41 @@ class HomeViewModel @Inject constructor(
     val layout: StateFlow<HomeLayout?> =
         settings.homeLayout.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private fun editLayout(transform: (HomeLayout) -> HomeLayout) {
-        val current = layout.value ?: return
-        viewModelScope.launch { settings.setHomeLayout(transform(current)) }
+    /** Whether the home screen is being edited (moving, removing and adding entries and categories). */
+    private val _editing = MutableStateFlow(false)
+    val editing: StateFlow<Boolean> = _editing.asStateFlow()
+
+    fun setEditing(editing: Boolean) {
+        _editing.value = editing
     }
 
-    fun moveSection(section: HomeSection, delta: Int) = editLayout { l ->
-        l.copy(sections = l.orderedSections.moved(section, delta))
+    /**
+     * Applies [transform] to the stored layout, spelled out for what is [available] first (so the edit works on what
+     * the screen shows). Entries of deleted bookmarks and connections are forgotten on the way.
+     */
+    private fun editLayout(available: Map<HomeSection, List<String>>, transform: (HomeLayout) -> HomeLayout) {
+        viewModelScope.launch {
+            settings.updateHomeLayout { transform(it.materialize(available, HomeKeys::isDeletable)) }
+        }
     }
 
-    fun setSectionVisible(section: HomeSection, visible: Boolean) = editLayout { l ->
-        l.copy(hiddenSections = if (visible) l.hiddenSections - section else l.hiddenSections + section)
-    }
+    /** The categories' entries in a new order (after a drag), as category id to entry keys. */
+    fun arrange(available: Map<HomeSection, List<String>>, order: List<Pair<String, List<String>>>) =
+        editLayout(available) { it.arrange(order) }
 
-    /** Moves [key] within [keys], the section's entries as currently shown, and stores that order. */
-    fun moveEntry(section: HomeSection, keys: List<String>, key: String, delta: Int) = editLayout { l ->
-        l.copy(entryOrder = l.entryOrder + (section to keys.moved(key, delta)))
-    }
+    fun removeEntry(available: Map<HomeSection, List<String>>, key: String) = editLayout(available) { it.remove(key) }
 
-    fun setEntryVisible(key: String, visible: Boolean) = editLayout { l ->
-        l.copy(hiddenEntries = if (visible) l.hiddenEntries - key else l.hiddenEntries + key)
-    }
+    fun addEntry(available: Map<HomeSection, List<String>>, key: String, categoryId: String) =
+        editLayout(available) { it.add(key, categoryId) }
+
+    fun addCategory(available: Map<HomeSection, List<String>>, title: String) =
+        editLayout(available) { it.addCategory("c" + System.currentTimeMillis(), title) }
+
+    /** A blank [title] gives a built-in category its default name back. */
+    fun renameCategory(available: Map<HomeSection, List<String>>, id: String, title: String) =
+        editLayout(available) { it.renameCategory(id, title.trim().ifEmpty { null }) }
+
+    fun deleteCategory(available: Map<HomeSection, List<String>>, id: String) = editLayout(available) { it.deleteCategory(id) }
 
     fun resetLayout() {
         viewModelScope.launch { settings.resetHomeLayout() }
@@ -170,11 +184,4 @@ class HomeViewModel @Inject constructor(
         val dir: File = Environment.getExternalStoragePublicDirectory(dirName)
         if (dir.isDirectory) FolderShortcut(label, VfsPath.local(dir.absolutePath)) else null
     }
-}
-
-private fun <T> List<T>.moved(item: T, delta: Int): List<T> {
-    val from = indexOf(item)
-    if (from < 0) return this
-    val to = (from + delta).coerceIn(0, lastIndex)
-    return toMutableList().apply { add(to, removeAt(from)) }
 }
