@@ -40,6 +40,7 @@ data class BackupSummary(
     val openWithDefaults: Int,
     /** Passwords are in it, encrypted with a backup password. */
     val hasPasswords: Boolean,
+    val hasConnectionIds: Boolean = true,
 )
 
 /** A backup file that was read: its summary and its content, to be restored with [Backup.restore]. */
@@ -77,6 +78,7 @@ class Backup @Inject constructor(
         root.put("connections", JSONArray().apply {
             connectionList.forEach { c ->
                 put(JSONObject().apply {
+                    put("id", c.id)
                     put("protocol", c.protocol.name)
                     put("label", c.label)
                     put("host", c.host)
@@ -138,6 +140,13 @@ class Backup @Inject constructor(
         val json = runCatching { JSONObject(text) }.getOrNull()
         if (json == null || json.optString("format") != FORMAT) throw BackupException("Not a File Explorer backup")
         if (json.optInt("version") > VERSION) throw BackupException("Made by a newer version of the app")
+        if (json.optInt("version") >= 2) {
+            val ids = mutableSetOf<Long>()
+            json.optJSONArray("connections")?.forEachObject {
+                val id = it.optLong("id")
+                if (id <= 0 || !ids.add(id)) throw BackupException("Invalid or duplicate connection ID in backup")
+            }
+        }
         return LoadedBackup(
             BackupSummary(
                 created = json.optLong("created"),
@@ -147,6 +156,7 @@ class Backup @Inject constructor(
                 folderViews = json.optJSONArray("folderViews")?.length() ?: 0,
                 openWithDefaults = json.optJSONArray("openWithDefaults")?.length() ?: 0,
                 hasPasswords = json.has("secrets"),
+                hasConnectionIds = json.optInt("version", 1) >= 2,
             ),
             json,
         )
@@ -166,12 +176,8 @@ class Backup @Inject constructor(
             null
         }
 
-        json.optJSONObject("settings")?.let { values ->
-            settings.importSettings(values.keys().asSequence().associateWith { untyped(values.getJSONObject(it)) }.filterValues { it != null }.mapValues { it.value!! })
-        }
-        secrets?.optString("serverPassword")?.takeIf { it.isNotEmpty() }?.let { settings.setServerPassword(it) }
-
-        val existing = connections.connections.first()
+        val existing = connections.connections.first().toMutableList()
+        val restored = mutableMapOf<Long, RestoredConnection>()
         val secretList = secrets?.optJSONArray("connections")
         json.optJSONArray("connections")?.let { list ->
             for (i in 0 until list.length()) {
@@ -199,33 +205,41 @@ class Backup @Inject constructor(
                 )
                 val same = existing.firstOrNull {
                     it.protocol == imported.protocol && it.host.equals(imported.host, ignoreCase = true) &&
-                        it.effectivePort == imported.effectivePort && it.username == imported.username && it.path == imported.path
+                        it.effectivePort == imported.effectivePort && it.username == imported.username && it.path == imported.path &&
+                        it.anonymous == imported.anonymous && it.domain == imported.domain
                 }
-                if (same == null) {
-                    connections.save(imported)
-                } else {
-                    // Updated in place; without passwords in the backup the ones here stay.
-                    connections.save(
-                        imported.copy(
-                            id = same.id,
-                            password = if (s != null) imported.password else same.password,
-                            privateKey = if (s != null) imported.privateKey else same.privateKey,
-                            keyPassphrase = if (s != null) imported.keyPassphrase else same.keyPassphrase,
-                        ),
-                    )
-                }
+                val saved = if (same == null) imported else imported.copy(
+                    id = same.id,
+                    password = if (s != null) imported.password else same.password,
+                    privateKey = if (s != null) imported.privateKey else same.privateKey,
+                    keyPassphrase = if (s != null) imported.keyPassphrase else same.keyPassphrase,
+                )
+                val id = connections.save(saved)
+                existing.removeAll { it.id == id }
+                existing += saved.copy(id = id)
+                o.optLong("id").takeIf { it > 0 }?.let { restored[it] = RestoredConnection(protocol.scheme, id) }
             }
         }
 
+        val references = BackupReferences(restored)
+        json.optJSONObject("settings")?.let { values ->
+            val imported = values.keys().asSequence().associateWith { untyped(values.getJSONObject(it)) }
+                .filterValues { it != null }.mapValues { it.value!! }
+            settings.importSettings(references.settings(imported))
+        }
+        secrets?.optString("serverPassword")?.takeIf { it.isNotEmpty() }?.let { settings.setServerPassword(it) }
+
         json.optJSONArray("bookmarks")?.forEachObject {
-            bookmarks.upsert(BookmarkEntity(it.getString("path"), it.optString("label"), it.optLong("createdAt", System.currentTimeMillis())))
+            val path = references.path(it.getString("path")) ?: return@forEachObject
+            bookmarks.upsert(BookmarkEntity(path, it.optString("label"), it.optLong("createdAt", System.currentTimeMillis())))
         }
         json.optJSONArray("folderViews")?.forEachObject {
+            val path = references.path(it.getString("path")) ?: return@forEachObject
             val viewMode = runCatching { ViewMode.valueOf(it.getString("viewMode")) }.getOrNull() ?: return@forEachObject
             val sortBy = runCatching { SortBy.valueOf(it.getString("sortBy")) }.getOrNull() ?: return@forEachObject
             folderViews.upsert(
                 FolderViewOverrideEntity(
-                    path = it.getString("path"),
+                    path = path,
                     viewMode = viewMode,
                     sortBy = sortBy,
                     ascending = it.optBoolean("ascending", true),
@@ -310,7 +324,7 @@ class Backup @Inject constructor(
 
     private companion object {
         const val FORMAT = "file-explorer-backup"
-        const val VERSION = 1
+        const val VERSION = 2
         const val ITERATIONS = 120_000
     }
 }
