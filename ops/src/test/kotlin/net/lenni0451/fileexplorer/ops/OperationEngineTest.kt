@@ -1,6 +1,7 @@
 package net.lenni0451.fileexplorer.ops
 
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,8 +21,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.FilterInputStream
+import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
 class OperationEngineTest {
@@ -300,12 +305,48 @@ class OperationEngineTest {
         assertThat(job.errors).hasSize(1)
     }
 
+    /**
+     * Local storage that holds the copy of `big.bin` after its first chunk until [release]. Pausing a job right after
+     * enqueueing it races the job, which may be done before the pause arrives.
+     */
+    private class HeldCopy(private val local: LocalFileSystem = LocalFileSystem()) : FileSystem by local, FileSystemProvider {
+        private val held = CompletableDeferred<Unit>()
+        private val gate = CountDownLatch(1)
+
+        override val scheme = VfsPath.SCHEME_FILE
+        override fun fileSystemFor(path: VfsPath): FileSystem = this
+
+        override suspend fun openRead(path: VfsPath, offset: Long): InputStream {
+            val input = local.openRead(path, offset)
+            if (path.name != "big.bin") return input
+            return object : FilterInputStream(input) {
+                private var reads = 0
+
+                override fun read(b: ByteArray, off: Int, len: Int): Int {
+                    if (reads++ == 1) {
+                        held.complete(Unit)
+                        check(gate.await(10, TimeUnit.SECONDS)) { "The copy was never released" }
+                    }
+                    return super.read(b, off, len)
+                }
+            }
+        }
+
+        suspend fun awaitHeld() = withTimeout(10_000) { held.await() }
+        fun release() = gate.countDown()
+    }
+
+    private fun holdCopy(): HeldCopy = HeldCopy().also { engine = OperationEngine(VfsRegistry(listOf(it)), trash, scope) }
+
     @Test
     fun cancelledCopyLeavesNoPartialFile() = runBlocking<Unit> {
         File(root, "big.bin").writeBytes(Random.nextBytes(8 * Operations.BUFFER_SIZE))
         dir("dst")
+        val copy = holdCopy()
         val id = engine.enqueue(OperationRequest.Copy(listOf(path("big.bin")), path("dst")))
+        copy.awaitHeld()
         engine.pause(id) // stops at the next chunk boundary
+        copy.release()
         withTimeout(10_000) { engine.jobs.first { it.single().status == JobStatus.PAUSED } }
         engine.cancel(id)
         val job = awaitDone(id)
@@ -318,8 +359,11 @@ class OperationEngineTest {
         val data = Random.nextBytes(4 * Operations.BUFFER_SIZE)
         File(root, "big.bin").writeBytes(data)
         dir("dst")
+        val copy = holdCopy()
         val id = engine.enqueue(OperationRequest.Copy(listOf(path("big.bin")), path("dst")))
+        copy.awaitHeld()
         engine.pause(id)
+        copy.release()
         withTimeout(10_000) { engine.jobs.first { it.single().status == JobStatus.PAUSED } }
         engine.resume(id)
         val job = awaitDone(id)
@@ -334,8 +378,11 @@ class OperationEngineTest {
         file("b.txt")
         dir("dst")
         // A running job holds the file system, so the next ones are queued behind it.
+        val copy = holdCopy()
         val blocker = engine.enqueue(OperationRequest.Copy(listOf(path("big.bin")), path("dst")))
+        copy.awaitHeld()
         engine.pause(blocker)
+        copy.release()
         withTimeout(10_000) { engine.jobs.first { it.single().status == JobStatus.PAUSED } }
         val first = engine.enqueue(OperationRequest.Copy(listOf(path("a.txt")), path("dst")))
         engine.pause(first)
