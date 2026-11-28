@@ -1,0 +1,24 @@
+version: 2
+updates:
+  # Covers the version catalog (also used by build-logic) and the Gradle wrapper.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # These only work in matching versions, so they are updated together.
+      kotlin:
+        patterns:
+          - "org.jetbrains.kotlin*"
+          - "com.google.devtools.ksp*"
+      androidx:
+        patterns:
+          - "androidx.*"
+      ktor:
+        patterns:
+          - "io.ktor*"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
