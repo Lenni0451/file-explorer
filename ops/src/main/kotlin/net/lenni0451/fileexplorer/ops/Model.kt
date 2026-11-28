@@ -118,6 +118,8 @@ data class TrashRecord(
     val isDirectory: Boolean,
     val size: Long,
     val deletedAt: Long,
+    /** The durable move intent exists, but its payload has not been confirmed yet. */
+    val pending: Boolean = false,
 ) {
     val name: String get() = originalPath.name
 }
@@ -128,4 +130,9 @@ interface TrashStore {
     suspend fun trashDirFor(path: VfsPath): VfsPath?
     suspend fun add(record: TrashRecord)
     suspend fun remove(ids: Collection<String>)
+    /** Durable intents to reconcile after an interrupted move. */
+    suspend fun pending(): List<TrashRecord>
+
+    /** Updates an existing finalized record; never recreates one removed by restore or cleanup. */
+    suspend fun updateSize(id: String, size: Long)
 }

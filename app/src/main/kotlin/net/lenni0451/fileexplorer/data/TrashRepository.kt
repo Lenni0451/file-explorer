@@ -1,6 +1,9 @@
 package net.lenni0451.fileexplorer.data
 
+import android.util.Log
 import kotlinx.coroutines.flow.Flow
+import net.lenni0451.fileexplorer.ops.RecycleBin
+import net.lenni0451.fileexplorer.vfs.VfsRegistry
 import net.lenni0451.fileexplorer.BuildConfig
 import kotlinx.coroutines.flow.map
 import net.lenni0451.fileexplorer.core.data.db.TrashDao
@@ -23,7 +26,7 @@ class TrashRepository @Inject constructor(
     private val dao: TrashDao,
     private val volumes: StorageVolumes,
 ) : TrashStore {
-    val items: Flow<List<TrashRecord>> = dao.observeAll().map { list -> list.mapNotNull { it.toRecord() } }
+    val items: Flow<List<TrashRecord>> = dao.observeAll().map { list -> list.filterNot { it.pending }.mapNotNull { it.toRecord() } }
 
     /** Whether items at [path] can go to the recycle bin (local storage only). */
     fun supports(path: VfsPath): Boolean = path.scheme == VfsPath.SCHEME_FILE
@@ -53,12 +56,27 @@ class TrashRepository @Inject constructor(
             isDirectory = record.isDirectory,
             size = record.size,
             deletedAt = record.deletedAt,
+            pending = record.pending,
         ),
     )
 
     override suspend fun remove(ids: Collection<String>) = dao.delete(ids)
 
+    override suspend fun pending(): List<TrashRecord> = dao.pending().mapNotNull { it.toRecord() }
+
+    override suspend fun updateSize(id: String, size: Long) = dao.updateSize(id, size)
+
+    /** Reconciles durable move intents only on volumes that are currently available. */
+    suspend fun recoverPending(registry: VfsRegistry) {
+        val mounted = volumes.mounted()
+        RecycleBin.recoverPending(
+            registry, this,
+            available = { volumes.volumeOf(it, mounted) != null },
+            onError = { record, error -> Log.w("TrashRepository", "Could not recover ${record.id}", error) },
+        )
+    }
+
     private fun TrashItemEntity.toRecord(): TrashRecord? = runCatching {
-        TrashRecord(id, VfsPath.parse(originalPath), VfsPath.parse(trashPath), isDirectory, size, deletedAt)
+        TrashRecord(id, VfsPath.parse(originalPath), VfsPath.parse(trashPath), isDirectory, size, deletedAt, pending)
     }.getOrNull()
 }
