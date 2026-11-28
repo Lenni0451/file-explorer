@@ -42,10 +42,16 @@ class TrashCleaner @Inject constructor(
             }
         }
         scope.launch {
+            withContext(Dispatchers.IO) { trash.recoverPending(registry) }
             combine(settings.operations, trash.items, ticks) { limits, items, _ -> limits to items }
                 // A big delete adds many records in a row; look once it has settled.
                 .debounce(SETTLE_MS)
-                .collect { (limits, items) -> withContext(Dispatchers.IO) { clean(limits, items) } }
+                .collect { (limits, items) ->
+                    withContext(Dispatchers.IO) {
+                        trash.recoverPending(registry)
+                        clean(limits, items)
+                    }
+                }
         }
     }
 

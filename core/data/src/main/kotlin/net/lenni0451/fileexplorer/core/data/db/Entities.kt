@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer.core.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Index
@@ -21,6 +22,7 @@ data class TrashItemEntity(
     val isDirectory: Boolean,
     val size: Long,
     val deletedAt: Long,
+    @ColumnInfo(defaultValue = "0") val pending: Boolean = false,
 )
 
 @Dao
@@ -33,6 +35,12 @@ interface TrashDao {
 
     @Query("DELETE FROM trash_item WHERE id IN (:ids)")
     suspend fun delete(ids: Collection<String>)
+
+    @Query("SELECT * FROM trash_item WHERE pending = 1")
+    suspend fun pending(): List<TrashItemEntity>
+
+    @Query("UPDATE trash_item SET size = :size WHERE id = :id AND pending = 0")
+    suspend fun updateSize(id: String, size: Long)
 }
 
 // --- Bookmarks ---
