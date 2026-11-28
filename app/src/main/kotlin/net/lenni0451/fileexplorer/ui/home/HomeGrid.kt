@@ -1,8 +1,12 @@
 package net.lenni0451.fileexplorer.ui.home
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberUpdatedState
@@ -21,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -52,14 +57,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -71,6 +84,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.unit.toOffset
 import net.lenni0451.fileexplorer.R
 import net.lenni0451.fileexplorer.core.model.HomeCategory
 import net.lenni0451.fileexplorer.core.model.HomeLayout
@@ -80,7 +97,7 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 
 /** A row of the editable list behind the grid: a category's title or one of its entries. */
-private sealed interface HomeRow {
+internal sealed interface HomeRow {
     val key: String
 
     data class Header(val category: HomeCategory) : HomeRow {
@@ -91,10 +108,7 @@ private sealed interface HomeRow {
         override val key: String get() = itemKey
     }
 
-    /**
-     * An empty spot of an empty category while editing. The drag library only swaps with an item whose middle the
-     * dragged one covers, which a tile can't do with a title as wide as the screen; spots across the whole row can.
-     */
+    /** An empty spot of an empty category while editing: something to drop an entry on. */
     data class Slot(val categoryId: String, val index: Int) : HomeRow {
         override val key: String get() = "$SLOT$categoryId:$index"
     }
@@ -106,8 +120,96 @@ private sealed interface HomeRow {
  */
 private class Anchor(val key: String, val top: Int, val leading: Int, val from: List<HomeRow>)
 
-private const val HEADER = "cat:"
+internal const val HEADER = "cat:"
 private const val SLOT = "slot:"
+
+/** The entry being dragged: where the finger is (in the grid's viewport) and how its picture follows it. */
+private class EntryDrag(private val grid: LazyGridState) {
+    var key by mutableStateOf<String?>(null)
+        private set
+    var settlingKey by mutableStateOf<String?>(null)
+        private set
+
+    private var finger by mutableStateOf(Offset.Zero)
+    private var grab = Offset.Zero
+    private var start = Offset.Zero
+    private val settling = Animatable(Offset.Zero, Offset.VectorConverter)
+
+    // The last move: no other one until the finger has gone a bit further, and never onto the same target twice in
+    // a row. Moving changes what is under the finger, and that alone must not move anything again.
+    private var movedAt = Offset.Unspecified
+    private var lastTarget: DropTarget? = null
+
+    private fun info(key: String) = grid.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
+
+    fun start(key: String, position: Offset) {
+        val item = info(key) ?: return
+        grab = position
+        finger = item.offset.toOffset() + position
+        start = finger
+        movedAt = Offset.Unspecified
+        lastTarget = null
+        settlingKey = null
+        this.key = key
+    }
+
+    fun move(amount: Offset) {
+        finger += amount
+    }
+
+    /** Where the finger points now, if something should move. */
+    fun target(rows: List<HomeRow>, minTravel: Float): DropTarget? {
+        val dragged = key ?: return null
+        // Picking an entry up must not move anything by itself.
+        val since = if (movedAt.isSpecified) movedAt else start
+        if ((finger - since).getDistance() < minTravel) return null
+        val placed = grid.layoutInfo.visibleItemsInfo.mapNotNull { item ->
+            (item.key as? String)?.let { PlacedRow(it, Rect(item.offset.toOffset(), item.size.toSize())) }
+        }
+        val target = dropTarget(rows, placed, dragged, finger)
+        if (target == null) lastTarget = null
+        return target?.takeIf { it != lastTarget }
+    }
+
+    fun movedTo(target: DropTarget) {
+        movedAt = finger
+        lastTarget = target
+    }
+
+    /** How hard to scroll: -1 (up, at the very edge) to 1, 0 away from the edges. */
+    fun edgeScroll(edge: Float, minTravel: Float): Float {
+        if (key == null || (finger - start).getDistance() < minTravel) return 0f
+        val top = grid.layoutInfo.viewportStartOffset + grid.layoutInfo.beforeContentPadding
+        val bottom = grid.layoutInfo.viewportEndOffset - grid.layoutInfo.afterContentPadding
+        val into = when {
+            finger.y < top + edge -> finger.y - (top + edge)
+            finger.y > bottom - edge -> finger.y - (bottom - edge)
+            else -> 0f
+        }
+        return (into / edge).coerceIn(-1f, 1f)
+    }
+
+    /** Lets go; returns where the picture is relative to its place. */
+    fun release(): Offset {
+        val from = key?.let(::offsetOf) ?: Offset.Zero
+        settlingKey = key
+        key = null
+        return from
+    }
+
+    /** Glides the released entry into its place. */
+    suspend fun settle(released: String, from: Offset) {
+        settling.snapTo(from)
+        settling.animateTo(Offset.Zero)
+        if (settlingKey == released) settlingKey = null
+    }
+
+    fun offsetOf(item: String): Offset = when (item) {
+        key -> info(item)?.let { finger - grab - it.offset.toOffset() } ?: Offset.Zero
+        settlingKey -> settling.value
+        else -> Offset.Zero
+    }
+}
 
 private fun List<ResolvedCategory>.toRows(): List<HomeRow> =
     flatMap { (category, items) -> listOf(HomeRow.Header(category)) + items.map(HomeRow::Entry) }
@@ -125,7 +227,7 @@ private fun List<HomeRow>.toOrder(): List<Pair<String, List<String>>> {
 }
 
 /** The rows with the row [from] moved to where [to] is; null if that would put an entry before every category. */
-private fun List<HomeRow>.movedRow(from: String, to: String): List<HomeRow>? {
+internal fun List<HomeRow>.movedRow(from: String, to: String): List<HomeRow>? {
     if (to.startsWith(SLOT)) {
         // Into an empty category: right after its title.
         val categoryId = to.removePrefix(SLOT).substringBeforeLast(':')
@@ -186,19 +288,44 @@ internal fun HomeGrid(
     var moved by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     val gridState = rememberLazyGridState()
+    // Categories are moved with the reorder library, entries by [EntryDrag].
     val reorder = rememberReorderableLazyGridState(gridState) { from, to ->
         val fromKey = from.key as? String ?: return@rememberReorderableLazyGridState
         val toKey = to.key as? String ?: return@rememberReorderableLazyGridState
-        rows = if (draggingCategory != null) {
-            if (!toKey.startsWith(HEADER)) return@rememberReorderableLazyGridState
-            rows.movedCategory(fromKey, toKey)
-        } else {
-            rows.movedRow(fromKey, toKey) ?: return@rememberReorderableLazyGridState
-        }
+        if (draggingCategory == null || !toKey.startsWith(HEADER)) return@rememberReorderableLazyGridState
+        rows = rows.movedCategory(fromKey, toKey)
         moved = true
         haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
     }
     val commit = { viewModel.arrange(currentAvailable, rows.toOrder()) }
+    val minTravel = with(LocalDensity.current) { 16.dp.toPx() }
+    val scrollEdge = with(LocalDensity.current) { 72.dp.toPx() }
+    // Per second, at the very edge; less further in.
+    val scrollSpeed = with(LocalDensity.current) { 600.dp.toPx() }
+    val drag = remember(gridState) { EntryDrag(gridState) }
+    val settle = rememberCoroutineScope()
+    val moveDragged = {
+        drag.target(rows, minTravel)?.let { target ->
+            rows.dropped(drag.key!!, target)?.let {
+                // The grid follows its first visible item when that one moves; the screen has to stay where it is.
+                gridState.requestScrollToItem(gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset)
+                rows = it
+                moved = true
+                drag.movedTo(target)
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+            }
+        }
+    }
+    // Scrolls while an entry is held near the top or bottom, once it was moved at all.
+    LaunchedEffect(drag.key) {
+        var last = withFrameNanos { it }
+        while (drag.key != null) {
+            val now = withFrameNanos { it }
+            val distance = drag.edgeScroll(scrollEdge, minTravel) * scrollSpeed * (now - last) / 1e9f
+            last = now
+            if (distance != 0f && gridState.scrollBy(distance) != 0f) moveDragged()
+        }
+    }
 
     var addTo by remember { mutableStateOf<HomeCategory?>(null) }
     var rename by remember { mutableStateOf<HomeCategory?>(null) }
@@ -316,43 +443,76 @@ internal fun HomeGrid(
                         SectionTitle(title)
                     }
                 }
-                is HomeRow.Entry -> ReorderableItem(reorder, key = cell.key, enabled = editable, animateItemModifier = animation) { dragging ->
-                    val item = byKey[cell.itemKey] ?: return@ReorderableItem
-                    val scale by animateFloatAsState(if (dragging) 1.06f else 1f, label = "drag")
+                is HomeRow.Entry -> {
+                    val item = byKey[cell.itemKey] ?: return@items
                     if (!editable) {
                         HomeItemView(item, onLongClick = item.onMenu)
-                        return@ReorderableItem
+                        return@items
                     }
-                    HomeItemView(
-                        item,
-                        modifier = Modifier
-                            .graphicsLayer { scaleX = scale; scaleY = scale }
-                            .longPressDraggableHandle(
-                                onDragStarted = {
-                                    moved = false
-                                    if (!currentEditing) hold(cell.key)
-                                    viewModel.setEditing(true)
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    val dragged = drag.key == cell.key
+                    val lifted = dragged || drag.settlingKey == cell.key
+                    val scale by animateFloatAsState(if (dragged) 1.06f else 1f, label = "drag")
+                    val currentItem by rememberUpdatedState(item)
+                    // Where the item's content (which takes the touches) sits within its cell.
+                    val spot = remember { arrayOfNulls<LayoutCoordinates>(2) }
+                    // The dragged item follows the finger; the others glide out of its way. The whole cell moves: the
+                    // modifier given to the item sits inside its card.
+                    Box(
+                        (if (lifted) Modifier.zIndex(1f) else animation)
+                            .graphicsLayer {
+                                val offset = drag.offsetOf(cell.key)
+                                translationX = offset.x
+                                translationY = offset.y
+                                scaleX = scale
+                                scaleY = scale
+                            }
+                            .onPlaced { spot[0] = it },
+                    ) {
+                        HomeItemView(
+                            item,
+                            modifier = Modifier
+                                .onPlaced { spot[1] = it }
+                                .pointerInput(cell.key) {
+                                    // Kept for as long as the entry is: what it reads has to be state.
+                                    val stop = {
+                                        if (drag.key == cell.key) {
+                                            val from = drag.release()
+                                            settle.launch { drag.settle(cell.key, from) }
+                                            // A long press that didn't move anything opens the entry's menu, if it has one.
+                                            if (moved) commit() else currentItem.onMenu?.invoke()
+                                        }
+                                    }
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = { position ->
+                                            moved = false
+                                            if (!currentEditing) hold(cell.key)
+                                            val outer = spot[0]
+                                            val inner = spot[1]
+                                            val inset = if (outer != null && inner != null) outer.localPositionOf(inner, Offset.Zero) else Offset.Zero
+                                            drag.start(cell.key, inset + position)
+                                            viewModel.setEditing(true)
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        },
+                                        onDrag = { change, amount ->
+                                            change.consume()
+                                            // Measured inside the lifted (slightly enlarged) cell.
+                                            drag.move(amount * scale)
+                                            moveDragged()
+                                        },
+                                        onDragEnd = stop,
+                                        onDragCancel = stop,
+                                    )
                                 },
-                                onDragStopped = {
-                                    // A long press that didn't move anything opens the entry's menu, if it has one.
-                                    if (moved) commit() else item.onMenu?.invoke()
-                                },
-                            ),
-                        onClick = if (editing) item.onMenu ?: {} else item.onClick,
-                        onRemove = if (editing) {
-                            { viewModel.removeEntry(available, item.key) }
-                        } else null,
-                    )
+                            onClick = if (editing) item.onMenu ?: {} else item.onClick,
+                            onRemove = if (editing) {
+                                { viewModel.removeEntry(available, item.key) }
+                            } else null,
+                        )
+                    }
                 }
-                is HomeRow.Slot -> ReorderableItem(reorder, key = cell.key, enabled = editable, animateItemModifier = animation) {
+                is HomeRow.Slot -> Box(animation) {
                     EmptySlot()
                 }
-            }
-        }
-        if (draggingCategory != null) {
-            item(key = "roomBelow", span = { GridItemSpan(maxLineSpan) }) {
-                Spacer(Modifier.height(LocalWindowInfo.current.containerDpSize.height))
             }
         }
         if (editing && draggingCategory == null) {
@@ -362,6 +522,14 @@ internal fun HomeGrid(
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.home_new_category))
                 }
+            }
+        }
+        // While editing, room below the end: otherwise a row coming or going near the end would shift the whole
+        // screen. A category being dragged needs more of it.
+        if (editing) {
+            item(key = "roomBelow", span = { GridItemSpan(maxLineSpan) }) {
+                val window = LocalWindowInfo.current.containerDpSize.height
+                Spacer(Modifier.height(if (draggingCategory != null) window else window / 2))
             }
         }
     }
