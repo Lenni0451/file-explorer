@@ -134,7 +134,10 @@ class SaveActivity : ComponentActivity() {
     private suspend fun saveStreams(folder: VfsPath) {
         val items = withContext(Dispatchers.IO) {
             streams.mapNotNull { uri ->
-                val path = runCatching { VfsPath.parse(uri.toString()) }.getOrNull() ?: return@mapNotNull null
+                if (isPrivateFile(uri)) return@mapNotNull null
+                // file:// URIs are percent-encoded ("My%20file.txt"); content URIs are their own path.
+                val path = runCatching { if (uri.scheme == "file") VfsPath.local(uri.path!!) else VfsPath.parse(uri.toString()) }
+                    .getOrNull() ?: return@mapNotNull null
                 val name = content.describe(uri).first ?: uri.lastPathSegment ?: "file"
                 ImportItem(path, name)
             }
@@ -151,6 +154,19 @@ class SaveActivity : ComponentActivity() {
         grant.clipData = ClipData.newRawUri(null, streams.first()).apply { streams.drop(1).forEach { addItem(ClipData.Item(it)) } }
         runCatching { startForegroundService(grant) }
         Toast.makeText(this, getString(R.string.external_saving_to, folder.name.ifEmpty { folder.path }), Toast.LENGTH_SHORT).show()
+    }
+
+    /**
+     * A file:// URI into this app's own data (any app can send one): saving it would copy the app's private files,
+     * such as its database, to shared storage where the sender can read them.
+     */
+    private fun isPrivateFile(uri: Uri): Boolean {
+        if (uri.scheme != "file") return false
+        val path = uri.path ?: return true
+        val file = runCatching { java.io.File(path).canonicalFile }.getOrNull() ?: return true
+        val own = listOfNotNull(applicationInfo.dataDir, applicationInfo.deviceProtectedDataDir, filesDir.parent)
+            .mapNotNull { runCatching { java.io.File(it).canonicalFile }.getOrNull() }
+        return own.any { file.startsWith(it) }
     }
 
     /** Shared text without a file becomes a .txt file named after its subject. */
