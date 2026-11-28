@@ -29,8 +29,7 @@ class SessionCache<S : Any>(
         private val released = AtomicBoolean(false)
         fun release() {
             if (released.compareAndSet(false, true)) {
-                holder.lastUsed = System.currentTimeMillis()
-                holder.users.decrementAndGet()
+                releaseHolder(holder)
             }
         }
 
@@ -50,23 +49,32 @@ class SessionCache<S : Any>(
         val users = AtomicInteger()
     }
 
-    private val sessions = ConcurrentHashMap<Long, Holder<S>>()
+    // Selecting a cached holder and taking a reference must be atomic with removing it for closure.
+    private val state = Any()
+    private val sessions = HashMap<Long, Holder<S>>()
     private val locks = ConcurrentHashMap<Long, Mutex>()
 
     init {
-        reaper.scheduleWithFixedDelay(::closeIdle, idleMillis, idleMillis / 2, TimeUnit.MILLISECONDS)
+        reaper.scheduleWithFixedDelay({ closeIdle() }, idleMillis, (idleMillis / 2).coerceAtLeast(1), TimeUnit.MILLISECONDS)
     }
 
     suspend fun lease(connection: RemoteConnection): Lease {
         val lock = locks.getOrPut(connection.id) { Mutex() }
         val holder = lock.withLock {
-            val existing = sessions[connection.id]
-            if (existing != null && existing.connection == connection && isAlive(existing.session)) {
+            val existing = synchronized(state) {
+                sessions[connection.id]?.takeIf { it.connection == connection && isAlive(it.session) }
+                    ?.also { it.users.incrementAndGet() }
+            }
+            if (existing != null) {
                 existing
             } else {
-                if (existing != null) retire(connection.id, existing)
-                Holder(connection, open(connection)).also { sessions[connection.id] = it }
-            }.also { it.users.incrementAndGet() }
+                invalidate(connection.id)
+                // Opening may suspend: no cache monitor is held while connecting to a server.
+                Holder(connection, open(connection)).also {
+                    it.users.incrementAndGet()
+                    synchronized(state) { sessions[connection.id] = it }
+                }
+            }
         }
         return Lease(holder)
     }
@@ -92,27 +100,41 @@ class SessionCache<S : Any>(
     }
 
     fun invalidate(id: Long) {
-        sessions[id]?.let { retire(id, it) }
-    }
-
-    private fun retire(id: Long, holder: Holder<S>) {
-        sessions.remove(id, holder)
-        // Sessions still used by open streams close when those finish; closing under them would break transfers.
-        if (holder.users.get() == 0) runCatching { close(holder.session) } else retired += holder
-    }
-
-    private val retired = ConcurrentHashMap.newKeySet<Holder<S>>()
-
-    private fun closeIdle() {
-        val now = System.currentTimeMillis()
-        for ((id, holder) in sessions) {
-            if (holder.users.get() == 0 && now - holder.lastUsed > idleMillis) {
-                if (sessions.remove(id, holder)) runCatching { close(holder.session) }
+        val unused = synchronized(state) {
+            val holder = sessions.remove(id) ?: return
+            // Open streams keep a retired session alive until their last lease is released.
+            if (holder.users.get() == 0) holder else {
+                retired += holder
+                null
             }
         }
-        retired.removeAll { holder ->
-            (holder.users.get() == 0).also { if (it) runCatching { close(holder.session) } }
+        unused?.let(::closeHolder)
+    }
+
+    private val retired = HashSet<Holder<S>>()
+
+    private fun releaseHolder(holder: Holder<S>) {
+        val unused = synchronized(state) {
+            holder.lastUsed = System.currentTimeMillis()
+            holder.users.decrementAndGet() == 0 && retired.remove(holder)
         }
+        if (unused) closeHolder(holder)
+    }
+
+    /** Removes idle sessions atomically with acquisition; the clock is supplied in tests. */
+    internal fun closeIdle(now: Long = System.currentTimeMillis()) {
+        val unused = synchronized(state) {
+            val idle = sessions.values.filter { it.users.get() == 0 && now - it.lastUsed > idleMillis }
+            idle.forEach { sessions.remove(it.connection.id) }
+            val released = retired.filter { it.users.get() == 0 }
+            retired.removeAll(released.toSet())
+            idle + released
+        }
+        unused.forEach(::closeHolder)
+    }
+
+    private fun closeHolder(holder: Holder<S>) {
+        runCatching { close(holder.session) }
     }
 
     companion object {

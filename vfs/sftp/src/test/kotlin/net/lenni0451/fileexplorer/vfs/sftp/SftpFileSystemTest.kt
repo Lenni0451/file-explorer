@@ -115,6 +115,26 @@ class SftpFileSystemTest {
     }
 
     @Test
+    fun invalidationKeepsOpenTransfersAlive(): Unit = runBlocking {
+        val fs = trust()
+        val data = ByteArray(200_000) { (it * 7).toByte() }
+        File(home, "source.bin").writeBytes(data)
+        fs.openRead(path("/source.bin")).use { input ->
+            val prefix = input.readNBytes(1024)
+            provider.invalidate(connection.id)
+            assertThat(fs.stat(path("/source.bin"))?.size).isEqualTo(data.size.toLong())
+            assertThat(prefix + input.readBytes()).isEqualTo(data)
+        }
+        fs.openWrite(path("/target.bin")).use { output ->
+            output.write(data, 0, 1024)
+            provider.invalidate(connection.id)
+            fs.list(path("/"))
+            output.write(data, 1024, data.size - 1024)
+        }
+        assertThat(File(home, "target.bin").readBytes()).isEqualTo(data)
+    }
+
+    @Test
     fun changedHostKeyIsReported() {
         connection = connection.copy(trustedFingerprint = "SHA256:somethingElse")
         val e = assertThrows(VfsException.Untrusted::class.java) { runBlocking { provider.test(connection) } }
