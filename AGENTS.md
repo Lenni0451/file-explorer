@@ -15,7 +15,6 @@ build commands and module overview; this file is about how to work on the code.
 - **Some things only break in release builds:** R8 renames and removes classes. Libraries that look things up by
   name or reflection need keep rules in `app/proguard-rules.pro` (MINA, BouncyCastle's JCE provider and mbassador
   already have some). Resources must be loaded by absolute name (`/net/.../file`), never relative to a class.
-- `TODO.md` is the wishlist, grouped by area: tick items off there when they are done.
 
 ## Commands
 

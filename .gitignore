@@ -15,9 +15,6 @@ local.properties
 # Local Claude Code settings
 .claude/settings.local.json
 
-# Reference APK (not ours)
-Cx Datei Explorer*.apk
-
 # Misc
 *.keystore
 *.jks
