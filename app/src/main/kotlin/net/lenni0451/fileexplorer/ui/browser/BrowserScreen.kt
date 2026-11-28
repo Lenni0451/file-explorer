@@ -94,6 +94,7 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.automirrored.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Deselect
+import androidx.compose.material.icons.outlined.FlipToBack
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.CircularProgressIndicator
@@ -769,7 +770,6 @@ private fun SelectionTopBar(
     onSelectAll: () -> Unit,
     onInvert: () -> Unit,
 ) {
-    var menu by remember { mutableStateOf(false) }
     TopAppBar(
         title = { Text(pluralStringResource(R.plurals.browser_selected_count, count, count)) },
         navigationIcon = {
@@ -785,13 +785,8 @@ private fun SelectionTopBar(
                     Icon(Icons.Outlined.SelectAll, contentDescription = stringResource(R.string.browser_select_all))
                 }
             }
-            Box {
-                IconButton(onClick = { menu = true }) {
-                    Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.action_more))
-                }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.browser_select_invert)) }, onClick = { menu = false; onInvert() })
-                }
+            IconButton(onClick = onInvert) {
+                Icon(Icons.Outlined.FlipToBack, contentDescription = stringResource(R.string.browser_select_invert))
             }
         },
     )
