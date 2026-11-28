@@ -129,7 +129,7 @@ internal object Operations {
         var target = destDir.child(entry.name)
         val existing = fs.stat(target)
         if (existing != null) {
-            if (entry.isDirectory && existing.isDirectory) {
+            if (entry.isDirectory && !entry.isSymlink && existing.isDirectory) {
                 for (child in fs.list(entry.path)) {
                     if (moveWithin(ctx, fs, child, target) == MoveResult.NEEDS_COPY) return MoveResult.NEEDS_COPY
                 }
@@ -345,7 +345,7 @@ internal object Operations {
                 continue
             }
             ctx.current(entry.name)
-            nodes += fs to scan(ctx, fs, entry)
+            nodes += fs to scan(ctx, fs, entry, forDeletion = true)
         }
         ctx.setTotals(nodes.sumOf { it.second.count }, 0)
         for ((fs, node) in nodes) {
@@ -659,10 +659,16 @@ internal object Operations {
 
     // --- Helpers ---
 
-    private suspend fun scan(ctx: JobContext, fs: FileSystem, entry: FileEntry): Node {
+    private suspend fun scan(ctx: JobContext, fs: FileSystem, entry: FileEntry, forDeletion: Boolean = false): Node {
         ctx.checkpoint()
+        // Deletion must remove the link itself, never the children of its target. Other recursive operations
+        // cannot preserve directory links through the VFS yet; fail before writing instead of following cycles.
+        if (entry.isSymlink) {
+            if (forDeletion) return Node(entry, null)
+            if (entry.isDirectory) throw VfsException.Unsupported("copying or packing directory symbolic links: ${entry.path}")
+        }
         if (!entry.isDirectory) return Node(entry, null)
-        return Node(entry, fs.list(entry.path).map { scan(ctx, fs, it) })
+        return Node(entry, fs.list(entry.path).map { scan(ctx, fs, it, forDeletion) })
     }
 
     private suspend fun createDirectories(fs: FileSystem, dir: VfsPath) {
