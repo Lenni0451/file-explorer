@@ -15,9 +15,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Tests, lint and the release build run side by side: one after the other they take about twice as long.
   build:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: test
+            tasks: test
+          - name: lint
+            tasks: lintRelease
+          # lintVital is a subset of what the lint job checks.
+          - name: apk
+            tasks: assembleRelease -x lintVitalRelease
     steps:
       - uses: actions/checkout@v7
 
@@ -30,11 +43,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       # Missing SDK platforms and build tools are downloaded by the Android Gradle plugin.
-      - name: Test, lint and build
-        run: ./gradlew test lintRelease assembleRelease --continue
+      - name: Run ${{ matrix.tasks }}
+        run: ./gradlew ${{ matrix.tasks }} --continue
 
       # Signed with a debug key that differs per run, so it can't update an installed build of another run.
       - uses: actions/upload-artifact@v7
+        if: matrix.name == 'apk'
         with:
           name: app-release
           path: app/build/outputs/apk/release/*.apk
@@ -43,5 +57,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: reports
+          name: reports-${{ matrix.name }}
           path: "**/build/reports/"
