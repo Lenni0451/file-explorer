@@ -322,6 +322,7 @@ class SettingsRepository @Inject constructor(
             closeWhenFinished = p[Keys.CLOSE_WHEN_FINISHED] ?: d.closeWhenFinished,
             seekStepSeconds = p[Keys.SEEK_STEP] ?: d.seekStepSeconds,
             gestures = p[Keys.GESTURES] ?: d.gestures,
+            controlsOnOpen = p[Keys.CONTROLS_ON_OPEN] ?: d.controlsOnOpen,
             sleepTimerMinutes = p[Keys.SLEEP_MINUTES] ?: d.sleepTimerMinutes,
         )
     }.distinctUntilChanged()
@@ -339,6 +340,7 @@ class SettingsRepository @Inject constructor(
     suspend fun setCloseWhenFinished(value: Boolean) = dataStore.edit { it[Keys.CLOSE_WHEN_FINISHED] = value }
     suspend fun setSeekStep(seconds: Int) = dataStore.edit { it[Keys.SEEK_STEP] = seconds }
     suspend fun setGestures(value: Boolean) = dataStore.edit { it[Keys.GESTURES] = value }
+    suspend fun setControlsOnOpen(value: Boolean) = dataStore.edit { it[Keys.CONTROLS_ON_OPEN] = value }
     suspend fun setSleepTimerMinutes(value: Int) = dataStore.edit { it[Keys.SLEEP_MINUTES] = value }
 
     // --- Network access (servers) ---
@@ -477,6 +479,7 @@ class SettingsRepository @Inject constructor(
         val CLOSE_WHEN_FINISHED = booleanPreferencesKey("player.close_when_finished")
         val SEEK_STEP = intPreferencesKey("player.seek_step")
         val GESTURES = booleanPreferencesKey("player.gestures")
+        val CONTROLS_ON_OPEN = booleanPreferencesKey("player.controls_on_open")
         val SLEEP_MINUTES = intPreferencesKey("player.sleep_minutes")
 
         val SERVER_FTP = booleanPreferencesKey("server.ftp")

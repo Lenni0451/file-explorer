@@ -208,6 +208,14 @@ fun PlayerSettingsScreen(onBack: () -> Unit, viewModel: PlayerSettingsViewModel 
                     onCheckedChange = { viewModel.update { setGestures(it) } },
                 )
             }
+            item {
+                SettingsSwitchItem(
+                    title = stringResource(R.string.settings_player_controls_on_open),
+                    summary = stringResource(R.string.settings_player_controls_on_open_summary),
+                    checked = settings.controlsOnOpen,
+                    onCheckedChange = { viewModel.update { setControlsOnOpen(it) } },
+                )
+            }
 
             item { SettingsSectionHeader(stringResource(R.string.settings_player_section_data)) }
             item {

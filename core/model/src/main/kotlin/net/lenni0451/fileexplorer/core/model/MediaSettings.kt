@@ -80,6 +80,8 @@ data class PlayerSettings(
     val seekStepSeconds: Int = 10,
     /** Swipe gestures in the video player: brightness (left half), volume (right half), seeking (horizontal). */
     val gestures: Boolean = true,
+    /** Show the controls when a video opens; otherwise it starts with only the picture and a tap brings them. */
+    val controlsOnOpen: Boolean = false,
     /** Last chosen sleep timer duration, preselected next time. */
     val sleepTimerMinutes: Int = 30,
 )

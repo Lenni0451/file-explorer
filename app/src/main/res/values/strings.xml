@@ -720,6 +720,8 @@
     <string name="settings_player_back_audio">Continue as audio</string>
     <string name="settings_player_gestures">Swipe gestures</string>
     <string name="settings_player_gestures_summary">Brightness on the left, volume on the right, seek horizontally</string>
+    <string name="settings_player_controls_on_open">Show controls when a video opens</string>
+    <string name="settings_player_controls_on_open_summary">Otherwise a video starts without them; tap to show them</string>
     <string name="settings_player_clear_positions">Forget playback positions</string>
     <string name="settings_player_clear_positions_summary">Every file starts from the beginning again</string>
     <string name="settings_player_positions_cleared">Playback positions cleared</string>

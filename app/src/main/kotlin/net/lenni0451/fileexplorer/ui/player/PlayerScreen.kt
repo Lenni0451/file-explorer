@@ -134,7 +134,8 @@ fun PlayerScreen(
 ) {
     val state = rememberPlayerUiState(player)
     val isVideo = state.isVideo
-    var controlsVisible by remember { mutableStateOf(true) }
+    // Audio always shows its controls; videos start without them unless chosen, so short clips aren't covered.
+    var controlsVisible by remember { mutableStateOf(settings.controlsOnOpen) }
     var interaction by remember { mutableIntStateOf(0) } // bumps postpone auto-hiding
     var hint by remember { mutableStateOf<String?>(null) }
     var sheet by remember { mutableStateOf<PlayerSheet?>(null) }
