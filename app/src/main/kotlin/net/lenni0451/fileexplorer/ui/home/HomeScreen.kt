@@ -101,6 +101,7 @@ fun HomeScreen(
     onOpenTrash: () -> Unit,
     /** Opens the storage tools (analysis, largest files). */
     onOpenStorageTools: () -> Unit = {},
+    onOpenApps: () -> Unit = {},
     /** Set when running for another app (picker, "Save to"): shows a close button instead of settings. */
     onClose: (() -> Unit)? = null,
     /** Opens the connection editor (0 for a new connection); null hides adding and editing. */
@@ -167,6 +168,7 @@ fun HomeScreen(
             onOpenFolder = onOpenFolder,
             onOpenTrash = onOpenTrash,
             onOpenStorageTools = onOpenStorageTools,
+            onOpenApps = onOpenApps,
             onOpenServer = { onOpenServer?.invoke() },
             onOpenConnection = { openConnection(it) },
             onConnectionMenu = { connectionMenu = it },

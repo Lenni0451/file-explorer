@@ -36,3 +36,21 @@ class ApkIconFetcher(private val icon: ApkIcon, private val context: Context) : 
         override fun key(data: ApkIcon, options: Options): String = "apk:${data.file.path}:${data.file.lastModified()}"
     }
 }
+
+/** Coil model for an installed app's icon; [updated] keeps a cached icon from outliving an update. */
+data class AppIcon(val packageName: String, val updated: Long)
+
+class AppIconFetcher(private val icon: AppIcon, private val context: Context) : Fetcher {
+    override suspend fun fetch(): FetchResult? {
+        val drawable = runCatching { context.packageManager.getApplicationIcon(icon.packageName) }.getOrNull() ?: return null
+        return ImageFetchResult(image = drawable.asImage(), isSampled = false, dataSource = DataSource.DISK)
+    }
+
+    class Factory(private val context: Context) : Fetcher.Factory<AppIcon> {
+        override fun create(data: AppIcon, options: Options, imageLoader: ImageLoader): Fetcher = AppIconFetcher(data, context)
+    }
+
+    class IconKeyer : Keyer<AppIcon> {
+        override fun key(data: AppIcon, options: Options): String = "app:${data.packageName}:${data.updated}"
+    }
+}

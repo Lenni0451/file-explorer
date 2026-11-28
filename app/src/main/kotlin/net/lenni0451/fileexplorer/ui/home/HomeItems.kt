@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.DonutLarge
@@ -106,6 +107,7 @@ internal fun homeItems(
     onOpenFolder: (VfsPath) -> Unit = {},
     onOpenTrash: () -> Unit = {},
     onOpenStorageTools: () -> Unit = {},
+    onOpenApps: () -> Unit = {},
     onOpenServer: () -> Unit = {},
     onOpenConnection: (RemoteConnection) -> Unit = {},
     onConnectionMenu: (RemoteConnection) -> Unit = {},
@@ -160,6 +162,17 @@ internal fun homeItems(
                     wide = true,
                     subtitle = stringResource(R.string.storage_tools_subtitle),
                     onClick = onOpenStorageTools,
+                ),
+            )
+            add(
+                HomeItem(
+                    key = HomeKeys.APPS,
+                    label = stringResource(R.string.apps_title),
+                    icon = Icons.Outlined.Apps,
+                    tint = primary,
+                    wide = true,
+                    subtitle = stringResource(R.string.apps_subtitle),
+                    onClick = onOpenApps,
                 ),
             )
         }

@@ -42,6 +42,9 @@ sealed interface OpenAction {
     data class EditHex(val file: VfsPath) : OpenAction
 
     data class ShowPdf(val file: VfsPath) : OpenAction
+
+    /** Show what the APK [file] is, with Install. */
+    data class ShowApk(val file: VfsPath) : OpenAction
 }
 
 /**

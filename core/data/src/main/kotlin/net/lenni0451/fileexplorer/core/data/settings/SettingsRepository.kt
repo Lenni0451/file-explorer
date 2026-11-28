@@ -15,6 +15,10 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import net.lenni0451.fileexplorer.core.model.ApkAction
+import net.lenni0451.fileexplorer.core.model.AppFilter
+import net.lenni0451.fileexplorer.core.model.AppListSettings
+import net.lenni0451.fileexplorer.core.model.AppSort
 import net.lenni0451.fileexplorer.core.model.CacheSettings
 import net.lenni0451.fileexplorer.core.model.StorageToolSettings
 import net.lenni0451.fileexplorer.core.model.BackBehavior
@@ -255,7 +259,7 @@ class SettingsRepository @Inject constructor(
             builtInImageViewer = p[Keys.BUILT_IN_IMAGES] ?: d.builtInImageViewer,
             builtInPlayer = p[Keys.BUILT_IN_PLAYER] ?: d.builtInPlayer,
             browseArchives = p[Keys.BROWSE_ARCHIVES] ?: d.browseArchives,
-            apkDirectInstall = p[Keys.APK_DIRECT_INSTALL] ?: d.apkDirectInstall,
+            apkAction = p[Keys.APK_ACTION].toEnum(d.apkAction),
             networkThumbnails = p[Keys.NETWORK_THUMBNAILS] ?: d.networkThumbnails,
             builtInTextEditor = p[Keys.BUILT_IN_TEXT] ?: d.builtInTextEditor,
             builtInPdfViewer = p[Keys.BUILT_IN_PDF] ?: d.builtInPdfViewer,
@@ -285,7 +289,26 @@ class SettingsRepository @Inject constructor(
     suspend fun setBuiltInImageViewer(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_IMAGES] = value }
     suspend fun setBuiltInPlayer(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_PLAYER] = value }
     suspend fun setBrowseArchives(value: Boolean) = dataStore.edit { it[Keys.BROWSE_ARCHIVES] = value }
-    suspend fun setApkDirectInstall(value: Boolean) = dataStore.edit { it[Keys.APK_DIRECT_INSTALL] = value }
+    suspend fun setApkAction(value: ApkAction) = dataStore.edit { it[Keys.APK_ACTION] = value.name }
+
+    // --- Installed apps ---
+
+    val appList: Flow<AppListSettings> = dataStore.data.map { p ->
+        val d = AppListSettings()
+        AppListSettings(
+            sort = p[Keys.APPS_SORT].toEnum(d.sort),
+            descending = p[Keys.APPS_DESCENDING] ?: d.descending,
+            filter = p[Keys.APPS_FILTER].toEnum(d.filter),
+            saveFolder = p[Keys.APPS_SAVE_FOLDER] ?: d.saveFolder,
+        )
+    }.distinctUntilChanged()
+
+    suspend fun setAppSort(sort: AppSort, descending: Boolean) = dataStore.edit {
+        it[Keys.APPS_SORT] = sort.name
+        it[Keys.APPS_DESCENDING] = descending
+    }
+    suspend fun setAppFilter(value: AppFilter) = dataStore.edit { it[Keys.APPS_FILTER] = value.name }
+    suspend fun setAppSaveFolder(value: String) = dataStore.edit { it[Keys.APPS_SAVE_FOLDER] = value }
     suspend fun setNetworkThumbnails(value: Boolean) = dataStore.edit { it[Keys.NETWORK_THUMBNAILS] = value }
 
     // --- Player ---
@@ -442,7 +465,11 @@ class SettingsRepository @Inject constructor(
         val EDITOR_LINE_NUMBERS = booleanPreferencesKey("editor.line_numbers")
         val EDITOR_FONT_SIZE = intPreferencesKey("editor.font_size")
         val BROWSE_ARCHIVES = booleanPreferencesKey("viewer.archives")
-        val APK_DIRECT_INSTALL = booleanPreferencesKey("viewer.apk_direct_install")
+        val APK_ACTION = stringPreferencesKey("viewer.apk_action")
+        val APPS_SORT = stringPreferencesKey("apps.sort")
+        val APPS_DESCENDING = booleanPreferencesKey("apps.descending")
+        val APPS_FILTER = stringPreferencesKey("apps.filter")
+        val APPS_SAVE_FOLDER = stringPreferencesKey("apps.save_folder")
         val NETWORK_THUMBNAILS = booleanPreferencesKey("viewer.network_thumbnails")
 
         val PLAY_MODE = stringPreferencesKey("player.play_mode")

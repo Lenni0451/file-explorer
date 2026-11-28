@@ -83,7 +83,7 @@ class SettingsViewModel @Inject constructor(
     fun setBuiltInTextEditor(value: Boolean) = viewModelScope.launch { settings.setBuiltInTextEditor(value) }
     fun setBrowseArchives(value: Boolean) = viewModelScope.launch { settings.setBrowseArchives(value) }
     fun setBuiltInPdfViewer(value: Boolean) = viewModelScope.launch { settings.setBuiltInPdfViewer(value) }
-    fun setApkDirectInstall(value: Boolean) = viewModelScope.launch { settings.setApkDirectInstall(value) }
+    fun setApkAction(value: net.lenni0451.fileexplorer.core.model.ApkAction) = viewModelScope.launch { settings.setApkAction(value) }
     fun setNetworkThumbnails(value: Boolean) = viewModelScope.launch { settings.setNetworkThumbnails(value) }
 
     val appearance: StateFlow<AppearanceSettings> = settings.appearance

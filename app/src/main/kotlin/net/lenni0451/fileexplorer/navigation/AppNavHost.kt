@@ -27,6 +27,9 @@ import net.lenni0451.fileexplorer.ui.editor.TextEditorScreen
 import net.lenni0451.fileexplorer.ui.open.FileOpener
 import net.lenni0451.fileexplorer.ui.open.OpenAction
 import net.lenni0451.fileexplorer.ui.pdf.PdfViewerScreen
+import net.lenni0451.fileexplorer.ui.apps.ApkDetailsScreen
+import net.lenni0451.fileexplorer.ui.apps.AppDetailsScreen
+import net.lenni0451.fileexplorer.ui.apps.AppsScreen
 import net.lenni0451.fileexplorer.ui.search.SearchScreen
 import net.lenni0451.fileexplorer.ui.server.ServerScreen
 import net.lenni0451.fileexplorer.ui.settings.DefaultAppsScreen
@@ -109,6 +112,16 @@ data class ImageViewerRoute(val container: String, val path: String)
 /** [line] (1-based, 0 for none) and [find]: where to open, e.g. a match of a content search. */
 data class TextEditorRoute(val path: String, val title: String? = null, val line: Int = 0, val find: String? = null)
 
+@Serializable
+data object AppsRoute
+
+@Serializable
+data class AppDetailsRoute(val packageName: String)
+
+/** [path] is the VfsPath string of an APK file. */
+@Serializable
+data class ApkDetailsRoute(val path: String)
+
 /** [title] replaces the file name, as for [TextEditorRoute]. */
 @Serializable
 data class PdfViewerRoute(val path: String, val title: String? = null)
@@ -167,6 +180,7 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
                 is OpenAction.EditText -> navController.navigate(TextEditorRoute(action.file.toString(), line = action.line, find = action.find))
                 is OpenAction.EditHex -> navController.navigate(HexEditorRoute(action.file.toString()))
                 is OpenAction.ShowPdf -> navController.navigate(PdfViewerRoute(action.file.toString()))
+                is OpenAction.ShowApk -> navController.navigate(ApkDetailsRoute(action.file.toString()))
             }
         }
     }
@@ -190,6 +204,7 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
                 onOpenFolder = { navController.navigate(BrowserRoute(it.toString())) },
                 onOpenTrash = { navController.navigate(TrashRoute) },
                 onOpenStorageTools = { navController.navigate(StorageToolsRoute()) },
+                onOpenApps = { navController.navigate(AppsRoute) },
                 onEditConnection = { navController.navigate(ConnectionEditRoute(it)) },
                 onOpenServer = { navController.navigate(ServerRoute()) },
             )
@@ -283,6 +298,26 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
             TextEditorScreen(
                 onBack = { navController.back(entry) },
                 onOpenHex = { path, title -> navController.navigate(HexEditorRoute(path.toString(), title)) },
+            )
+        }
+        composable<AppsRoute> { entry ->
+            AppsScreen(
+                onBack = { navController.back(entry) },
+                onOpenApp = { navController.navigate(AppDetailsRoute(it)) },
+                onOpenFolder = { navController.navigate(BrowserRoute(it.toString())) },
+            )
+        }
+        composable<AppDetailsRoute> { entry ->
+            AppDetailsScreen(
+                onBack = { navController.back(entry) },
+                onOpenFolder = { navController.navigate(BrowserRoute(it.toString())) },
+            )
+        }
+        composable<ApkDetailsRoute> { entry ->
+            ApkDetailsScreen(
+                onBack = { navController.back(entry) },
+                onOpenFolder = { navController.navigate(BrowserRoute(it.toString())) },
+                onOpenApp = { navController.navigate(AppDetailsRoute(it)) },
             )
         }
         composable<PdfViewerRoute> { entry ->

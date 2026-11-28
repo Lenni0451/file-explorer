@@ -2,6 +2,7 @@ package net.lenni0451.fileexplorer.ui.open
 
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.first
+import net.lenni0451.fileexplorer.core.model.ApkAction
 import net.lenni0451.fileexplorer.core.data.settings.SettingsRepository
 import net.lenni0451.fileexplorer.core.data.settings.ViewOptionsRepository
 import net.lenni0451.fileexplorer.vfs.archive.ArchivePaths
@@ -54,9 +55,13 @@ class FileOpener @Inject constructor(
                 }
                 null
             }
-            FileKind.APK -> {
-                if (enabled.apkDirectInstall && openWith.install(entry)) return
-                null
+            FileKind.APK -> when (enabled.apkAction) {
+                ApkAction.DETAILS -> {
+                    openActions.emit(OpenAction.ShowApk(entry.path))
+                    return
+                }
+                ApkAction.INSTALL -> if (openWith.install(entry)) return else null
+                ApkAction.OPEN_WITH -> null
             }
             else -> null
         }

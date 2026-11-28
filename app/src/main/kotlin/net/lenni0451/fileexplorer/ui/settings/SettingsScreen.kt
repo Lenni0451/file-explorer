@@ -54,6 +54,7 @@ import net.lenni0451.fileexplorer.core.model.ConflictDefault
 import net.lenni0451.fileexplorer.ui.archive.compressFormatLabel
 import net.lenni0451.fileexplorer.ui.archive.compressLevelLabel
 import net.lenni0451.fileexplorer.core.model.OpenWithRanking
+import net.lenni0451.fileexplorer.core.model.ApkAction
 import net.lenni0451.fileexplorer.core.model.ProgressDisplay
 import net.lenni0451.fileexplorer.core.model.ViewSheetTab
 import net.lenni0451.fileexplorer.core.ui.components.SettingsClickItem
@@ -418,11 +419,16 @@ fun SettingsCategoryScreen(
                     )
                 }
                 item {
-                    SettingsSwitchItem(
+                    SettingsRadioItem(
                         title = stringResource(R.string.settings_viewer_apk),
-                        summary = stringResource(R.string.settings_viewer_apk_summary),
-                        checked = viewers.apkDirectInstall,
-                        onCheckedChange = viewModel::setApkDirectInstall,
+                        options = listOf(
+                            ApkAction.DETAILS to stringResource(R.string.settings_apk_details),
+                            ApkAction.INSTALL to stringResource(R.string.settings_apk_install),
+                            ApkAction.OPEN_WITH to stringResource(R.string.settings_apk_open_with),
+                        ),
+                        selected = viewers.apkAction,
+                        onSelect = viewModel::setApkAction,
+                        dismissLabel = stringResource(R.string.action_cancel),
                     )
                 }
                 item { SettingsSectionHeader(stringResource(R.string.settings_section_system_viewers)) }

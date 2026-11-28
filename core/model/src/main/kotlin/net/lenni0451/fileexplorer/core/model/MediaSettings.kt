@@ -6,8 +6,7 @@ data class ViewerSettings(
     val builtInPlayer: Boolean = true,
     /** Tapping a zip/7z/tar/rar shows its content in the browser. */
     val browseArchives: Boolean = true,
-    /** Tapping an APK goes straight to the system installer instead of the "Open with" chooser. */
-    val apkDirectInstall: Boolean = true,
+    val apkAction: ApkAction = ApkAction.DETAILS,
     /** Image previews in folders on network shares (each one downloads the image). */
     val networkThumbnails: Boolean = true,
     /** Tapping a text file opens the built-in text editor instead of the "Open with" chooser. */
