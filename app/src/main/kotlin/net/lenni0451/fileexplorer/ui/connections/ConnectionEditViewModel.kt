@@ -107,7 +107,15 @@ class ConnectionEditViewModel @Inject constructor(
     fun edit(change: (RemoteConnection) -> RemoteConnection) {
         testJob?.cancel()
         _state.update { s ->
-            val next = change(s.form)
+            val next = change(s.form).let { n ->
+                // A WebDAV address typed with its scheme sets the HTTPS switch to match it right away.
+                if (n.protocol != RemoteProtocol.WEBDAV || n.host == s.form.host) n
+                else when {
+                    n.host.trim().startsWith("https://", ignoreCase = true) -> n.copy(webdavHttps = true)
+                    n.host.trim().startsWith("http://", ignoreCase = true) -> n.copy(webdavHttps = false)
+                    else -> n
+                }
+            }
             // A different server (or protocol) has a different identity.
             val keepTrust = next.host == s.form.host && next.protocol == s.form.protocol && next.effectivePort == s.form.effectivePort
             s.copy(form = if (keepTrust) next else next.copy(trustedFingerprint = ""), test = TestState.Idle)
@@ -188,6 +196,7 @@ class ConnectionEditViewModel @Inject constructor(
  * extra parts move into the port and path fields.
  */
 internal fun normalized(form: RemoteConnection): RemoteConnection {
+    if (form.protocol == RemoteProtocol.WEBDAV) return normalizedWebDav(form)
     var host = form.host.trim().substringAfter("://").replace('\\', '/').trimStart('/')
     var path = form.path.trim()
     var port = form.port
@@ -204,4 +213,34 @@ internal fun normalized(form: RemoteConnection): RemoteConnection {
         host = host.substring(0, colon)
     }
     return form.copy(host = host.removePrefix("[").removeSuffix("]"), path = path.trim('/'), port = port)
+}
+
+/**
+ * A WebDAV address keeps its path in the host field (it is the server's WebDAV root, like Nextcloud's
+ * `/remote.php/dav/files/name`, not a folder to start in); "http://" or "https://" sets the HTTPS switch and a
+ * port in it moves to the port field.
+ */
+private fun normalizedWebDav(form: RemoteConnection): RemoteConnection {
+    val raw = form.host.trim()
+    val https = when {
+        raw.startsWith("https://", ignoreCase = true) -> true
+        raw.startsWith("http://", ignoreCase = true) -> false
+        else -> form.webdavHttps
+    }
+    val rest = raw.substringAfter("://").trimEnd('/')
+    var hostPart = rest.substringBefore('/')
+    val root = rest.substringAfter('/', "").trim('/')
+    var port = form.port
+    val colon = hostPart.lastIndexOf(':')
+    if (colon > 0 && hostPart.count { it == ':' } == 1) {
+        hostPart.substring(colon + 1).toIntOrNull()?.let { if (port == 0) port = it }
+        hostPart = hostPart.substring(0, colon)
+    }
+    hostPart = hostPart.substringAfter('@')
+    return form.copy(
+        host = listOf(hostPart, root).filter { it.isNotEmpty() }.joinToString("/"),
+        port = port,
+        webdavHttps = https,
+        path = form.path.trim().trim('/'),
+    )
 }

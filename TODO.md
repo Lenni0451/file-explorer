@@ -62,4 +62,4 @@
 
 ## Network shares
 - [x] Find SMB servers on the local network (fills in the connection form)
-- [ ] WebDAV connections
+- [x] WebDAV connections

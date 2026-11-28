@@ -163,6 +163,7 @@ data class RemoteConnectionEntity(
     val ftpEncoding: String,
     val trustedFingerprint: String,
     val createdAt: Long,
+    @androidx.room.ColumnInfo(defaultValue = "1") val webdavHttps: Boolean = true,
 )
 
 @Dao

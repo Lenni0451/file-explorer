@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer.ui.home
 
+import androidx.compose.material.icons.outlined.Language
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -369,4 +370,5 @@ private val RemoteProtocol.icon: ImageVector
         RemoteProtocol.SMB -> Icons.Outlined.Lan
         RemoteProtocol.FTP -> Icons.Outlined.Dns
         RemoteProtocol.SFTP -> Icons.Outlined.Terminal
+        RemoteProtocol.WEBDAV -> Icons.Outlined.Language
     }

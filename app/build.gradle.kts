@@ -63,6 +63,7 @@ dependencies {
     implementation(project(":vfs:smb"))
     implementation(project(":vfs:ftp"))
     implementation(project(":vfs:sftp"))
+    implementation(project(":vfs:webdav"))
     implementation(project(":ops"))
     implementation(project(":server:ftp"))
     implementation(project(":server:http"))

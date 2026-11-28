@@ -1,4 +1,4 @@
-# Test servers for the remote file systems (SMB, FTP/FTPS, SFTP). All share ./data.
+# Test servers for the remote file systems (SMB, FTP/FTPS, SFTP, WebDAV). All share ./data.
 #   sudo docker compose -f tools/test-servers/docker-compose.yml up -d
 #   sudo docker compose -f tools/test-servers/docker-compose.yml down
 # Credentials everywhere: test / test. PUBLICHOST must be this PC's LAN address (for FTP passive mode).
@@ -50,4 +50,14 @@ services:
       - "2222:22"
     volumes:
       - ./data:/home/test/share
+    restart: "no"
+
+  # WebDAV at http://<PC>:8090/dav, Basic auth test/test.
+  webdav:
+    image: rclone/rclone:latest
+    command: ["serve", "webdav", "/data", "--addr", ":8090", "--baseurl", "/dav", "--user", "test", "--pass", "test"]
+    ports:
+      - "8090:8090"
+    volumes:
+      - ./data:/data
     restart: "no"

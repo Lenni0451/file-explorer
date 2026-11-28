@@ -89,6 +89,7 @@ class ConnectionRepository @Inject constructor(
             ftpEncoding = ftpEncoding.trim(),
             trustedFingerprint = trustedFingerprint,
             createdAt = createdAt,
+            webdavHttps = webdavHttps,
         )
     }
 
@@ -115,6 +116,7 @@ class ConnectionRepository @Inject constructor(
             keyPassphrase = secrets.optString(KEY_PASSPHRASE),
             trustedFingerprint = trustedFingerprint,
             createdAt = createdAt,
+            webdavHttps = webdavHttps,
         )
     }
 

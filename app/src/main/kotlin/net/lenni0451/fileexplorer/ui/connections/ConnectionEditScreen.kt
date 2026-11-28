@@ -155,7 +155,8 @@ private fun ConnectionForm(state: ConnectionEditState, viewModel: ConnectionEdit
 
     val find = rememberLocalNetworkAccess<Unit> { viewModel.findServers() }
     TextField(form.host, { v -> edit { it.copy(host = v) } }, R.string.connection_host, fieldModifier,
-        supporting = stringResource(R.string.connection_host_hint), keyboardType = KeyboardType.Uri,
+        supporting = stringResource(if (form.protocol == RemoteProtocol.WEBDAV) R.string.connection_host_hint_webdav else R.string.connection_host_hint),
+        keyboardType = KeyboardType.Uri,
         trailing = if (form.protocol == RemoteProtocol.SMB) {
             {
                 IconButton(onClick = { find(Unit) }) {
@@ -186,6 +187,15 @@ private fun ConnectionForm(state: ConnectionEditState, viewModel: ConnectionEdit
         )
     }
 
+    if (form.protocol == RemoteProtocol.WEBDAV) {
+        SettingsSwitchItem(
+            title = stringResource(R.string.connection_webdav_https),
+            summary = stringResource(R.string.connection_webdav_https_summary),
+            checked = form.webdavHttps,
+            onCheckedChange = { v -> edit { it.copy(webdavHttps = v) } },
+        )
+    }
+
     if (form.protocol != RemoteProtocol.SFTP) {
         SettingsSwitchItem(
             title = stringResource(if (form.protocol == RemoteProtocol.SMB) R.string.connection_anonymous_smb else R.string.connection_anonymous_ftp),
@@ -207,7 +217,13 @@ private fun ConnectionForm(state: ConnectionEditState, viewModel: ConnectionEdit
     if (form.protocol == RemoteProtocol.SFTP) PrivateKeySection(form, state.keyError, viewModel, fieldModifier)
 
     TextField(form.path, { v -> edit { it.copy(path = v) } }, R.string.connection_path, fieldModifier,
-        supporting = stringResource(if (form.protocol == RemoteProtocol.SMB) R.string.connection_path_hint_smb else R.string.connection_path_hint))
+        supporting = stringResource(
+            when (form.protocol) {
+                RemoteProtocol.SMB -> R.string.connection_path_hint_smb
+                RemoteProtocol.WEBDAV -> R.string.connection_path_hint_webdav
+                else -> R.string.connection_path_hint
+            },
+        ))
     TextField(form.label, { v -> edit { it.copy(label = v) } }, R.string.connection_label, fieldModifier,
         supporting = stringResource(R.string.connection_label_hint))
 
@@ -248,7 +264,7 @@ private fun ConnectionForm(state: ConnectionEditState, viewModel: ConnectionEdit
                     TextField(form.ftpEncoding, { v -> edit { it.copy(ftpEncoding = v) } }, R.string.connection_ftp_encoding, fieldModifier,
                         placeholder = "UTF-8", supporting = stringResource(R.string.connection_ftp_encoding_hint))
                 }
-                RemoteProtocol.SFTP -> Unit
+                RemoteProtocol.SFTP, RemoteProtocol.WEBDAV -> Unit
             }
             if (form.trustedFingerprint.isNotEmpty()) {
                 ListItem(
@@ -370,6 +386,7 @@ val RemoteProtocol.label: Int
         RemoteProtocol.SMB -> R.string.connection_protocol_smb
         RemoteProtocol.FTP -> R.string.connection_protocol_ftp
         RemoteProtocol.SFTP -> R.string.connection_protocol_sftp
+        RemoteProtocol.WEBDAV -> R.string.connection_protocol_webdav
     }
 
 @Composable

@@ -646,6 +646,7 @@
     <string name="connection_protocol_smb">SMB</string>
     <string name="connection_protocol_ftp">FTP</string>
     <string name="connection_protocol_sftp">SFTP</string>
+    <string name="connection_protocol_webdav">WebDAV</string>
     <string name="connection_label">Display name</string>
     <string name="connection_label_hint">Optional, the host is shown otherwise</string>
     <string name="connection_host">Host</string>
@@ -654,11 +655,15 @@
     <string name="connection_found_again">Search again</string>
     <string name="connection_found_none">No SMB servers found. A server may still be reachable by its address.</string>
     <string name="connection_host_hint">Server name or IP address</string>
+    <string name="connection_host_hint_webdav">Server name, or the whole address (https://cloud.example.com/remote.php/dav/files/name)</string>
+    <string name="connection_webdav_https">HTTPS</string>
+    <string name="connection_webdav_https_summary">Encrypted connection (port 443); off for plain HTTP (port 80)</string>
     <string name="connection_port">Port</string>
     <string name="connection_port_default">Default: %1$d</string>
     <string name="connection_path">Folder</string>
     <string name="connection_path_hint_smb">share/folder, or empty to list all shares</string>
     <string name="connection_path_hint">Empty: the folder you log in to</string>
+    <string name="connection_path_hint_webdav">Folder to start in, below the address</string>
     <string name="connection_anonymous_smb">Guest access</string>
     <string name="connection_anonymous_ftp">Anonymous login</string>
     <string name="connection_username">Username</string>

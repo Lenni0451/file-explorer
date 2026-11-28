@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer.di
 
+import net.lenni0451.fileexplorer.vfs.webdav.WebDavFileSystemProvider
 import android.content.Context
 import dagger.Module
 import dagger.Provides
@@ -46,7 +47,7 @@ object VfsModule {
     fun provideRemoteProviders(connections: Provider<ConnectionRepository>): RemoteProviders {
         // Resolved lazily: the repository itself needs the providers to reset sessions.
         val source = ConnectionSource { id -> connections.get().connection(id) }
-        return RemoteProviders(listOf(SmbFileSystemProvider(source), FtpFileSystemProvider(source), SftpFileSystemProvider(source)))
+        return RemoteProviders(listOf(SmbFileSystemProvider(source), FtpFileSystemProvider(source), SftpFileSystemProvider(source), WebDavFileSystemProvider(source)))
     }
 
     /** Archives that aren't local files (e.g. inside other archives) are read from a cached copy. */

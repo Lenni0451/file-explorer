@@ -90,6 +90,7 @@ class Backup @Inject constructor(
                     put("ftpPassive", c.ftpPassive)
                     put("ftpEncoding", c.ftpEncoding)
                     put("trustedFingerprint", c.trustedFingerprint)
+                    put("webdavHttps", c.webdavHttps)
                 })
             }
         })
@@ -194,6 +195,7 @@ class Backup @Inject constructor(
                     privateKey = s?.optString("privateKey").orEmpty(),
                     keyPassphrase = s?.optString("passphrase").orEmpty(),
                     trustedFingerprint = o.optString("trustedFingerprint"),
+                    webdavHttps = o.optBoolean("webdavHttps", true),
                 )
                 val same = existing.firstOrNull {
                     it.protocol == imported.protocol && it.host.equals(imported.host, ignoreCase = true) &&

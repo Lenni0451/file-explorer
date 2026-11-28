@@ -3,7 +3,10 @@ package net.lenni0451.fileexplorer.core.model
 enum class RemoteProtocol(val scheme: String, val defaultPort: Int) {
     SMB("smb", 445),
     FTP("ftp", 21),
-    SFTP("sftp", 22);
+    SFTP("sftp", 22),
+
+    /** Port 443 with HTTPS, 80 without (see [RemoteConnection.webdavHttps]). */
+    WEBDAV("webdav", 443);
 
     companion object {
         fun forScheme(scheme: String): RemoteProtocol? = entries.firstOrNull { it.scheme == scheme }
@@ -54,10 +57,16 @@ data class RemoteConnection(
     /** Fingerprint of the trusted host key (SFTP) or certificate (FTPS); empty until first trusted. */
     val trustedFingerprint: String = "",
     val createdAt: Long = 0,
+    // WebDAV
+    val webdavHttps: Boolean = true,
 ) {
     val effectivePort: Int get() = if (port in 1..65535) port else defaultPort
     val defaultPort: Int
-        get() = if (protocol == RemoteProtocol.FTP && ftpSecurity == FtpSecurity.IMPLICIT) 990 else protocol.defaultPort
+        get() = when {
+            protocol == RemoteProtocol.FTP && ftpSecurity == FtpSecurity.IMPLICIT -> 990
+            protocol == RemoteProtocol.WEBDAV && !webdavHttps -> 80
+            else -> protocol.defaultPort
+        }
     val displayName: String get() = label.ifBlank { host }
 
     /** Segments of [path], cleaned of empty parts and `.`/`..`. */

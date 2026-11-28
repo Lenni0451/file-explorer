@@ -51,6 +51,7 @@
 
     <application
         android:name=".FileExplorerApp"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:allowBackup="true"
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="33"

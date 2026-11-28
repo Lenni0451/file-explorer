@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Plain HTTP is allowed: a WebDAV connection only uses it when the user turned HTTPS off for it (NAS boxes in the
+    home network often have no certificate). Everything else the app connects to doesn't use HTTP.
+-->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <!-- Deliberate, see above: only an explicit user choice leads to plain HTTP. -->
+    <base-config cleartextTrafficPermitted="true" tools:ignore="InsecureBaseConfiguration" />
+</network-security-config>
