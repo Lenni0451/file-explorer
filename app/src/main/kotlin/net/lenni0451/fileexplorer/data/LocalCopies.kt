@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.withLock
+import net.lenni0451.fileexplorer.R
 import net.lenni0451.fileexplorer.core.model.CacheSettings
 import net.lenni0451.fileexplorer.di.ApplicationScope
 import net.lenni0451.fileexplorer.vfs.FileEntry
@@ -26,6 +28,7 @@ import net.lenni0451.fileexplorer.vfs.local.toFile
 import net.lenni0451.fileexplorer.vfs.remote.RemotePaths
 import java.io.File
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
@@ -66,53 +69,62 @@ class LocalCopies @Inject constructor(
     /** Per copy folder; kept referenced, observers stop when garbage collected. */
     private val watchers = HashMap<File, FileObserver>()
 
+    private val versions = ConcurrentHashMap<File, String>()
+
     /** The file itself for local paths, otherwise a cached copy (refreshed when the source changed). */
     suspend fun fileFor(path: VfsPath): File {
         if (path.scheme == VfsPath.SCHEME_FILE) return path.toFile()
         return withContext(Dispatchers.IO) {
-            val fs = registry.get().fileSystemFor(path)
-            val entry = fs.stat(path)
-            // One folder per source keeps the original file name, which matters to the apps opening it.
-            val target = File(File(dir, hash(path.toString())), path.name)
-            val fresh = target.isFile && entry != null && target.length() == entry.size &&
-                (entry.lastModified == 0L || target.lastModified() >= entry.lastModified)
-            if (!fresh) {
-                target.parentFile?.mkdirs()
-                val temp = File(target.parentFile, ".${target.name}.part")
-                val job = currentCoroutineContext()[Job]
-                val total = entry?.size ?: -1
-                try {
-                    fs.openRead(path).use { input ->
-                        temp.outputStream().use { output ->
-                            val buffer = ByteArray(1 shl 16)
-                            var done = 0L
-                            var published = 0L
-                            while (true) {
-                                currentCoroutineContext().ensureActive()
-                                val n = input.read(buffer)
-                                if (n < 0) break
-                                output.write(buffer, 0, n)
-                                done += n
-                                if (done - published >= PROGRESS_STEP) {
-                                    published = done
-                                    _download.value = Download(path.name, done, total) { job?.cancel() }
+            uploadLock.withLock {
+                val fs = registry.get().fileSystemFor(path)
+                val entry = fs.stat(path)
+                // One folder per source keeps the original file name, which matters to the apps opening it.
+                val target = File(File(dir, hash(path.toString())), path.name)
+                val fresh = target.isFile && entry != null && target.length() == entry.size &&
+                    (entry.lastModified == 0L || target.lastModified() >= entry.lastModified)
+                val pendingEdit = versions[target]?.let { target.isFile && ExternalEdits.fingerprint(target) != it } == true
+                if (!fresh && !pendingEdit) {
+                    target.parentFile?.mkdirs()
+                    val temp = File(target.parentFile, ".${target.name}.part")
+                    val job = currentCoroutineContext()[Job]
+                    val total = entry?.size ?: -1
+                    try {
+                        fs.openRead(path).use { input ->
+                            temp.outputStream().use { output ->
+                                val buffer = ByteArray(1 shl 16)
+                                var done = 0L
+                                var published = 0L
+                                while (true) {
+                                    currentCoroutineContext().ensureActive()
+                                    val n = input.read(buffer)
+                                    if (n < 0) break
+                                    output.write(buffer, 0, n)
+                                    done += n
+                                    if (done - published >= PROGRESS_STEP) {
+                                        published = done
+                                        _download.value = Download(path.name, done, total) { job?.cancel() }
+                                    }
                                 }
                             }
                         }
+                        if (!temp.renameTo(target)) throw java.io.IOException("Could not cache ${path.name}")
+                        // Equal to the source's time, so the copy counts as fresh next time.
+                        if (entry != null && entry.lastModified > 0) target.setLastModified(entry.lastModified)
+                    } finally {
+                        temp.delete()
+                        _download.value = null
                     }
-                    if (!temp.renameTo(target)) throw java.io.IOException("Could not cache ${path.name}")
-                    // Equal to the source's time, so the copy counts as fresh next time.
-                    if (entry != null && entry.lastModified > 0) target.setLastModified(entry.lastModified)
-                } finally {
-                    temp.delete()
-                    _download.value = null
                 }
+                if (RemotePaths.isRemote(path)) {
+                    versions.putIfAbsent(target, ExternalEdits.fingerprint(target))
+                    if (!fresh && !pendingEdit) versions[target] = ExternalEdits.fingerprint(target)
+                    watch(target, path)
+                }
+                // The folder's time is when the copy was last used: the cache cleanup goes by it.
+                target.parentFile?.setLastModified(System.currentTimeMillis())
+                _changes.value++
+                target
             }
-            if (RemotePaths.isRemote(path)) watch(target, path)
-            // The folder's time is when the copy was last used: the cache cleanup goes by it.
-            target.parentFile?.setLastModified(System.currentTimeMillis())
-            _changes.value++
-            target
         }
     }
 
@@ -150,16 +162,27 @@ class LocalCopies @Inject constructor(
     private suspend fun upload(copy: File, source: VfsPath) {
         // Editors often write in several steps; wait until it settles.
         delay(UPLOAD_DELAY_MILLIS)
+        val job = currentCoroutineContext()[Job]
+        synchronized(pendingUploads) {
+            if (pendingUploads[copy] === job) pendingUploads.remove(copy)
+        }
+        // Later saves may cancel a debounce, but never an upload already using a stable snapshot.
         uploadLock.lock()
         try {
             withContext(Dispatchers.IO) {
                 val fs = registry.get().fileSystemFor(source)
-                fs.openWrite(source).use { out -> copy.inputStream().use { it.copyTo(out, 1 shl 16) } }
-                fs.stat(source)?.lastModified?.takeIf { it > 0 }?.let { copy.setLastModified(it) }
+                val expected = versions[copy] ?: throw ExternalEditConflict()
+                val version = ExternalEdits.upload(fs, source, copy, expected)
+                versions[copy] = version
+                if (ExternalEdits.fingerprint(copy) == version) {
+                    fs.stat(source)?.lastModified?.takeIf { it > 0 }?.let { copy.setLastModified(it) }
+                }
             }
             _uploads.tryEmit(UploadEvent.Uploaded(source.name))
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
+        } catch (_: ExternalEditConflict) {
+            _uploads.tryEmit(UploadEvent.Failed(source.name, context.getString(R.string.external_edit_conflict)))
         } catch (e: Exception) {
             _uploads.tryEmit(UploadEvent.Failed(source.name, e.message ?: e.javaClass.simpleName))
         } finally {
@@ -172,23 +195,29 @@ class LocalCopies @Inject constructor(
 
     /** Deletes the copies [CachePolicy] picks for [limits]. */
     suspend fun prune(limits: CacheSettings) = withContext(Dispatchers.IO) {
-        delete(CachePolicy.toDelete(cached(), limits, System.currentTimeMillis()))
+        uploadLock.withLock { delete(CachePolicy.toDelete(cached(), limits, System.currentTimeMillis())) }
     }
 
-    /** Deletes every copy that isn't being downloaded right now. */
+    /** Deletes copies without a download or unsaved external edit in progress. */
     suspend fun clear() = withContext(Dispatchers.IO) {
-        delete(cached().filterNot { it.downloading })
+        uploadLock.withLock { delete(cached().filterNot { it.downloading }) }
     }
 
-    private fun cached(): List<CachedCopy> = dir.listFiles()?.filter { it.isDirectory }?.map { folder ->
+    private suspend fun cached(): List<CachedCopy> = dir.listFiles()?.filter { it.isDirectory }?.map { folder ->
         val files = folder.walkBottomUp().filter { it.isFile }.toList()
-        CachedCopy(folder, folder.lastModified(), files.sumOf { it.length() }, files.any { it.name.endsWith(".part") })
+        val edited = files.any { file ->
+            versions[file]?.let { expected ->
+                runCatching { ExternalEdits.fingerprint(file) != expected }.getOrDefault(true)
+            } == true
+        }
+        CachedCopy(folder, folder.lastModified(), files.sumOf { it.length() }, edited || files.any { it.name.endsWith(".part") })
     }.orEmpty()
 
     private fun delete(copies: List<CachedCopy>) {
         if (copies.isEmpty()) return
         for (copy in copies) {
             synchronized(watchers) { watchers.remove(copy.folder)?.stopWatching() }
+            versions.keys.removeAll { it.parentFile == copy.folder }
             copy.folder.deleteRecursively()
         }
         _changes.value++
@@ -203,7 +232,7 @@ class LocalCopies @Inject constructor(
     }
 }
 
-/** One cached copy: its folder, when it was last used, its size, and whether it is still being downloaded. */
+/** One cached copy: its folder, when it was last used, its size, and whether a download or unsaved edit protects it. */
 data class CachedCopy(val folder: File, val lastUsed: Long, val size: Long, val downloading: Boolean)
 
 object CachePolicy {
