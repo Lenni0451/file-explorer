@@ -258,10 +258,12 @@ class SettingsRepository @Inject constructor(
             apkDirectInstall = p[Keys.APK_DIRECT_INSTALL] ?: d.apkDirectInstall,
             networkThumbnails = p[Keys.NETWORK_THUMBNAILS] ?: d.networkThumbnails,
             builtInTextEditor = p[Keys.BUILT_IN_TEXT] ?: d.builtInTextEditor,
+            builtInPdfViewer = p[Keys.BUILT_IN_PDF] ?: d.builtInPdfViewer,
         )
     }.distinctUntilChanged()
 
     suspend fun setBuiltInTextEditor(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_TEXT] = value }
+    suspend fun setBuiltInPdfViewer(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_PDF] = value }
 
     // --- Text editor ---
 
@@ -435,6 +437,7 @@ class SettingsRepository @Inject constructor(
         val BUILT_IN_IMAGES = booleanPreferencesKey("viewer.images")
         val BUILT_IN_PLAYER = booleanPreferencesKey("viewer.player")
         val BUILT_IN_TEXT = booleanPreferencesKey("viewer.text")
+        val BUILT_IN_PDF = booleanPreferencesKey("viewer.pdf")
         val EDITOR_WORD_WRAP = booleanPreferencesKey("editor.word_wrap")
         val EDITOR_LINE_NUMBERS = booleanPreferencesKey("editor.line_numbers")
         val EDITOR_FONT_SIZE = intPreferencesKey("editor.font_size")

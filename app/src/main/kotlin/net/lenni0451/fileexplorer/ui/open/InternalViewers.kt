@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Notes
+import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -39,6 +40,8 @@ sealed interface OpenAction {
     data class EditText(val file: VfsPath, val line: Int = 0, val find: String? = null) : OpenAction
 
     data class EditHex(val file: VfsPath) : OpenAction
+
+    data class ShowPdf(val file: VfsPath) : OpenAction
 }
 
 /**
@@ -50,6 +53,7 @@ enum class InternalViewer(@StringRes val label: Int, val icon: ImageVector) {
     IMAGE_VIEWER(R.string.viewer_image_viewer, Icons.Outlined.Image),
     PLAYER(R.string.viewer_player, Icons.Outlined.PlayCircle),
     HEX_EDITOR(R.string.viewer_hex_editor, Icons.Outlined.Tag),
+    PDF_VIEWER(R.string.viewer_pdf, Icons.Outlined.PictureAsPdf),
     ;
 
     val component: String get() = PREFIX + name
@@ -62,10 +66,12 @@ enum class InternalViewer(@StringRes val label: Int, val icon: ImageVector) {
         HEX_EDITOR -> true
         IMAGE_VIEWER -> mime.startsWith("image/")
         PLAYER -> mime.startsWith("audio/") || mime.startsWith("video/")
+        PDF_VIEWER -> mime == PDF_MIME
     }
 
     companion object {
         private const val PREFIX = "internal:"
+        const val PDF_MIME = "application/pdf"
         private val TEXT_MIMES = setOf("application/json", "application/xml", "application/javascript", "application/x-subrip", "application/x-sh")
 
         fun of(component: String): InternalViewer? =
@@ -118,6 +124,7 @@ class InternalViewers @Inject constructor(
         when (viewer) {
             InternalViewer.TEXT_EDITOR -> actions.emit(OpenAction.EditText(entry.path))
             InternalViewer.HEX_EDITOR -> actions.emit(OpenAction.EditHex(entry.path))
+            InternalViewer.PDF_VIEWER -> actions.emit(OpenAction.ShowPdf(entry.path))
             InternalViewer.IMAGE_VIEWER -> actions.emit(OpenAction.ShowImage(parent, entry.path))
             InternalViewer.PLAYER -> {
                 val isMedia = entry.kind == FileKind.AUDIO || entry.kind == FileKind.VIDEO

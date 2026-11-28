@@ -40,7 +40,9 @@ class FileOpener @Inject constructor(
         browse: ((VfsPath) -> Unit)? = null,
     ) {
         val enabled = settings.viewers.first()
-        val viewer = when (entry.kind) {
+        val viewer = if (entry.mimeType == InternalViewer.PDF_MIME) {
+            InternalViewer.PDF_VIEWER.takeIf { enabled.builtInPdfViewer }
+        } else when (entry.kind) {
             FileKind.IMAGE -> InternalViewer.IMAGE_VIEWER.takeIf { enabled.builtInImageViewer }
             FileKind.AUDIO, FileKind.VIDEO -> InternalViewer.PLAYER.takeIf { enabled.builtInPlayer }
             FileKind.TEXT, FileKind.CODE -> InternalViewer.TEXT_EDITOR.takeIf { enabled.builtInTextEditor }

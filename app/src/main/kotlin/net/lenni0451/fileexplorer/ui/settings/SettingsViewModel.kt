@@ -82,6 +82,7 @@ class SettingsViewModel @Inject constructor(
     fun setBuiltInPlayer(value: Boolean) = viewModelScope.launch { settings.setBuiltInPlayer(value) }
     fun setBuiltInTextEditor(value: Boolean) = viewModelScope.launch { settings.setBuiltInTextEditor(value) }
     fun setBrowseArchives(value: Boolean) = viewModelScope.launch { settings.setBrowseArchives(value) }
+    fun setBuiltInPdfViewer(value: Boolean) = viewModelScope.launch { settings.setBuiltInPdfViewer(value) }
     fun setApkDirectInstall(value: Boolean) = viewModelScope.launch { settings.setApkDirectInstall(value) }
     fun setNetworkThumbnails(value: Boolean) = viewModelScope.launch { settings.setNetworkThumbnails(value) }
 

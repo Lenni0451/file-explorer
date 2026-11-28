@@ -27,6 +27,7 @@ import net.lenni0451.fileexplorer.MainViewModel
 import net.lenni0451.fileexplorer.core.ui.theme.FileExplorerTheme
 import net.lenni0451.fileexplorer.core.ui.theme.isDarkTheme
 import net.lenni0451.fileexplorer.navigation.HexEditorRoute
+import net.lenni0451.fileexplorer.navigation.PdfViewerRoute
 import net.lenni0451.fileexplorer.navigation.ImageViewerRoute
 import net.lenni0451.fileexplorer.navigation.TextEditorRoute
 import net.lenni0451.fileexplorer.navigation.back
@@ -35,6 +36,7 @@ import net.lenni0451.fileexplorer.ui.archive.ArchivePasswordHost
 import net.lenni0451.fileexplorer.ui.editor.HexEditorScreen
 import net.lenni0451.fileexplorer.ui.editor.TextEditorScreen
 import net.lenni0451.fileexplorer.ui.image.ImageViewerScreen
+import net.lenni0451.fileexplorer.ui.pdf.PdfViewerScreen
 import net.lenni0451.fileexplorer.ui.open.DownloadHost
 import net.lenni0451.fileexplorer.ui.open.InternalViewer
 import net.lenni0451.fileexplorer.ui.openwith.OpenWithHost
@@ -78,6 +80,7 @@ class SystemViewers @Inject constructor(@ApplicationContext private val context:
             InternalViewer.IMAGE_VIEWER to ".ImageViewerAlias",
             InternalViewer.PLAYER to ".PlayerAlias",
             InternalViewer.HEX_EDITOR to ".HexEditorAlias",
+            InternalViewer.PDF_VIEWER to ".PdfViewerAlias",
         )
 
         fun aliasName(context: Context, viewer: InternalViewer) = context.packageName + aliases.getValue(viewer)
@@ -139,6 +142,7 @@ class ViewerActivity : ComponentActivity() {
                 val start: Any = when (viewer) {
                     InternalViewer.TEXT_EDITOR -> TextEditorRoute(path.toString(), title)
                     InternalViewer.HEX_EDITOR -> HexEditorRoute(path.toString(), title)
+                    InternalViewer.PDF_VIEWER -> PdfViewerRoute(path.toString(), title)
                     else -> ImageViewerRoute((path.parent ?: path).toString(), path.toString())
                 }
                 val close = { entry: androidx.navigation.NavBackStackEntry ->
@@ -158,6 +162,7 @@ class ViewerActivity : ComponentActivity() {
                         )
                     }
                     composable<ImageViewerRoute> { entry -> ImageViewerScreen(onBack = { close(entry) }) }
+                    composable<PdfViewerRoute> { entry -> PdfViewerScreen(onBack = { close(entry) }) }
                 }
                 ArchivePasswordHost()
                 DownloadHost()

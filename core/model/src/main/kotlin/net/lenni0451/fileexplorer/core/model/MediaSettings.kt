@@ -12,6 +12,8 @@ data class ViewerSettings(
     val networkThumbnails: Boolean = true,
     /** Tapping a text file opens the built-in text editor instead of the "Open with" chooser. */
     val builtInTextEditor: Boolean = true,
+    /** Tapping a PDF opens the built-in viewer instead of the "Open with" chooser. */
+    val builtInPdfViewer: Boolean = true,
 )
 
 /** The built-in text editor. [fontSize] in sp. */

@@ -450,6 +450,17 @@
     <string name="settings_viewer_player">Built-in media player</string>
     <string name="settings_viewer_player_summary">Play audio and video with File Explorer</string>
     <string name="settings_viewer_text">Built-in text editor</string>
+    <string name="settings_viewer_pdf">Built-in PDF viewer</string>
+    <string name="settings_viewer_pdf_summary">Open PDF documents in File Explorer</string>
+    <string name="viewer_pdf">PDF viewer</string>
+    <string name="pdf_go_to_page">Go to page</string>
+    <string name="pdf_go">Go</string>
+    <string name="pdf_page_range">Page (1–%1$d)</string>
+    <string name="pdf_page_of">%1$d / %2$d</string>
+    <string name="pdf_failed">The document can\'t be shown: %1$s</string>
+    <string name="pdf_protected">This document is protected with a password.</string>
+    <string name="pdf_password_title">Password for this document</string>
+    <string name="pdf_protected_unsupported">This document is protected with a password, which Android before version 15 can\'t open here. Another app may be able to.</string>
     <string name="settings_viewer_text_summary">Open text and code files in File Explorer\'s editor</string>
     <string name="settings_viewer_archives">Browse archives</string>
     <string name="settings_viewer_archives_summary">Open zip, 7z, tar and rar files like folders</string>

@@ -403,6 +403,14 @@ fun SettingsCategoryScreen(
                 }
                 item {
                     SettingsSwitchItem(
+                        title = stringResource(R.string.settings_viewer_pdf),
+                        summary = stringResource(R.string.settings_viewer_pdf_summary),
+                        checked = viewers.builtInPdfViewer,
+                        onCheckedChange = viewModel::setBuiltInPdfViewer,
+                    )
+                }
+                item {
+                    SettingsSwitchItem(
                         title = stringResource(R.string.settings_viewer_archives),
                         summary = stringResource(R.string.settings_viewer_archives_summary),
                         checked = viewers.browseArchives,

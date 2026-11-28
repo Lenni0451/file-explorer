@@ -192,6 +192,21 @@
             </intent-filter>
         </activity-alias>
 
+        <activity-alias
+            android:name=".PdfViewerAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/viewer_pdf"
+            android:targetActivity=".ui.external.ViewerActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- Own task, so a video in Picture-in-Picture floats over the browser instead of taking it along. -->
         <activity
             android:name=".ui.player.PlayerActivity"

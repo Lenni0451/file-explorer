@@ -26,6 +26,7 @@ import net.lenni0451.fileexplorer.ui.editor.HexEditorScreen
 import net.lenni0451.fileexplorer.ui.editor.TextEditorScreen
 import net.lenni0451.fileexplorer.ui.open.FileOpener
 import net.lenni0451.fileexplorer.ui.open.OpenAction
+import net.lenni0451.fileexplorer.ui.pdf.PdfViewerScreen
 import net.lenni0451.fileexplorer.ui.search.SearchScreen
 import net.lenni0451.fileexplorer.ui.server.ServerScreen
 import net.lenni0451.fileexplorer.ui.settings.DefaultAppsScreen
@@ -108,6 +109,10 @@ data class ImageViewerRoute(val container: String, val path: String)
 /** [line] (1-based, 0 for none) and [find]: where to open, e.g. a match of a content search. */
 data class TextEditorRoute(val path: String, val title: String? = null, val line: Int = 0, val find: String? = null)
 
+/** [title] replaces the file name, as for [TextEditorRoute]. */
+@Serializable
+data class PdfViewerRoute(val path: String, val title: String? = null)
+
 @Serializable
 data class HexEditorRoute(val path: String, val title: String? = null)
 
@@ -161,6 +166,7 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
                 is OpenAction.Browse -> navController.navigate(BrowserRoute(action.path.toString()))
                 is OpenAction.EditText -> navController.navigate(TextEditorRoute(action.file.toString(), line = action.line, find = action.find))
                 is OpenAction.EditHex -> navController.navigate(HexEditorRoute(action.file.toString()))
+                is OpenAction.ShowPdf -> navController.navigate(PdfViewerRoute(action.file.toString()))
             }
         }
     }
@@ -278,6 +284,9 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
                 onBack = { navController.back(entry) },
                 onOpenHex = { path, title -> navController.navigate(HexEditorRoute(path.toString(), title)) },
             )
+        }
+        composable<PdfViewerRoute> { entry ->
+            PdfViewerScreen(onBack = { navController.back(entry) })
         }
         composable<HexEditorRoute> { entry ->
             HexEditorScreen(
