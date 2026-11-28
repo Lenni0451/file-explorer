@@ -69,6 +69,8 @@ data class PropertiesState(
     val checksumsRunning: Boolean = false,
     /** "FAT32", "exFAT", ... for a single local item. */
     val fileSystem: String? = null,
+    /** Where a single symbolic link points; empty if that can't be told, null for anything else. */
+    val linkTarget: String? = null,
     /** Metadata of a single picture (size in pixels, camera, place, ...); empty for anything else. */
     val photo: List<PhotoDetail> = emptyList(),
 )
@@ -89,6 +91,10 @@ class PropertiesViewModel @Inject constructor(
             val fileSystem = entries.singleOrNull()?.path?.takeIf { it.scheme == VfsPath.SCHEME_FILE }
                 ?.let { FileSystemTypes.displayName(it.path) }
             _state.update { it.copy(entries = entries, fileSystem = fileSystem) }
+            entries.singleOrNull()?.takeIf { it.isSymlink }?.let { link ->
+                val target = runCatching { registry.fileSystemFor(link.path).linkTarget(link.path) }.getOrNull()
+                _state.update { it.copy(linkTarget = target.orEmpty()) }
+            }
             entries.singleOrNull()?.let { entry ->
                 val photo = runCatching { PhotoDetails.read(registry, entry) }.getOrDefault(emptyList())
                 if (photo.isNotEmpty()) _state.update { it.copy(photo = photo) }
@@ -96,22 +102,24 @@ class PropertiesViewModel @Inject constructor(
             var bytes = 0L
             var files = 0
             var folders = 0
-            suspend fun walk(entry: FileEntry) {
+            suspend fun walk(entry: FileEntry, selected: Boolean) {
                 ensureActive()
-                if (entry.isDirectory) {
+                // Links inside the selection aren't followed (their target is elsewhere, and one pointing back up
+                // would never end); a selected link shows what it leads to.
+                if (entry.isDirectory && (selected || !entry.isSymlink)) {
                     folders++
                     val children = try {
                         registry.fileSystemFor(entry.path).list(entry.path)
                     } catch (_: VfsException) {
                         emptyList()
                     }
-                    children.forEach { walk(it) }
+                    children.forEach { walk(it, selected = false) }
                 } else {
                     files++
                     bytes += entry.size.coerceAtLeast(0)
                 }
             }
-            entries.forEach { walk(it) }
+            entries.forEach { walk(it, selected = true) }
             // The selected folders themselves aren't "contents".
             val ownFolders = entries.count { it.isDirectory }
             _state.update { it.copy(totalBytes = bytes, files = files, folders = folders - ownFolders) }
@@ -169,6 +177,9 @@ fun PropertiesSheet(
             if (single != null) {
                 PropRow(R.string.props_location, single.path.parent?.path ?: "/")
                 PropRow(R.string.props_type, if (single.isDirectory) stringResource(R.string.props_type_folder) else single.mimeType)
+                state.linkTarget?.let { target ->
+                    PropRow(R.string.props_link_target, target.ifEmpty { stringResource(R.string.props_link_target_unknown) })
+                }
             }
             val total = state.totalBytes
             PropRow(

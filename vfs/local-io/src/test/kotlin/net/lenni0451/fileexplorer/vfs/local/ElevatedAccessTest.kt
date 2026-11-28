@@ -16,6 +16,7 @@ class ElevatedAccessTest {
         private val file = ElevatedEntry("a.txt", false, 3, 1000, false, true, null)
         override fun list(path: String) = listOf(file).also { calls += "list $path" }
         override fun stat(path: String) = file.takeIf { path.endsWith("/a.txt") }.also { calls += "stat $path" }
+        override fun readLink(path: String) = "/elsewhere".also { calls += "readlink $path" }
         override fun openRead(path: String, offset: Long): InputStream = ByteArrayInputStream("abc".toByteArray()).also { calls += "read $path" }
         override fun openWrite(path: String, append: Boolean): OutputStream = OutputStream.nullOutputStream().also { calls += "write $path" }
         override fun createDirectory(path: String) { calls += "mkdir $path" }
@@ -57,6 +58,19 @@ class ElevatedAccessTest {
             "rename /storage/emulated/0/Download/x -> ${data.path}/x",
             "delete ${data.path}/b.txt",
         ).inOrder()
+    }
+
+    @Test
+    fun linkTargetsAreReadAsWritten() = runBlocking {
+        val folder = java.nio.file.Files.createTempDirectory("links")
+        val link = java.nio.file.Files.createSymbolicLink(folder.resolve("link"), java.nio.file.Path.of("../missing"))
+        val fs = LocalFileSystem(ElevatedAccess.NONE)
+        assertThat(fs.linkTarget(VfsPath.local(link.toString()))).isEqualTo("../missing")
+        assertThat(fs.linkTarget(VfsPath.local(folder.toString()))).isNull()
+        java.nio.file.Files.delete(link)
+        java.nio.file.Files.delete(folder)
+        // Restricted folders are asked with more rights.
+        assertThat(LocalFileSystem { FakeElevated() }.linkTarget(data.child("link"))).isEqualTo("/elsewhere")
     }
 
     @Test

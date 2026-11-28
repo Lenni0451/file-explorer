@@ -10,6 +10,9 @@ import java.io.OutputStream
 interface ElevatedFiles {
     fun list(path: String): List<ElevatedEntry>
     fun stat(path: String): ElevatedEntry?
+
+    /** What the symbolic link [path] points to, or null if it isn't one (or can't be read). */
+    fun readLink(path: String): String?
     fun openRead(path: String, offset: Long): InputStream
     fun openWrite(path: String, append: Boolean): OutputStream
     fun createDirectory(path: String)

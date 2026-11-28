@@ -256,6 +256,12 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
             return ftp.listFiles()?.firstOrNull { it?.name == path.name }?.let { entry(path, it) }
         }
 
+        // Only the classic LIST says where a link points.
+        override suspend fun linkTarget(path: VfsPath): String? = withFtp(path) { ftp, _ ->
+            val parent = path.parent?.takeIf { ftp.changeWorkingDirectory(it.path) } ?: return@withFtp null
+            ftp.listFiles()?.firstOrNull { it?.name == path.name }?.link
+        }
+
         override suspend fun createDirectory(path: VfsPath) = withFtp(path) { ftp, features ->
             if (!ftp.makeDirectory(path.path)) {
                 if (statWith(ftp, features, path) != null) throw VfsException.AlreadyExists(path)

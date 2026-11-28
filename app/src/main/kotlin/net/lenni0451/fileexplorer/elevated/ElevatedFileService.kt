@@ -51,6 +51,9 @@ class ElevatedFileService() : IElevatedFileService.Stub() {
         return bytes.toByteArray()
     }
 
+    override fun readLink(path: String): String? =
+        runCatching { Files.readSymbolicLink(File(path).toPath()).toString() }.getOrNull()
+
     override fun openRead(path: String): ParcelFileDescriptor {
         val file = File(path)
         if (!file.exists()) throw fail("notfound", path)

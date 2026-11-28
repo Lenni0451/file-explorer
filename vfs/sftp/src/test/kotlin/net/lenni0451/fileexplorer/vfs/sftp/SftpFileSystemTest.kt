@@ -104,6 +104,8 @@ class SftpFileSystemTest {
         assertThat(directory.isSymlink).isTrue()
         assertThat(directory.isDirectory).isTrue()
         assertThat(fs.stat(path("/dangling"))!!.isSymlink).isTrue()
+        assertThat(fs.linkTarget(path("/link"))).endsWith("target")
+        assertThat(fs.linkTarget(path("/dangling"))).endsWith("missing")
 
         fs.delete(path("/link"))
         fs.delete(path("/dangling"))

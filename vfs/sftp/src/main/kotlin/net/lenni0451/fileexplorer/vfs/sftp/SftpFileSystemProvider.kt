@@ -175,6 +175,8 @@ class SftpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPr
             null
         }
 
+        override suspend fun linkTarget(path: VfsPath): String = withSftp(path) { sftp -> sftp.readlink(path.path) }
+
         override suspend fun createDirectory(path: VfsPath) = withSftp(path) { sftp ->
             if (sftp.statExistence(path.path) != null) throw VfsException.AlreadyExists(path)
             sftp.mkdir(path.path)

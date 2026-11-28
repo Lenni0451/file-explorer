@@ -49,6 +49,9 @@ interface FileSystem {
 
     /** [path] with every symbolic link in it resolved, or null if it doesn't exist or this can't be told for sure. */
     suspend fun realPath(path: VfsPath): VfsPath? = null
+
+    /** What the symbolic link at [path] points to, as written in it; null if this file system can't tell. */
+    suspend fun linkTarget(path: VfsPath): String? = null
     suspend fun createDirectory(path: VfsPath)
     suspend fun createFile(path: VfsPath)
 

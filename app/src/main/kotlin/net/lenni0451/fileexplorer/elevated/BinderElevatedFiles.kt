@@ -30,6 +30,8 @@ internal class BinderElevatedFiles(private val service: IElevatedFileService) : 
         service.stat(path)?.let { ElevatedProtocol.readEntry(DataInputStream(ByteArrayInputStream(it))) }
     }
 
+    override fun readLink(path: String): String? = call(path) { service.readLink(path) }
+
     override fun openRead(path: String, offset: Long): InputStream = call(path) {
         ParcelFileDescriptor.AutoCloseInputStream(service.openRead(path)).also {
             if (offset > 0) (it as FileInputStream).channel.position(offset)

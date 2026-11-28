@@ -906,6 +906,8 @@
     <string name="server_follow_links">Follow links that lead outside</string>
     <string name="server_follow_links_summary">Symbolic links pointing out of the shared folder give access to what they point to</string>
     <string name="file_link">Link</string>
+    <string name="props_link_target">Link target</string>
+    <string name="props_link_target_unknown">Unknown</string>
     <string name="server_anonymous">Allow access without password</string>
     <string name="server_anonymous_summary">Anyone in the network can connect</string>
     <string name="server_username">User name</string>

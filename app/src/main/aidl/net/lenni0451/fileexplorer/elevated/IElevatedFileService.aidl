@@ -19,6 +19,9 @@ interface IElevatedFileService {
     void rename(String from, String to) = 8;
     long usableSpace(String path) = 9;
 
+    /** The target of a symbolic link, or null. */
+    String readLink(String path) = 10;
+
     /** Shizuku calls this transaction to stop the service. */
     void destroy() = 16777114;
 }

@@ -133,6 +133,13 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
         else runCatching { VfsPath.local(path.toFile().toPath().toRealPath().toString()) }.getOrNull()
     }
 
+    override suspend fun linkTarget(path: VfsPath): String? = io {
+        elevatedFor(path)?.let { return@io it.readLink(path.path) }
+        runCatching { Files.readSymbolicLink(path.toFile().toPath()).toString() }.getOrNull()
+            // A link in a folder the app can't look into: ask with more rights if possible.
+            ?: elevated.current()?.readLink(path.path)
+    }
+
     override suspend fun createDirectory(path: VfsPath) = io {
         elevatedFor(path)?.let { return@io it.createDirectory(path.path) }
         orElevated({
