@@ -465,6 +465,10 @@
     <string name="settings_viewer_archives">Browse archives</string>
     <string name="settings_viewer_archives_summary">Open zip, 7z, tar and rar files like folders</string>
     <string name="action_show">Show</string>
+    <string name="settings_two_panes">Two panes on wide screens</string>
+    <string name="settings_two_panes_summary">Show two folders side by side on tablets, foldables and phones in landscape</string>
+    <string name="action_copy_to_other_pane">Copy to other side</string>
+    <string name="action_move_to_other_pane">Move to other side</string>
     <string name="apps_title">Apps</string>
     <string name="apps_subtitle">Installed apps, saving APKs</string>
     <string name="apps_search_hint">Search apps</string>

@@ -288,6 +288,15 @@ fun SettingsCategoryScreen(
                         dismissLabel = close,
                     )
                 }
+                item {
+                    val twoPanes by viewModel.twoPanes.collectAsStateWithLifecycle()
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.settings_two_panes),
+                        summary = stringResource(R.string.settings_two_panes_summary),
+                        checked = twoPanes,
+                        onCheckedChange = viewModel::setTwoPanes,
+                    )
+                }
             }
 
             SettingsCategory.OPERATIONS -> {

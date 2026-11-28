@@ -1,5 +1,13 @@
 package net.lenni0451.fileexplorer.ui.browser
 
+import androidx.compose.foundation.gestures.awaitFirstDown
+
+import androidx.compose.foundation.gestures.awaitEachGesture
+
+import androidx.compose.ui.input.pointer.PointerEventPass
+
+import androidx.compose.ui.input.pointer.pointerInput
+
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
@@ -150,6 +158,20 @@ import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.WifiTethering
 import androidx.compose.material.icons.outlined.DonutLarge
 
+/**
+ * How a browser shown as one of two panes side by side behaves. [active] is the pane that back presses go to;
+ * touching a pane makes it the active one. [other] is the folder of the other pane, when files can go there.
+ */
+class BrowserPane(
+    val active: Boolean,
+    val onActivate: () -> Unit,
+    val other: VfsPath?,
+    /** The back arrow leaves both panes: only one of them shows it. */
+    val showBack: Boolean,
+    /** Running operations are shown once, not in both panes. */
+    val showOperations: Boolean,
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrowserScreen(
@@ -162,6 +184,7 @@ fun BrowserScreen(
     onSetUpElevatedAccess: (() -> Unit)? = null,
     /** Opens the storage tools for the given folder; null hides the menu entry. */
     onStorageTools: ((VfsPath) -> Unit)? = null,
+    pane: BrowserPane? = null,
     viewModel: BrowserViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -216,7 +239,7 @@ fun BrowserScreen(
         pruneFolders()
     }
 
-    PredictiveBackHandler(enabled = canHandleBack) { events ->
+    PredictiveBackHandler(enabled = canHandleBack && pane?.active != false) { events ->
         // A new gesture while the previous one is still settling: jump to where that one was going.
         // (Not the transition's targetState: while reverting a cancelled gesture that still names the folder
         // the gesture previewed.)
@@ -333,7 +356,7 @@ fun BrowserScreen(
                     isBookmarked = isBookmarked,
                     canWrite = state.canWrite,
                     onExtractAll = viewModel.currentArchive?.let { archive -> { dialog = BrowserDialog.Extract(archive.toString()) } },
-                    onBack = onExit,
+                    onBack = onExit.takeIf { pane?.showBack != false },
                     onViewOptions = { showViewSheet = true },
                     onNewFolder = { dialog = BrowserDialog.NewFolder },
                     onNewFile = { dialog = BrowserDialog.NewFile },
@@ -373,6 +396,8 @@ fun BrowserScreen(
                             onOpenWith = { single?.let { viewModel.openWithChooser(it) }; viewModel.clearSelection() },
                             onOpenAs = { single?.let { dialog = BrowserDialog.OpenAs(it.path.toString()) } },
                             onProperties = { propertiesFor = selected.map { it.path.toString() } },
+                            onCopyToOther = pane?.other?.let { other -> { viewModel.transferSelection(other, move = false) } },
+                            onMoveToOther = pane?.other?.takeIf { state.selectionWritable }?.let { other -> { viewModel.transferSelection(other, move = true) } },
                             onBookmark = { single?.let { viewModel.toggleBookmark(it.path) }; viewModel.clearSelection() },
                             onAddToHome = {
                                 single?.let {
@@ -391,15 +416,23 @@ fun BrowserScreen(
                 }
             }
         },
-        floatingActionButton = { OperationsIndicator() },
+        floatingActionButton = { if (pane?.showOperations != false) OperationsIndicator() },
         snackbarHost = { SnackbarHost(snackbar) },
+        modifier = if (pane == null) Modifier else Modifier.pointerInput(pane.onActivate) {
+            // Seen before anything inside handles it, and left for them: any touch makes this pane the active one.
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                pane.onActivate()
+            }
+        },
     ) { padding ->
         // Landscape: the navigation bar (or a display cutout) sits at the side.
         Column(Modifier.padding(top = padding.calculateTopPadding()).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).fillMaxSize()) {
             Crossfade(header.crumbs, animationSpec = headerSpec, label = "crumbs") { crumbs ->
                 Breadcrumbs(crumbs, onClick = viewModel::navigateTo)
             }
-            HorizontalDivider()
+            // Of two panes, the active one is marked by a line in the accent color.
+            if (pane?.active == true) HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.primary) else HorizontalDivider()
             transition.AnimatedContent(
                 transitionSpec = {
                     // Same full slide as screen navigation. The folder being left always stays on top when going
@@ -650,7 +683,7 @@ private fun BrowserTopBar(
     isBookmarked: Boolean,
     canWrite: Boolean,
     onExtractAll: (() -> Unit)?,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onViewOptions: () -> Unit,
     onNewFolder: () -> Unit,
     onNewFile: () -> Unit,
@@ -665,8 +698,10 @@ private fun BrowserTopBar(
     TopAppBar(
         title = { Crossfade(title, animationSpec = titleSpec, label = "title") { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
         navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                }
             }
         },
         actions = {
@@ -774,6 +809,8 @@ private fun SelectionMoreMenu(
     onOpenWith: () -> Unit,
     onOpenAs: () -> Unit,
     onProperties: () -> Unit,
+    onCopyToOther: (() -> Unit)?,
+    onMoveToOther: (() -> Unit)?,
     onBookmark: () -> Unit,
     onAddToHome: () -> Unit,
 ) {
@@ -783,6 +820,8 @@ private fun SelectionMoreMenu(
     Box {
         ActionButton(R.string.action_more_short, Icons.Outlined.MoreHoriz, onClick = { menu = true })
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            if (onCopyToOther != null) MenuItem(R.string.action_copy_to_other_pane, Icons.Outlined.ContentCopy) { menu = false; onCopyToOther() }
+            if (onMoveToOther != null) MenuItem(R.string.action_move_to_other_pane, Icons.Outlined.DriveFileMove) { menu = false; onMoveToOther() }
             if (canQueue) {
                 MenuItem(R.string.action_play_next, Icons.AutoMirrored.Outlined.PlaylistPlay) { menu = false; onPlayNext() }
                 MenuItem(R.string.action_add_to_queue, Icons.AutoMirrored.Outlined.PlaylistAdd) { menu = false; onAddToQueue() }

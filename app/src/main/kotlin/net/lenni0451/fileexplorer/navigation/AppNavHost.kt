@@ -18,6 +18,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import androidx.navigation.compose.rememberNavController
 import kotlinx.serialization.Serializable
+import net.lenni0451.fileexplorer.ui.browser.BrowserPanes
 import net.lenni0451.fileexplorer.ui.browser.BrowserScreen
 import net.lenni0451.fileexplorer.ui.connections.ConnectionEditScreen
 import net.lenni0451.fileexplorer.ui.home.HomeScreen
@@ -219,14 +220,18 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
             ConnectionEditScreen(onDone = { navController.back(entry) })
         }
         composable<BrowserRoute> { entry ->
-            BrowserScreen(
-                onExit = { navController.back(entry) },
-                onSearch = { navController.navigate(SearchRoute(it.toString())) },
-                onEditConnection = { navController.navigate(ConnectionEditRoute(it)) },
-                onShareOnNetwork = { navController.navigate(ServerRoute(share = it.toString())) },
-                onSetUpElevatedAccess = { navController.navigate(ElevatedAccessRoute) },
-                onStorageTools = { navController.navigate(StorageToolsRoute(it.toString())) },
-            )
+            BrowserPanes(entry) { pane, viewModel ->
+                BrowserScreen(
+                    onExit = { navController.back(entry) },
+                    onSearch = { navController.navigate(SearchRoute(it.toString())) },
+                    onEditConnection = { navController.navigate(ConnectionEditRoute(it)) },
+                    onShareOnNetwork = { navController.navigate(ServerRoute(share = it.toString())) },
+                    onSetUpElevatedAccess = { navController.navigate(ElevatedAccessRoute) },
+                    onStorageTools = { navController.navigate(StorageToolsRoute(it.toString())) },
+                    pane = pane,
+                    viewModel = viewModel,
+                )
+            }
         }
         composable<SettingsRoute> { entry ->
             SettingsScreen(

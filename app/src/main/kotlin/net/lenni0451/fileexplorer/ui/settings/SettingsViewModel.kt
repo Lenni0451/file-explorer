@@ -109,5 +109,7 @@ class SettingsViewModel @Inject constructor(
     fun updateGlobalViewOptions(transform: (ViewOptions) -> ViewOptions) =
         viewModelScope.launch { viewOptions.updateGlobal(transform) }
     fun setBackBehavior(value: BackBehavior) = viewModelScope.launch { settings.setBackBehavior(value) }
+    val twoPanes: StateFlow<Boolean> = settings.twoPanes.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    fun setTwoPanes(value: Boolean) = viewModelScope.launch { settings.setTwoPanes(value) }
     fun setViewSheetTab(value: ViewSheetTab) = viewModelScope.launch { settings.setViewSheetTab(value) }
 }

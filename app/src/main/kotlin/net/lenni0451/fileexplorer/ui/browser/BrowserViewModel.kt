@@ -245,7 +245,21 @@ class BrowserViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    /** The second of two panes side by side: it opens where it was last, and remembers that. */
+    val isSecondPane: Boolean = savedStateHandle.get<Boolean>(KEY_SECOND_PANE) == true
+
     init {
+        if (isSecondPane) {
+            viewModelScope.launch {
+                // Only when starting fresh: after rotation or process death the pane's own history is back.
+                if (savedStateHandle.get<ArrayList<String>>(KEY_HISTORY) == null) {
+                    settings.secondPanePath.first()?.let { runCatching { VfsPath.parse(it) }.getOrNull() }?.let { last ->
+                        if (last != current.value) history.value = listOf(last)
+                    }
+                }
+                current.collect { settings.setSecondPanePath(it.toString()) }
+            }
+        }
         viewModelScope.launch {
             history.collect { savedStateHandle[KEY_HISTORY] = ArrayList(it.map(VfsPath::toString)) }
         }
@@ -611,6 +625,14 @@ class BrowserViewModel @Inject constructor(
 
     fun clearClipboard() = clipboard.clear()
 
+    /** Copies (or moves) the selection straight into [destination]: the folder of the other pane. */
+    fun transferSelection(destination: VfsPath, move: Boolean) {
+        val sources = selection.value.toList()
+        if (sources.isEmpty() || destination == current.value) return
+        operations.start(if (move) OperationRequest.Move(sources, destination) else OperationRequest.Copy(sources, destination))
+        selection.value = emptySet()
+    }
+
     // --- Opening & bookmarks ---
 
     /** Tap on a file: built-in viewer or default app. */
@@ -749,6 +771,9 @@ class BrowserViewModel @Inject constructor(
 }
 
 /** Audio and video files the player can queue (streaming from other locations isn't supported yet). */
+/** Set in a browser's arguments: it is the second of two panes (see [BrowserViewModel.isSecondPane]). */
+internal const val KEY_SECOND_PANE = "secondPane"
+
 fun isQueueable(entry: FileEntry): Boolean =
     !entry.isDirectory && (entry.kind == FileKind.AUDIO || entry.kind == FileKind.VIDEO) &&
         (entry.path.scheme == VfsPath.SCHEME_FILE || RemotePaths.isRemote(entry.path))

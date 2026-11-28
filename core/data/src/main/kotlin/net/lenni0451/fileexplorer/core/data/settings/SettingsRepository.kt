@@ -102,6 +102,14 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setBackBehavior(value: BackBehavior) = dataStore.edit { it[Keys.BACK_BEHAVIOR] = value.name }
 
+    /** Two folders side by side when the window is wide enough (tablets, foldables, phones in landscape). */
+    val twoPanes: Flow<Boolean> = dataStore.data.map { it[Keys.TWO_PANES] ?: true }.distinctUntilChanged()
+    suspend fun setTwoPanes(value: Boolean) = dataStore.edit { it[Keys.TWO_PANES] = value }
+
+    /** The folder the second pane showed last (a VfsPath string), where it opens next time. */
+    val secondPanePath: Flow<String?> = dataStore.data.map { it[Keys.SECOND_PANE_PATH] }.distinctUntilChanged()
+    suspend fun setSecondPanePath(value: String) = dataStore.edit { it[Keys.SECOND_PANE_PATH] = value }
+
     val viewSheetTab: Flow<ViewSheetTab> = dataStore.data
         .map { it[Keys.VIEW_SHEET_TAB].toEnum(ViewSheetTab.FOLDER) }
         .distinctUntilChanged()
@@ -434,6 +442,8 @@ class SettingsRepository @Inject constructor(
         val HOME_HIDDEN_ENTRIES = stringSetPreferencesKey("home.hidden_entries")
 
         val BACK_BEHAVIOR = stringPreferencesKey("browser.back_behavior")
+        val TWO_PANES = booleanPreferencesKey("browser.two_panes")
+        val SECOND_PANE_PATH = stringPreferencesKey("browser.second_pane_path")
         val VIEW_SHEET_TAB = stringPreferencesKey("browser.view_sheet_tab")
         val SEARCH_CONTENTS = booleanPreferencesKey("search.contents")
 
