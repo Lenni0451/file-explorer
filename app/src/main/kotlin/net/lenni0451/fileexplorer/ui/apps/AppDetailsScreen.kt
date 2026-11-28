@@ -1,5 +1,13 @@
 package net.lenni0451.fileexplorer.ui.apps
 
+import net.lenni0451.fileexplorer.elevated.ElevatedState
+import net.lenni0451.fileexplorer.elevated.ElevatedAccessManager
+import net.lenni0451.fileexplorer.core.model.ElevatedMode
+import net.lenni0451.fileexplorer.core.data.settings.SettingsRepository
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.SharingStarted
+import androidx.compose.material.icons.outlined.FolderSpecial
 import android.content.Context
 import android.os.Environment
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -102,11 +110,19 @@ class AppDetailsViewModel @Inject constructor(
     private val installed: InstalledApps,
     private val backups: AppBackups,
     @ApplicationContext private val context: Context,
+    elevated: ElevatedAccessManager,
+    settings: SettingsRepository,
 ) : ViewModel() {
     val packageName: String = savedStateHandle.toRoute<AppDetailsRoute>().packageName
 
     private val _state = MutableStateFlow(AppDetailsState())
     val state: StateFlow<AppDetailsState> = _state.asStateFlow()
+
+    /** Whether apps' private data can be looked into: extended access is connected, and as root. */
+    val hasRootAccess: StateFlow<Boolean> = combine(elevated.state, settings.elevatedMode) { state, mode ->
+        // Shizuku's shell user can't read it.
+        state == ElevatedState.Connected && mode == ElevatedMode.ROOT
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     private val _saved = Channel<VfsPath>(Channel.BUFFERED)
     val saved = _saved.receiveAsFlow()
@@ -186,6 +202,7 @@ fun AppDetailsScreen(onBack: () -> Unit, onOpenFolder: (VfsPath) -> Unit, viewMo
         }
     }
     val app = state.app
+    val hasRootAccess by viewModel.hasRootAccess.collectAsStateWithLifecycle()
     // Uninstalled while shown (by its own Uninstall, usually): nothing left to look at, back to where it came from.
     // Opened for an app that isn't installed at all, the screen says so instead.
     var wasInstalled by rememberSaveable { mutableStateOf(false) }
@@ -209,6 +226,19 @@ fun AppDetailsScreen(onBack: () -> Unit, onOpenFolder: (VfsPath) -> Unit, viewMo
                                 Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.action_more))
                             }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.apps_save_apk)) },
+                                    leadingIcon = { Icon(Icons.Outlined.SaveAlt, contentDescription = null) },
+                                    onClick = { menu = false; viewModel.save() },
+                                )
+                                if (app.canUninstall) {
+                                    val label = if (app.system) R.string.apps_uninstall_updates else R.string.apps_uninstall
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(label)) },
+                                        leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
+                                        onClick = { menu = false; AppIntents.uninstall(context, app.packageName) },
+                                    )
+                                }
                                 // An app in splits can't be installed from its base APK alone: nothing to share.
                                 if (!app.isSplit) {
                                     DropdownMenuItem(
@@ -262,12 +292,15 @@ fun AppDetailsScreen(onBack: () -> Unit, onOpenFolder: (VfsPath) -> Unit, viewMo
                                 if (launch != null) {
                                     add(PackageAction(stringResource(R.string.action_open), Icons.AutoMirrored.Outlined.OpenInNew) { AppIntents.open(context, launch) })
                                 }
-                                add(PackageAction(stringResource(R.string.apps_save_apk), Icons.Outlined.SaveAlt, viewModel::save))
-                                if (app.canUninstall) {
-                                    val label = if (app.system) R.string.apps_uninstall_updates else R.string.apps_uninstall
-                                    add(PackageAction(stringResource(label), Icons.Outlined.Delete) { AppIntents.uninstall(context, app.packageName) })
-                                }
                                 add(PackageAction(stringResource(R.string.apps_system_info), Icons.Outlined.Info) { AppIntents.systemInfo(context, app.packageName) })
+                                val privateData = app.dataDir
+                                if (hasRootAccess && privateData != null) {
+                                    add(
+                                        PackageAction(stringResource(R.string.apps_private_data), Icons.Outlined.FolderSpecial) {
+                                            onOpenFolder(VfsPath.local(privateData))
+                                        },
+                                    )
+                                }
                             },
                         )
                     }

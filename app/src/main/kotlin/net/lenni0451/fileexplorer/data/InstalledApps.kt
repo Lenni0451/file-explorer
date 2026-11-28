@@ -41,6 +41,8 @@ data class AppInfo(
     val apkBytes: Long,
     val minSdk: Int,
     val targetSdk: Int,
+    /** The app's private data folder, which only root can look into. */
+    val dataDir: String? = null,
 ) {
     val canUninstall: Boolean get() = !system || updatedSystem
     val isSplit: Boolean get() = apks.size > 1
@@ -197,6 +199,7 @@ class InstalledApps @Inject constructor(@ApplicationContext private val context:
             apkBytes = apks.sumOf { File(it).length() },
             minSdk = app.minSdkVersion,
             targetSdk = app.targetSdkVersion,
+            dataDir = app.dataDir,
         )
     }
 
