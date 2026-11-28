@@ -195,6 +195,7 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
                     size = if (isDir) -1 else info.standardInformation.endOfFile,
                     lastModified = info.basicInformation.lastWriteTime.toEpochMillis(),
                     isHidden = path.name.startsWith(".") || attrs.has(FileAttributes.FILE_ATTRIBUTE_HIDDEN),
+                    isSymlink = attrs.has(FileAttributes.FILE_ATTRIBUTE_REPARSE_POINT),
                     canWrite = !attrs.has(FileAttributes.FILE_ATTRIBUTE_READONLY),
                 )
             }

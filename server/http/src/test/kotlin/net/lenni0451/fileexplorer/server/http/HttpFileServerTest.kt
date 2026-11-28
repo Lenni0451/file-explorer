@@ -30,6 +30,7 @@ import java.io.File
 import java.io.FilterOutputStream
 import java.io.IOException
 import java.io.OutputStream
+import java.nio.file.Files
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -101,6 +102,36 @@ class HttpFileServerTest {
             generateSequence { zip.nextEntry }.map { it.name to zip.readBytes().decodeToString() }.toList()
         }
         assertThat(names).containsExactly("A/" to "", "A/B/" to "", "A/B/two.txt" to "22", "A/one.txt" to "1")
+    }
+
+    @Test
+    fun linksCannotEscapeSharedFolder() = serve { root ->
+        val outside = tmp.newFolder("outside")
+        val secret = File(outside, "secret.txt").apply { writeText("keep") }
+        File(root, "ordinary.txt").writeText("ordinary")
+        Files.createSymbolicLink(File(root, "link").toPath(), outside.toPath())
+        Files.createSymbolicLink(File(root, "alias.txt").toPath(), secret.toPath())
+
+        for (url in listOf("/file?path=/link/secret.txt", "/raw/link/secret.txt", "/api/list?path=/link", "/file?path=/alias.txt")) {
+            assertThat(client.get(url).status).isEqualTo(HttpStatusCode.Forbidden)
+        }
+        assertThat(client.put("/api/upload?path=/link/new.txt") {
+            header("X-Requested-With", "fe")
+            setBody("bad")
+        }.status).isEqualTo(HttpStatusCode.Forbidden)
+        assertThat(client.post("/api/delete?path=/link/secret.txt") {
+            header("X-Requested-With", "fe")
+        }.status).isEqualTo(HttpStatusCode.Forbidden)
+        val listing = client.get("/api/list?path=/").bodyAsText()
+        assertThat(listing).doesNotContain("link")
+        assertThat(listing).doesNotContain("alias.txt")
+        val bytes = client.get("/zip?path=/").bodyAsBytes()
+        val names = ZipInputStream(bytes.inputStream()).use { zip ->
+            generateSequence { zip.nextEntry }.map { it.name }.toList()
+        }
+        assertThat(names).containsExactly("ordinary.txt")
+        assertThat(secret.readText()).isEqualTo("keep")
+        assertThat(outside.list()).asList().containsExactly("secret.txt")
     }
 
     @Test

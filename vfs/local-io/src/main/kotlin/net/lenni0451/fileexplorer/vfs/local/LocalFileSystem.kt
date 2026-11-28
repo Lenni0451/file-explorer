@@ -36,7 +36,7 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
     override fun fileSystemFor(path: VfsPath): FileSystem = this
 
     override val capabilities: Set<Capability> = setOf(
-        Capability.WRITE, Capability.SEEKABLE_READ, Capability.MOVE_WITHIN, Capability.LOCAL_THUMBNAILS,
+        Capability.WRITE, Capability.SEEKABLE_READ, Capability.SYMLINK_STAT, Capability.MOVE_WITHIN, Capability.LOCAL_THUMBNAILS,
     )
 
     /** Elevated access for [paths] if any of them is out of the app's reach anyway. */
