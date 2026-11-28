@@ -114,3 +114,13 @@ FE_WEBDAV_URL=http://127.0.0.1:8090/dav ./gradlew :vfs:webdav:test
 | `build-logic` | Gradle convention plugins |
 
 See [AGENTS.md](AGENTS.md) for how the code is organized and the conventions it follows.
+
+## License
+
+File Explorer is licensed under the [Apache License 2.0](LICENSE).
+
+The libraries it uses keep their own licenses. Most are Apache 2.0 as well; the others are MIT (Shizuku API,
+mbassador, SLF4J, Checker Framework annotations), BSD 3-Clause (dcerpc, the protobuf runtime of DataStore), 0BSD (XZ for
+Java), the Bouncy Castle License and the [UnRar License](https://github.com/junrar/junrar/blob/master/LICENSE)
+(junrar, which reads RAR archives). The UnRar License is not an open source license in the strict sense: its code
+must not be used to recreate the RAR compression algorithm.
