@@ -29,7 +29,8 @@ services:
       FTP_USER_HOME: /home/test
       FTP_USER_UID: "1000"
       FTP_USER_GID: "1000"
-      ADDED_FLAGS: "--tls=1"
+      # -H: no reverse DNS lookup of clients (it times out in the container and made every login take 4 s).
+      ADDED_FLAGS: "--tls=1 -H"
       # 30000+ is often taken by other local services.
       FTP_PASSIVE_PORTS: "30100:30109"
       TLS_CN: fe-test
