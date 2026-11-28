@@ -42,8 +42,8 @@ data class PreparedApks(val source: FileEntry, val apks: List<File>) {
 /** Why a bundle can't be installed. */
 class UnsupportedBundle(val reason: ApkBundle.Selection) : Exception()
 
-/** An installation that failed, to be shown to the user. */
-data class InstallFailure(val name: String, val message: String)
+/** Something about an app that failed (or needs saying), to be shown to the user. */
+data class AppMessage(val title: String, val message: String)
 
 /**
  * Installs APK files and `.apks` bundles: through Android's installer, which asks the user, or through extended
@@ -56,14 +56,32 @@ class ApkInstaller @Inject constructor(
     private val settings: SettingsRepository,
     private val elevated: ElevatedAccessManager,
     private val openWith: OpenWithController,
+    private val systemApps: SystemApps,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
-    private val _failure = MutableStateFlow<InstallFailure?>(null)
-    val failure: StateFlow<InstallFailure?> = _failure.asStateFlow()
+    private val _message = MutableStateFlow<AppMessage?>(null)
+    val message: StateFlow<AppMessage?> = _message.asStateFlow()
     private var listening = false
 
-    fun dismissFailure() {
-        _failure.value = null
+    fun dismissMessage() {
+        _message.value = null
+    }
+
+    fun show(message: AppMessage) {
+        _message.value = message
+    }
+
+    /** Adds the app as a system app (root). */
+    fun installAsSystemApp(prepared: PreparedApks, packageName: String) {
+        scope.launch {
+            val name = prepared.source.name
+            val error = systemApps.addAsSystemApp(packageName, prepared)
+            if (error != null) {
+                fail(name, error)
+            } else {
+                show(AppMessage(context.getString(R.string.apps_system_added), context.getString(R.string.apps_system_added_text, packageName)))
+            }
+        }
     }
 
     /**
@@ -220,7 +238,7 @@ class ApkInstaller @Inject constructor(
     }
 
     private fun fail(name: String, message: String) {
-        _failure.value = InstallFailure(name, message)
+        show(AppMessage(context.getString(R.string.apps_install_failed, name), message))
     }
 
     private fun toast(text: String) {

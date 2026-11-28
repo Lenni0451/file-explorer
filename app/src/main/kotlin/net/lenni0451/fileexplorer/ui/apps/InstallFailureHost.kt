@@ -14,18 +14,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.lenni0451.fileexplorer.R
 import net.lenni0451.fileexplorer.data.ApkInstaller
 
-/** Why an installation failed, in the words of Android: too long for a toast, and worth copying. */
+/** Why something failed, in the words of Android: too long for a toast, and worth copying. */
 @Composable
 fun InstallFailureHost(installer: ApkInstaller) {
-    val failure by installer.failure.collectAsStateWithLifecycle()
-    failure?.let {
+    val message by installer.message.collectAsStateWithLifecycle()
+    message?.let {
         AlertDialog(
-            onDismissRequest = installer::dismissFailure,
-            title = { Text(stringResource(R.string.apps_install_failed, it.name)) },
+            onDismissRequest = installer::dismissMessage,
+            title = { Text(it.title) },
             text = {
                 SelectionContainer(Modifier.verticalScroll(rememberScrollState())) { Text(it.message) }
             },
-            confirmButton = { TextButton(onClick = installer::dismissFailure) { Text(stringResource(R.string.action_close)) } },
+            confirmButton = { TextButton(onClick = installer::dismissMessage) { Text(stringResource(R.string.action_close)) } },
         )
     }
 }

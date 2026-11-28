@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer.ui.apps
 
+import net.lenni0451.fileexplorer.data.SystemApps
 import net.lenni0451.fileexplorer.elevated.ElevatedState
 import net.lenni0451.fileexplorer.elevated.ElevatedAccessManager
 import net.lenni0451.fileexplorer.core.model.ApkInstallOptions
@@ -107,7 +108,10 @@ class ApkDetailsViewModel @Inject constructor(
     private val openWith: OpenWithController,
     elevated: ElevatedAccessManager,
     settings: SettingsRepository,
+    systemApps: SystemApps,
 ) : ViewModel() {
+    val hasRootAccess: StateFlow<Boolean> = systemApps.connectedAsRoot.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     /** Whether installing with options of one's own is possible. */
     val hasExtendedAccess: StateFlow<Boolean> = elevated.state.map { it == ElevatedState.Connected }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
@@ -148,6 +152,10 @@ class ApkDetailsViewModel @Inject constructor(
 
     fun launchIntent(packageName: String) = installed.launchIntent(packageName)
 
+    fun installAsSystemApp() {
+        (_state.value as? ApkDetailsState.Ready)?.let { installer.installAsSystemApp(it.apks, it.info.packageName) }
+    }
+
     fun install(advanced: ApkInstallOptions? = null) {
         (_state.value as? ApkDetailsState.Ready)?.let { installer.install(it.apks, advanced) }
     }
@@ -171,9 +179,13 @@ fun ApkDetailsScreen(
     val hasExtendedAccess by viewModel.hasExtendedAccess.collectAsStateWithLifecycle()
     val defaultOptions by viewModel.defaultOptions.collectAsStateWithLifecycle()
     var advanced by remember { mutableStateOf(false) }
+    val hasRootAccess by viewModel.hasRootAccess.collectAsStateWithLifecycle()
     if (advanced) {
         AdvancedInstallDialog(
             initial = defaultOptions,
+            // Not over an app that is part of the system already.
+            canBeSystemApp = hasRootAccess && (state as? ApkDetailsState.Ready)?.info?.installed?.system != true,
+            onInstallAsSystemApp = { advanced = false; viewModel.installAsSystemApp() },
             onInstall = { advanced = false; viewModel.install(it) },
             onDismiss = { advanced = false },
         )
@@ -286,24 +298,43 @@ fun ApkDetailsScreen(
 
 /** Options for installing this one APK through extended access; they aren't saved. */
 @Composable
-private fun AdvancedInstallDialog(initial: ApkInstallOptions, onInstall: (ApkInstallOptions) -> Unit, onDismiss: () -> Unit) {
+private fun AdvancedInstallDialog(
+    initial: ApkInstallOptions,
+    canBeSystemApp: Boolean,
+    onInstall: (ApkInstallOptions) -> Unit,
+    onInstallAsSystemApp: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     var options by remember { mutableStateOf(initial) }
+    // For this one APK only, never a saved default.
+    var asSystemApp by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.apps_install_advanced)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.apps_install_advanced_hint), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(if (asSystemApp) R.string.apps_as_system_hint else R.string.apps_install_advanced_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
                 Spacer(Modifier.height(8.dp))
-                OptionRow(R.string.elevated_install_downgrade, options.allowDowngrade) { options = options.copy(allowDowngrade = it) }
-                OptionRow(R.string.elevated_install_test, options.allowTestOnly) { options = options.copy(allowTestOnly = it) }
-                OptionRow(R.string.elevated_install_permissions, options.grantPermissions) { options = options.copy(grantPermissions = it) }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    OptionRow(R.string.elevated_install_old, options.allowOldTarget) { options = options.copy(allowOldTarget = it) }
+                if (canBeSystemApp) OptionRow(R.string.apps_as_system, asSystemApp) { asSystemApp = it }
+                // The others are options of a normal installation.
+                if (!asSystemApp) {
+                    OptionRow(R.string.elevated_install_downgrade, options.allowDowngrade) { options = options.copy(allowDowngrade = it) }
+                    OptionRow(R.string.elevated_install_test, options.allowTestOnly) { options = options.copy(allowTestOnly = it) }
+                    OptionRow(R.string.elevated_install_permissions, options.grantPermissions) { options = options.copy(grantPermissions = it) }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        OptionRow(R.string.elevated_install_old, options.allowOldTarget) { options = options.copy(allowOldTarget = it) }
+                    }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onInstall(options) }) { Text(stringResource(R.string.apps_install)) } },
+        confirmButton = {
+            TextButton(onClick = { if (asSystemApp) onInstallAsSystemApp() else onInstall(options) }) {
+                Text(stringResource(R.string.apps_install))
+            }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

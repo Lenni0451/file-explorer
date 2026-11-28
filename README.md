@@ -51,6 +51,8 @@ Package: `net.lenni0451.fileexplorer` · Android 8.0 (API 26) and newer, built a
 - APK files show their details first: name, version compared with the installed one, permissions, Install
 - Split APK bundles (`.apks`) install too; with Shizuku or root, optionally without asking and with options such as
   downgrading or granting permissions, as defaults or per installation
+- With Shizuku or root, system apps can be uninstalled for your user and restored; with root and Magisk, also removed
+  from the system, and APKs installed as system apps (both through modules, effective after a restart)
 - The built-in viewers appear in "Open with" and can optionally be offered to other apps
 - Own "Open with" chooser that learns which apps you use; file picker and "Save to" share target for other apps
 

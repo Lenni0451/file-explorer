@@ -28,6 +28,23 @@ interface IElevatedFileService {
      */
     String installApks(in ParcelFileDescriptor[] apks, in long[] sizes, in String[] flags) = 11;
 
+    /** Removes a package for one user, keeping its data. Empty string, or why it failed. */
+    String uninstallForUser(String packageName, int user) = 12;
+
+    /** Brings back a system package removed for a user. */
+    String restoreForUser(String packageName, int user) = 13;
+
+    /** Adds an app to the system through a Magisk module (root only), effective after a restart. */
+    String installSystemApp(String packageName, in ParcelFileDescriptor[] apks) = 14;
+
+    /** Hides a system app through a Magisk module (root only), effective after a restart. */
+    String removeFromSystem(String packageName, String label, String apkPath) = 15;
+
+    /** The apps removed that way: "package\nlabel" each. */
+    String[] removedFromSystem() = 16;
+
+    String restoreToSystem(String packageName) = 17;
+
     /** Shizuku calls this transaction to stop the service. */
     void destroy() = 16777114;
 }

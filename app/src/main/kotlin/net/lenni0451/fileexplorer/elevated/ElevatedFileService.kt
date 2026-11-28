@@ -77,6 +77,53 @@ class ElevatedFileService() : IElevatedFileService.Stub() {
         }
     }
 
+    override fun uninstallForUser(packageName: String, user: Int): String =
+        succeeded(pm(null, "uninstall", "-k", "--user", user.toString(), packageName))
+
+    override fun restoreForUser(packageName: String, user: Int): String =
+        succeeded(pm(null, "install-existing", "--user", user.toString(), packageName))
+
+    /** Empty if pm reported success. */
+    private fun succeeded(output: String): String =
+        if (output.startsWith("Success") || output.contains("installed for user")) "" else output
+
+    override fun installSystemApp(packageName: String, apks: Array<ParcelFileDescriptor>): String {
+        val streams = apks.map { ParcelFileDescriptor.AutoCloseInputStream(it) }
+        return try {
+            if (!File("/data/adb/magisk").isDirectory) return "Adding system apps needs Magisk."
+            val modules = File("/data/adb/modules").apply { mkdirs() }
+            val module = SystemAppModule.write(modules, packageName, streams)
+            ProcessBuilder("/system/bin/chcon", "-R", "u:object_r:system_file:s0", module.path).start().waitFor()
+            ""
+        } catch (e: Exception) {
+            e.message ?: e.javaClass.simpleName
+        } finally {
+            streams.forEach { runCatching { it.close() } }
+        }
+    }
+
+    override fun removeFromSystem(packageName: String, label: String, apkPath: String): String = withModules { modules ->
+        val module = SystemAppModule.hide(modules, packageName, label, apkPath)
+        ProcessBuilder("/system/bin/chcon", "-R", "u:object_r:system_file:s0", module.path).start().waitFor()
+    }
+
+    override fun removedFromSystem(): Array<String> =
+        SystemAppModule.hidden(File("/data/adb/modules")).map { (name, label) -> "$name\n$label" }.toTypedArray()
+
+    override fun restoreToSystem(packageName: String): String = withModules { SystemAppModule.unhide(it, packageName) }
+
+    /** Runs [change] on Magisk's modules; returns why it failed, or an empty string. */
+    private fun withModules(change: (File) -> Unit): String = try {
+        if (!File("/data/adb/magisk").isDirectory) {
+            "This needs Magisk."
+        } else {
+            change(File("/data/adb/modules").apply { mkdirs() })
+            ""
+        }
+    } catch (e: Exception) {
+        e.message ?: e.javaClass.simpleName
+    }
+
     /** Runs the package manager's command line tool (no shell in between) and returns what it said. */
     private fun pm(input: InputStream?, vararg args: String): String {
         val process = ProcessBuilder("/system/bin/pm", *args).redirectErrorStream(true).start()

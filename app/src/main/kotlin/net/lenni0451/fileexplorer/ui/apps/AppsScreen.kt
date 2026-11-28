@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer.ui.apps
 
+import androidx.compose.material.icons.outlined.RestoreFromTrash
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -103,6 +104,34 @@ fun AppsScreen(
     viewModel: AppsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val hasExtendedAccess by viewModel.hasExtendedAccess.collectAsStateWithLifecycle()
+    val removed by viewModel.removed.collectAsStateWithLifecycle()
+    removed?.let { apps ->
+        AlertDialog(
+            onDismissRequest = viewModel::hideRemoved,
+            title = { Text(stringResource(R.string.apps_removed_title)) },
+            text = {
+                if (apps.isEmpty()) {
+                    Text(stringResource(R.string.apps_removed_none))
+                } else {
+                    LazyColumn {
+                        items(apps, key = { it.packageName }) { app ->
+                            ListItem(
+                                headlineContent = { Text(app.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                supportingContent = {
+                                    val where = if (app.fromSystem) stringResource(R.string.apps_removed_from_system) + " · " else ""
+                                    Text(where + app.packageName, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                },
+                                trailingContent = { TextButton(onClick = { viewModel.restore(app) }) { Text(stringResource(R.string.apps_restore)) } },
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = viewModel::hideRemoved) { Text(stringResource(R.string.action_close)) } },
+        )
+    }
     val context = LocalContext.current
     val resources = LocalResources.current
     val snackbar = remember { SnackbarHostState() }
@@ -170,6 +199,13 @@ fun AppsScreen(
                                     leadingIcon = { Icon(Icons.Outlined.FolderOpen, contentDescription = null) },
                                     onClick = { menu = false; folderDialog = true },
                                 )
+                                if (hasExtendedAccess) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.apps_removed_title)) },
+                                        leadingIcon = { Icon(Icons.Outlined.RestoreFromTrash, contentDescription = null) },
+                                        onClick = { menu = false; viewModel.showRemoved() },
+                                    )
+                                }
                             }
                         }
                     },

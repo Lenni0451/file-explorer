@@ -1,5 +1,13 @@
 package net.lenni0451.fileexplorer.ui.apps
 
+import net.lenni0451.fileexplorer.data.SystemApps
+import net.lenni0451.fileexplorer.data.RemovedApp
+import net.lenni0451.fileexplorer.data.AppMessage
+import net.lenni0451.fileexplorer.data.ApkInstaller
+import net.lenni0451.fileexplorer.R
+import kotlinx.coroutines.flow.asStateFlow
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -59,7 +67,35 @@ class AppsViewModel @Inject constructor(
     private val installed: InstalledApps,
     private val settings: SettingsRepository,
     private val backups: AppBackups,
+    private val systemApps: SystemApps,
+    private val installer: ApkInstaller,
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
+    val hasExtendedAccess: StateFlow<Boolean> = systemApps.connected.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    private val _removed = MutableStateFlow<List<RemovedApp>?>(null)
+
+    /** The removed system apps while their list is shown, otherwise null. */
+    val removed: StateFlow<List<RemovedApp>?> = _removed.asStateFlow()
+
+    fun showRemoved() {
+        viewModelScope.launch { _removed.value = systemApps.removed() }
+    }
+
+    fun hideRemoved() {
+        _removed.value = null
+    }
+
+    fun restore(app: RemovedApp) {
+        viewModelScope.launch {
+            systemApps.restore(app)?.let {
+                installer.show(AppMessage(context.getString(R.string.apps_restore_failed, app.label), it))
+            }
+            if (app.fromSystem) installer.show(AppMessage(app.label, context.getString(R.string.apps_restart_to_restore)))
+            if (_removed.value != null) _removed.value = systemApps.removed()
+        }
+    }
+
     private val all = MutableStateFlow<List<AppInfo>?>(null)
     private val sizes = MutableStateFlow<Map<String, AppSizes>>(emptyMap())
     private val query = MutableStateFlow("")

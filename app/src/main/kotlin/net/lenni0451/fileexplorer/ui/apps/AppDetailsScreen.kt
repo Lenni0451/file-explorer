@@ -1,5 +1,21 @@
 package net.lenni0451.fileexplorer.ui.apps
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import net.lenni0451.fileexplorer.di.ApplicationScope
+import net.lenni0451.fileexplorer.data.SystemApps
+import net.lenni0451.fileexplorer.data.AppMessage
+import net.lenni0451.fileexplorer.data.ApkInstaller
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.CoroutineScope
+import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import net.lenni0451.fileexplorer.elevated.ElevatedState
 import net.lenni0451.fileexplorer.elevated.ElevatedAccessManager
 import net.lenni0451.fileexplorer.core.model.ElevatedMode
@@ -112,7 +128,34 @@ class AppDetailsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     elevated: ElevatedAccessManager,
     settings: SettingsRepository,
+    private val systemApps: SystemApps,
+    private val installer: ApkInstaller,
+    @ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
+    /** Whether this is a system app that extended access may remove. */
+    val canRemoveSystemApp: StateFlow<Boolean> = combine(systemApps.connected, installed.changes.map { }.onStart { emit(Unit) }) { connected, _ ->
+        connected && installed.app(savedStateHandle.toRoute<AppDetailsRoute>().packageName)?.system == true &&
+            !systemApps.isEssential(savedStateHandle.toRoute<AppDetailsRoute>().packageName)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Whether, besides removing it for this user, root can take it out of the system. */
+    val canRemoveFromSystem: StateFlow<Boolean> = systemApps.connectedAsRoot
+        .map { it && systemApps.canRemoveFromSystem(savedStateHandle.toRoute<AppDetailsRoute>().packageName) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun removeSystemApp(fromSystem: Boolean) {
+        val app = _state.value.app ?: return
+        // Outlives the screen: it closes as soon as the app is gone.
+        appScope.launch {
+            val error = if (fromSystem) systemApps.removeFromSystem(app.packageName) else systemApps.remove(app.packageName)
+            if (error != null) {
+                installer.show(AppMessage(context.getString(R.string.apps_remove_system_failed, app.label), error))
+            } else if (fromSystem) {
+                installer.show(AppMessage(context.getString(R.string.apps_system_added), context.getString(R.string.apps_system_removed_text, app.label)))
+            }
+        }
+    }
+
     val packageName: String = savedStateHandle.toRoute<AppDetailsRoute>().packageName
 
     private val _state = MutableStateFlow(AppDetailsState())
@@ -203,6 +246,37 @@ fun AppDetailsScreen(onBack: () -> Unit, onOpenFolder: (VfsPath) -> Unit, viewMo
     }
     val app = state.app
     val hasRootAccess by viewModel.hasRootAccess.collectAsStateWithLifecycle()
+    val canRemoveSystemApp by viewModel.canRemoveSystemApp.collectAsStateWithLifecycle()
+    var confirmRemove by rememberSaveable { mutableStateOf(false) }
+    val canRemoveFromSystem by viewModel.canRemoveFromSystem.collectAsStateWithLifecycle()
+    if (confirmRemove) {
+        // Chosen anew each time.
+        var fromSystem by remember { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { confirmRemove = false },
+            title = { Text(stringResource(R.string.apps_remove_system_title, state.app?.label.orEmpty())) },
+            text = {
+                Column {
+                    Text(stringResource(if (fromSystem) R.string.apps_remove_from_system_text else R.string.apps_remove_system_text))
+                    if (canRemoveFromSystem) {
+                        Row(
+                            Modifier.fillMaxWidth().toggleable(fromSystem, role = Role.Checkbox) { fromSystem = it }.padding(top = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(checked = fromSystem, onCheckedChange = null)
+                            Text(stringResource(R.string.apps_remove_from_system), modifier = Modifier.padding(start = 12.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { confirmRemove = false; viewModel.removeSystemApp(fromSystem) }) {
+                    Text(stringResource(R.string.apps_remove_system_confirm))
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
     // Uninstalled while shown (by its own Uninstall, usually): nothing left to look at, back to where it came from.
     // Opened for an app that isn't installed at all, the screen says so instead.
     var wasInstalled by rememberSaveable { mutableStateOf(false) }
@@ -245,6 +319,13 @@ fun AppDetailsScreen(onBack: () -> Unit, onOpenFolder: (VfsPath) -> Unit, viewMo
                                         text = { Text(stringResource(R.string.apps_share_apk)) },
                                         leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
                                         onClick = { menu = false; viewModel.shareApk { FileShare.share(context, listOf(it)) } },
+                                    )
+                                }
+                                if (canRemoveSystemApp) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.apps_remove_system)) },
+                                        leadingIcon = { Icon(Icons.Outlined.DeleteForever, contentDescription = null) },
+                                        onClick = { menu = false; confirmRemove = true },
                                     )
                                 }
                                 DropdownMenuItem(
