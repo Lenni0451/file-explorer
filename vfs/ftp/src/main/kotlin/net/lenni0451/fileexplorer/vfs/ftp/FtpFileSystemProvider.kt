@@ -16,6 +16,7 @@ import net.lenni0451.fileexplorer.vfs.remote.toVfsException
 import org.apache.commons.net.ftp.FTP
 import org.apache.commons.net.ftp.FTPClient
 import org.apache.commons.net.ftp.FTPFile
+import org.apache.commons.net.ftp.FTPFileFilters
 import org.apache.commons.net.ftp.FTPReply
 import org.apache.commons.net.ftp.FTPSClient
 import java.io.ByteArrayInputStream
@@ -227,18 +228,42 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
             withClient(connection) { block(it, pools[id]?.features ?: Features(mlst = false, mlsd = false)) }
         }
 
-        override suspend fun list(dir: VfsPath): List<FileEntry> = withFtp(dir) { ftp, features ->
+        override suspend fun list(dir: VfsPath): List<FileEntry> = withFtp(dir) { ftp, features -> listWith(ftp, features, dir) }
+
+        private fun listWith(ftp: FTPClient, features: Features, dir: VfsPath): List<FileEntry> {
             val files = if (features.mlsd) {
-                ftp.mlistDir(dir.path)
+                // Null for each line Commons Net can't read. Symbolic links are such lines ("type=OS.unix=slink:"),
+                // so then the classic listing, which knows them, fills the gaps.
+                val parsed = ftp.initiateMListParsing(dir.path).getFiles(FTPFileFilters.ALL)
+                if (!FTPReply.isPositiveCompletion(ftp.replyCode)) throw failure(ftp, dir)
+                val known = parsed.filterNotNull()
+                if (known.size == parsed.size) known else {
+                    val names = known.mapTo(HashSet()) { it.name }
+                    known + classicList(ftp, dir, hidden = true).filter { it.isSymbolicLink && it.name !in names }
+                }
             } else {
-                // LIST arguments are ambiguous (spaces, options); listing the working folder isn't.
-                if (!ftp.changeWorkingDirectory(dir.path)) throw failure(ftp, dir)
+                classicList(ftp, dir, hidden = false)
+            }
+            return files.filter { it.name != "." && it.name != ".." && it.name.isNotEmpty() && '/' !in it.name }
+                .map { followed(ftp, entry(dir.child(it.name), it)) }
+        }
+
+        private fun classicList(ftp: FTPClient, dir: VfsPath, hidden: Boolean): List<FTPFile> {
+            // LIST arguments are ambiguous (spaces, options); listing the working folder isn't.
+            if (!ftp.changeWorkingDirectory(dir.path)) throw failure(ftp, dir)
+            ftp.listHiddenFiles = hidden
+            val files = try {
                 ftp.listFiles()
+            } finally {
+                ftp.listHiddenFiles = false
             }
             if (files == null || !FTPReply.isPositiveCompletion(ftp.replyCode)) throw failure(ftp, dir)
-            files.filterNotNull().filter { it.name != "." && it.name != ".." && it.name.isNotEmpty() && '/' !in it.name }
-                .map { entry(dir.child(it.name), it) }
+            return files.filterNotNull()
         }
+
+        /** A link to a folder shows as one (like in the other file systems); it stays marked as a link. */
+        private fun followed(ftp: FTPClient, entry: FileEntry): FileEntry =
+            if (entry.isSymlink && ftp.changeWorkingDirectory(entry.path.path)) entry.copy(isDirectory = true, size = -1) else entry
 
         override suspend fun stat(path: VfsPath): FileEntry? = withFtp(path) { ftp, features -> statWith(ftp, features, path) }
 
@@ -246,20 +271,28 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
             if (path.isRoot) return FileEntry(path, isDirectory = true)
             if (features.mlst) {
                 val file = ftp.mlistFile(path.path)
-                if (file != null) return entry(path, file)
+                if (file != null) return followed(ftp, entry(path, file))
                 if (ftp.replyCode == 550 || ftp.replyCode == 501) return null
             }
-            // Without MLST: a folder if we can enter it, otherwise look the name up in the parent.
-            if (ftp.changeWorkingDirectory(path.path)) return FileEntry(path, isDirectory = true)
+            // No MLST, or an answer that couldn't be read (a link): look the name up in the parent, which tells
+            // links apart. Entering it first would take a link for a plain folder, and deleting would follow it.
             val parent = path.parent ?: return null
-            if (!ftp.changeWorkingDirectory(parent.path)) return null
-            return ftp.listFiles()?.firstOrNull { it?.name == path.name }?.let { entry(path, it) }
+            if (ftp.changeWorkingDirectory(parent.path)) {
+                ftp.listHiddenFiles = true
+                val listed = try {
+                    ftp.listFiles()?.firstOrNull { it?.name == path.name }
+                } finally {
+                    ftp.listHiddenFiles = false
+                }
+                if (listed != null) return followed(ftp, entry(path, listed))
+            }
+            return if (ftp.changeWorkingDirectory(path.path)) FileEntry(path, isDirectory = true) else null
         }
 
         // Only the classic LIST says where a link points.
         override suspend fun linkTarget(path: VfsPath): String? = withFtp(path) { ftp, _ ->
-            val parent = path.parent?.takeIf { ftp.changeWorkingDirectory(it.path) } ?: return@withFtp null
-            ftp.listFiles()?.firstOrNull { it?.name == path.name }?.link
+            val parent = path.parent ?: return@withFtp null
+            classicList(ftp, parent, hidden = true).firstOrNull { it.name == path.name }?.link
         }
 
         override suspend fun createDirectory(path: VfsPath) = withFtp(path) { ftp, features ->
@@ -291,15 +324,9 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
         }
 
         private fun deleteRecursively(ftp: FTPClient, features: Features, entry: FileEntry) {
-            if (entry.isDirectory) {
-                val children = if (features.mlsd) ftp.mlistDir(entry.path.path) else {
-                    if (!ftp.changeWorkingDirectory(entry.path.path)) throw failure(ftp, entry.path)
-                    ftp.listFiles()
-                }
-                for (child in children.orEmpty().filterNotNull()) {
-                    if (child.name == "." || child.name == ".." || child.name.isEmpty()) continue
-                    deleteRecursively(ftp, features, entry(entry.path.child(child.name), child))
-                }
+            // A link goes by itself: what it points to stays.
+            if (entry.isDirectory && !entry.isSymlink) {
+                for (child in listWith(ftp, features, entry.path)) deleteRecursively(ftp, features, child)
                 ftp.changeWorkingDirectory("/")
                 if (!ftp.removeDirectory(entry.path.path)) throw failure(ftp, entry.path)
             } else if (!ftp.deleteFile(entry.path.path)) {
