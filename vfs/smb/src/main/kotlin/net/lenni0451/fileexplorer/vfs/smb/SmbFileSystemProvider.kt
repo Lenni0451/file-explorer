@@ -15,6 +15,7 @@ import com.hierynomus.smbj.auth.AuthenticationContext
 import com.hierynomus.smbj.common.SMBRuntimeException
 import com.hierynomus.smbj.connection.Connection
 import com.hierynomus.smbj.session.Session
+import com.hierynomus.smbj.share.DiskEntry
 import com.hierynomus.smbj.share.DiskShare
 import com.hierynomus.smbj.share.File
 import com.rapid7.client.dcerpc.mssrvs.ServerService
@@ -190,13 +191,16 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
                 val info = share.getFileInformation(smbPath(path))
                 val attrs = info.basicInformation.fileAttributes
                 val isDir = info.standardInformation.isDirectory
+                // The server follows a junction and describes its target; only the entry itself says it is one.
+                val isLink = attrs.has(FileAttributes.FILE_ATTRIBUTE_REPARSE_POINT) ||
+                    isDir && path.segments.size > 1 && ownAttributes(share, smbPath(path)).has(FileAttributes.FILE_ATTRIBUTE_REPARSE_POINT)
                 FileEntry(
                     path = path,
                     isDirectory = isDir,
                     size = if (isDir) -1 else info.standardInformation.endOfFile,
                     lastModified = info.basicInformation.lastWriteTime.toEpochMillis(),
                     isHidden = path.name.startsWith(".") || attrs.has(FileAttributes.FILE_ATTRIBUTE_HIDDEN),
-                    isSymlink = attrs.has(FileAttributes.FILE_ATTRIBUTE_REPARSE_POINT),
+                    isSymlink = isLink,
                     canWrite = !attrs.has(FileAttributes.FILE_ATTRIBUTE_READONLY),
                 )
             }
@@ -236,7 +240,31 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
             requireInShare(path)
             val share = s.share(path.segments.first())
             val smb = smbPath(path)
-            if (share.getFileInformation(smb).standardInformation.isDirectory) share.rmdir(smb, true) else share.rm(smb)
+            deleteTree(share, smb, ownAttributes(share, smb))
+        }
+
+        /** Not smbj's recursive rmdir: that descends into junctions and links, deleting what they point to. */
+        private fun deleteTree(share: DiskShare, path: String, attributes: Long) {
+            val directory = attributes.has(FileAttributes.FILE_ATTRIBUTE_DIRECTORY)
+            if (attributes.has(FileAttributes.FILE_ATTRIBUTE_REPARSE_POINT)) {
+                try {
+                    openItself(share, path, AccessMask.DELETE).use { it.deleteOnClose() }
+                    return
+                } catch (e: SMBApiException) {
+                    // A junction or link is empty itself. Not empty: a folder only marked as a reparse point (cloud
+                    // storage, for example), whose content is its own.
+                    if (!directory || e.status != NtStatus.STATUS_DIRECTORY_NOT_EMPTY) throw e
+                }
+            }
+            if (!directory) {
+                share.rm(path)
+                return
+            }
+            for (child in share.list(path)) {
+                if (child.fileName == "." || child.fileName == "..") continue
+                deleteTree(share, "$path\\${child.fileName}", child.fileAttributes)
+            }
+            share.rmdir(path, false)
         }
 
         override suspend fun openRead(path: VfsPath, offset: Long): InputStream = remoteIo {
@@ -346,6 +374,15 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
 
         /** Path inside the share (without the share name). */
         fun smbPath(path: VfsPath): String = smbPath(path.segments.drop(1))
+
+        /** The entry at [path] itself, not what it leads to if it is a junction or link. */
+        fun openItself(share: DiskShare, path: String, access: AccessMask): DiskEntry = share.open(
+            path, EnumSet.of(access), null, SMB2ShareAccess.ALL,
+            SMB2CreateDisposition.FILE_OPEN, EnumSet.of(SMB2CreateOptions.FILE_OPEN_REPARSE_POINT),
+        )
+
+        fun ownAttributes(share: DiskShare, path: String): Long =
+            openItself(share, path, AccessMask.FILE_READ_ATTRIBUTES).use { it.fileInformation.basicInformation.fileAttributes }
 
         fun requireInShare(path: VfsPath) {
             if (path.segments.isEmpty()) throw VfsException.AccessDenied(path)
