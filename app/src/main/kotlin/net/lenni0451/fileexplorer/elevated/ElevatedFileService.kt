@@ -95,7 +95,7 @@ class ElevatedFileService() : IElevatedFileService.Stub() {
     override fun installSystemApp(packageName: String, apks: Array<ParcelFileDescriptor>): String {
         val streams = apks.map { ParcelFileDescriptor.AutoCloseInputStream(it) }
         return try {
-            if (!File("/data/adb/magisk").isDirectory) return "Adding system apps needs Magisk."
+            magiskProblem()?.let { return it }
             val modules = File("/data/adb/modules").apply { mkdirs() }
             val module = SystemAppModule.write(modules, packageName, streams)
             ProcessBuilder("/system/bin/chcon", "-R", "u:object_r:system_file:s0", module.path).start().waitFor()
@@ -119,14 +119,23 @@ class ElevatedFileService() : IElevatedFileService.Stub() {
 
     /** Runs [change] on Magisk's modules; returns why it failed, or an empty string. */
     private fun withModules(change: (File) -> Unit): String = try {
-        if (!File("/data/adb/magisk").isDirectory) {
-            "This needs Magisk."
-        } else {
+        magiskProblem() ?: run {
             change(File("/data/adb/modules").apply { mkdirs() })
             ""
         }
     } catch (e: Exception) {
         e.message ?: e.javaClass.simpleName
+    }
+
+    /**
+     * Why Magisk won't load a module, or null if it will. Magisk loads modules only with its binaries in
+     * /data/adb/magisk (it logs "Magisk environment incomplete" otherwise); its app installs them in a setup
+     * step after rooting, which may not have run yet.
+     */
+    private fun magiskProblem(): String? = when {
+        File("/data/adb/magisk").isDirectory -> null
+        File("/data/adb/magisk.db").isFile -> "Magisk isn't fully set up yet: open the Magisk app and let it finish its setup."
+        else -> "This needs Magisk."
     }
 
     /** Runs the package manager's command line tool (no shell in between) and returns what it said. */
