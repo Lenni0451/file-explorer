@@ -255,6 +255,18 @@ class FileReplacementTest {
     }
 
     @Test
+    fun aSlowCheckBeforeTheCommitDoesNotHoldUpOtherReplacements(): Unit = runBlocking {
+        val fs = MemoryFileSystem().apply { files[target] = "old" }
+        val other = target.sibling("other.txt")
+        withTimeout(5000) {
+            FileReplacement.write(fs, target, overwrite = true, beforeCommit = {
+                FileReplacement.write(fs, other, overwrite = true) { it.write("meanwhile".toByteArray()) }
+            }) { it.write("new".toByteArray()) }
+        }
+        assertThat(fs.files).containsExactly(target, "new", other, "meanwhile")
+    }
+
+    @Test
     fun sharedWriteKeepsCompletedContentWhenTheCommitFails(): Unit = runBlocking {
         val fs = MemoryFileSystem().apply { files[target] = "old" }
         fs.beforeRename = { from, to ->

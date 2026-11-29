@@ -30,8 +30,9 @@ object FileReplacement {
      * closes the underlying stream, after validation. Partial writes are discarded; failed commits preserve
      * completed recovery content unless [discardIfNew] applies. [expectedSize] also catches short input reads.
      *
-     * [beforeCommit] runs under the replacement lock before any original is changed. [localFile], when writable,
-     * enables a synced atomic local replacement. Content URIs cannot be renamed and must be written directly.
+     * [beforeCommit] runs once the content is complete, before any original is changed. It may take long (reading the
+     * original again), so other replacements don't wait for it, except where the target is written directly.
+     * [localFile], when writable, enables a synced atomic local replacement. Content URIs cannot be renamed and must be written directly.
      */
     suspend fun write(
         fs: FileSystem,
@@ -90,11 +91,10 @@ object FileReplacement {
                     runCatching { Files.setPosixFilePermissions(File(temp.path).toPath(), permissions) }
                 }
             }
-            commitPrepared(fs, temp, target, overwrite, discardIfNew, replaceDirectory = false, localFile = atomicFile) {
-                beforeCommit()
-                currentCoroutineContext().ensureActive()
-                committing = true
-            }
+            beforeCommit()
+            currentCoroutineContext().ensureActive()
+            committing = true
+            commitPrepared(fs, temp, target, overwrite, discardIfNew, replaceDirectory = false, localFile = atomicFile)
         } finally {
             if (!committing) withContext(NonCancellable) {
                 runCatching { if (localTemp != null) localTemp.delete() else fs.delete(temp) }
@@ -148,7 +148,7 @@ object FileReplacement {
      * there is no previous file to protect then, a failed commit removes [temp] instead of leaving it behind.
      */
     suspend fun commit(fs: FileSystem, temp: VfsPath, target: VfsPath, overwrite: Boolean, discardIfNew: Boolean = false, replaceDirectory: Boolean = false) =
-        commitPrepared(fs, temp, target, overwrite, discardIfNew, replaceDirectory, localFile = null) {}
+        commitPrepared(fs, temp, target, overwrite, discardIfNew, replaceDirectory, localFile = null)
 
     private suspend fun commitPrepared(
         fs: FileSystem,
@@ -158,13 +158,11 @@ object FileReplacement {
         discardIfNew: Boolean,
         replaceDirectory: Boolean,
         localFile: File?,
-        beforeCommit: suspend () -> Unit,
     ) {
         require(temp != target && temp.parent == target.parent) { "Replacement needs a distinct sibling file" }
         val lock = lockFor(fs)
         try {
             lock.withLock {
-                beforeCommit()
                 currentCoroutineContext().ensureActive()
                 // A cancelled remote rename may still finish on its server. Keep the transaction together,
                 // including rollback, rather than abandoning it halfway and releasing the commit lock.
