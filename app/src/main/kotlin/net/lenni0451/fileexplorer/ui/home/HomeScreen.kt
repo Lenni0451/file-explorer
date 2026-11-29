@@ -223,14 +223,20 @@ fun HomeScreen(
     }
 
     connectionMenu?.let { connection ->
+        // The long press that opened the menu also started editing the layout: an action ends it again.
+        fun choose(action: () -> Unit) {
+            connectionMenu = null
+            viewModel.setEditing(false)
+            action()
+        }
         AlertDialog(
             onDismissRequest = { connectionMenu = null },
             title = { Text(connection.displayName) },
             text = {
                 Column {
-                    MenuRow(stringResource(R.string.action_edit), Icons.Outlined.Edit) { connectionMenu = null; onEditConnection?.invoke(connection.id) }
-                    MenuRow(stringResource(R.string.action_duplicate), Icons.Outlined.ContentCopy) { connectionMenu = null; viewModel.duplicateConnection(connection) }
-                    MenuRow(stringResource(R.string.action_delete), Icons.Outlined.Delete) { connectionMenu = null; deleteConnection = connection }
+                    MenuRow(stringResource(R.string.action_edit), Icons.Outlined.Edit) { choose { onEditConnection?.invoke(connection.id) } }
+                    MenuRow(stringResource(R.string.action_duplicate), Icons.Outlined.ContentCopy) { choose { viewModel.duplicateConnection(connection) } }
+                    MenuRow(stringResource(R.string.action_delete), Icons.Outlined.Delete) { choose { deleteConnection = connection } }
                 }
             },
             confirmButton = { TextButton(onClick = { connectionMenu = null }) { Text(stringResource(R.string.action_cancel)) } },
@@ -266,7 +272,7 @@ fun HomeScreen(
             title = { Text(bookmark.label) },
             text = { Text(bookmark.path.path) },
             confirmButton = {
-                TextButton(onClick = { viewModel.removeBookmark(bookmark); removeBookmark = null }) {
+                TextButton(onClick = { viewModel.removeBookmark(bookmark); removeBookmark = null; viewModel.setEditing(false) }) {
                     Text(stringResource(R.string.action_remove_bookmark))
                 }
             },
