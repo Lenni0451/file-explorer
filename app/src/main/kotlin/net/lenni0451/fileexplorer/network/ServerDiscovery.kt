@@ -7,7 +7,6 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import androidx.core.content.getSystemService
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,6 +30,7 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocketFactory
 import javax.net.ssl.X509TrustManager
 import net.lenni0451.fileexplorer.core.model.RemoteProtocol
+import net.lenni0451.fileexplorer.vfs.cancellableIo
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -205,11 +205,10 @@ class ServerDiscovery @Inject constructor(@ApplicationContext private val contex
     /** The NetBIOS name [address] answers with, else what DNS (usually the router) calls it. */
     private suspend fun nameOf(address: String): String? = withContext(Dispatchers.IO) {
         netbiosName(address) ?: run {
-            // A blocking lookup can't be cancelled: it runs on its own, and is just not waited for too long.
-            val lookup = CoroutineScope(Dispatchers.IO).async {
-                runCatching { InetAddress.getByName(address).canonicalHostName }.getOrNull()
+            // A blocking lookup can't be cancelled: it is just not waited for too long.
+            withTimeoutOrNull(DNS_MILLIS) {
+                cancellableIo { runCatching { InetAddress.getByName(address).canonicalHostName }.getOrNull() }
             }
-            withTimeoutOrNull(DNS_MILLIS) { lookup.await() }
                 ?.takeIf { it != address }
                 // "nas.fritz.box", "nas.local": the device's own part.
                 ?.substringBefore('.')
