@@ -80,7 +80,7 @@ class ServerController @Inject constructor(
     val addresses: StateFlow<List<String>> = _addresses.asStateFlow()
 
     private val lock = Mutex()
-    private var job: Job? = null
+    @Volatile private var job: Job? = null
     private var ftp: VfsFtpServer? = null
     private var http: HttpFileServer? = null
 
@@ -115,8 +115,12 @@ class ServerController @Inject constructor(
         job?.cancel()
         job = null
         scope.launch {
-            lock.withLock { stopServers() }
-            _state.value = ServerState.Stopped
+            lock.withLock {
+                // Started again in the meantime: that start replaces the servers itself.
+                if (job != null) return@withLock
+                stopServers()
+                _state.value = ServerState.Stopped
+            }
         }
     }
 
