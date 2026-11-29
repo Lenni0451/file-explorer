@@ -174,7 +174,7 @@ internal object Operations {
                     }
                     return MoveResult.DONE
                 }
-                ConflictAction.KEEP_BOTH -> target = uniqueTarget(fs, destDir, entry.name)
+                ConflictAction.KEEP_BOTH -> target = uniqueTarget(fs, destDir, entry.name, entry.isDirectory)
             }
         }
         try {
@@ -225,6 +225,10 @@ internal object Operations {
             try {
                 if (existing == null) {
                     dstFs.createDirectory(target)
+                } else if (entry.path == target) {
+                    // A copy into the folder it is in already duplicates it; merging it with itself wouldn't.
+                    target = uniqueTarget(dstFs, destDir, entry.name, isDirectory = true)
+                    dstFs.createDirectory(target)
                 } else if (!existing.isDirectory) {
                     val action = if (entry.path in confirmedOverwrites) ConflictAction.OVERWRITE
                     else ctx.resolve(Conflict(entry.path, target, targetIsDirectory = false))
@@ -237,7 +241,7 @@ internal object Operations {
                             return replaceType(ctx, srcFs, dstFs, node, target, deleteSources)
                         }
                         ConflictAction.KEEP_BOTH -> {
-                            target = uniqueTarget(dstFs, destDir, entry.name)
+                            target = uniqueTarget(dstFs, destDir, entry.name, isDirectory = true)
                             dstFs.createDirectory(target)
                         }
                     }
@@ -271,7 +275,7 @@ internal object Operations {
                 } else {
                     overwrite = true
                 }
-                ConflictAction.KEEP_BOTH -> target = uniqueTarget(dstFs, destDir, entry.name)
+                ConflictAction.KEEP_BOTH -> target = uniqueTarget(dstFs, destDir, entry.name, isDirectory = false)
             }
         }
         try {
@@ -444,7 +448,7 @@ internal object Operations {
                 val parent = requireNotNull(record.originalPath.parent)
                 createDirectories(fs, parent)
                 var target = record.originalPath
-                if (fs.stat(target) != null) target = uniqueTarget(fs, parent, target.name)
+                if (fs.stat(target) != null) target = uniqueTarget(fs, parent, target.name, record.isDirectory)
                 fs.move(record.trashPath, target)
                 ctx.trash.remove(listOf(record.id))
                 ctx.changed(parent)
@@ -513,11 +517,11 @@ internal object Operations {
                         continue
                     }
                     ConflictAction.OVERWRITE -> if (existing.isDirectory) {
-                        target = uniqueTarget(dstFs, destination, source.name)
+                        target = uniqueTarget(dstFs, destination, source.name, isDirectory = false)
                     } else {
                         overwrite = true
                     }
-                    ConflictAction.KEEP_BOTH -> target = uniqueTarget(dstFs, destination, source.name)
+                    ConflictAction.KEEP_BOTH -> target = uniqueTarget(dstFs, destination, source.name, isDirectory = false)
                 }
             }
             try {
@@ -555,7 +559,7 @@ internal object Operations {
         if (intoFolder) {
             val dstFs = ctx.registry.fileSystemFor(destination)
             val name = ArchivePaths.baseName(archive.name)
-            target = destination.child(name).let { if (dstFs.stat(it) == null) it else uniqueTarget(dstFs, destination, name) }
+            target = destination.child(name).let { if (dstFs.stat(it) == null) it else uniqueTarget(dstFs, destination, name, isDirectory = true) }
             dstFs.createDirectory(target)
             ctx.changed(destination)
             // An archive that holds just one folder (e.g. a zipped folder): its content goes into the new folder,
@@ -602,7 +606,7 @@ internal object Operations {
                     return
                 }
                 ConflictAction.OVERWRITE -> overwrite = true
-                ConflictAction.KEEP_BOTH -> target = uniqueTarget(dstFs, dir, target.name)
+                ConflictAction.KEEP_BOTH -> target = uniqueTarget(dstFs, dir, target.name, isDirectory = false)
             }
         }
 
@@ -699,8 +703,8 @@ internal object Operations {
     }
 
     /** "name (1).ext", "name (2).ext", ... (folders and dot-files keep the whole name as base). */
-    suspend fun uniqueTarget(fs: FileSystem, dir: VfsPath, name: String): VfsPath {
-        val dot = name.lastIndexOf('.')
+    suspend fun uniqueTarget(fs: FileSystem, dir: VfsPath, name: String, isDirectory: Boolean): VfsPath {
+        val dot = if (isDirectory) -1 else name.lastIndexOf('.')
         val (base, ext) = if (dot > 0) name.substring(0, dot) to name.substring(dot) else name to ""
         var n = 1
         while (true) {

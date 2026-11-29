@@ -85,6 +85,14 @@ class OperationEngineTest {
     }
 
     @Test
+    fun copyingAFolderIntoItsOwnFolderDuplicatesIt() {
+        file("src/my.folder/a.txt", "A")
+        val job = runJob(OperationRequest.Copy(listOf(path("src/my.folder")), path("src")))
+        assertThat(job.status).isEqualTo(JobStatus.COMPLETED)
+        assertThat(tree("src")).containsExactly("my.folder/", "my.folder/a.txt=A", "my.folder (1)/", "my.folder (1)/a.txt=A")
+    }
+
+    @Test
     fun deletingFolderDoesNotDeleteDirectorySymlinkTargets() {
         val outside = dir("outside")
         val kept = file("outside/keep.txt", "keep")
