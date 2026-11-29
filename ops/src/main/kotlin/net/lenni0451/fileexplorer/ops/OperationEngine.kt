@@ -20,12 +20,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsRegistry
-import net.lenni0451.fileexplorer.vfs.archive.ArchivePaths
 import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Runs file operations as background jobs. Jobs touching the same file system run one after another,
- * jobs on different file systems run in parallel. The UI only observes [jobs] and calls the control
+ * jobs on different file systems run in parallel. A job working inside an archive also waits for jobs that touch
+ * the archive file itself. The UI only observes [jobs] and calls the control
  * functions; nothing here depends on Android.
  */
 class OperationEngine(
@@ -50,6 +50,7 @@ class OperationEngine(
     private val nextId = AtomicLong(1)
     private val controls = mutableMapOf<Long, JobControl>()
     private val fsLocks = mutableMapOf<String, Mutex>()
+    private val claims = MutableStateFlow<List<PathClaim>>(emptyList())
 
     fun enqueue(request: OperationRequest, policy: ConflictPolicy = ConflictPolicy.ASK): Long {
         val id = nextId.getAndIncrement()
@@ -121,16 +122,20 @@ class OperationEngine(
         val ctx = JobContext(control, this::updateJob, clock, registry, trash) { _changes.tryEmit(it) }
         try {
             val keys = lockKeys(request)
+            val claim = PathClaim.of(request)
             while (true) {
                 // Paused before it started: don't take the file systems away from other jobs meanwhile.
                 control.paused.first { !it }
-                val ran = withLocks(keys) {
-                    // Paused while it waited for the locks: give them back and wait again.
-                    if (control.paused.value) return@withLocks false
-                    control.started = true
-                    updateJob(control.id) { it.copy(status = JobStatus.SCANNING) }
-                    Operations.execute(ctx, request)
-                    true
+                // The claim comes first: a job waiting for an archive file holds no file system meanwhile.
+                val ran = withClaim(claim) {
+                    withLocks(keys) {
+                        // Paused while it waited: give everything back and wait again.
+                        if (control.paused.value) return@withLocks false
+                        control.started = true
+                        updateJob(control.id) { it.copy(status = JobStatus.SCANNING) }
+                        Operations.execute(ctx, request)
+                        true
+                    }
                 }
                 if (ran) break
             }
@@ -179,13 +184,27 @@ class OperationEngine(
             is OperationRequest.Compress -> request.sources + request.target
             is OperationRequest.Import -> request.items.map { it.source } + request.destination
         }
-        // An archive view and its container share storage. Include each backing namespace, recursively
-        // for nested archives, so changing an entry cannot race moving/deleting its container.
-        return paths.flatMap { path ->
-            generateSequence(path) { current ->
-                if (current.scheme == ArchivePaths.SCHEME) ArchivePaths.archiveOf(current) else null
-            }.map { "${it.scheme}://${it.authority}" }.toList()
-        }.distinct().sorted()
+        return paths.map { "${it.scheme}://${it.authority}" }.distinct().sorted()
+    }
+
+    /**
+     * An archive view and the archive file are different file systems with different locks. This keeps a job
+     * working inside an archive apart from jobs that move, delete or overwrite that file, and only from those.
+     */
+    private suspend fun <T> withClaim(claim: PathClaim, block: suspend () -> T): T {
+        while (true) {
+            val active = claims.value
+            if (active.any { it.conflictsWith(claim) }) {
+                claims.first { list -> list.none { it.conflictsWith(claim) } }
+            } else if (claims.compareAndSet(active, active + claim)) {
+                break
+            }
+        }
+        try {
+            return block()
+        } finally {
+            claims.update { it - claim }
+        }
     }
 
     /** Acquires one lock per file system in a fixed order (no deadlocks between jobs). */

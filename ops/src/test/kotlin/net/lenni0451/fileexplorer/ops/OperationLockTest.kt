@@ -55,4 +55,22 @@ class OperationLockTest {
             scope.cancel()
         }
     }
+
+    @Test fun changingAnArchiveDoesNotHoldUpUnrelatedFiles() {
+        val zip = VfsPath.local("/data/Download/a.zip")
+        val inside = PathClaim.of(OperationRequest.Delete(listOf(ArchivePaths.root(zip).child("entry"))))
+        fun claim(request: OperationRequest) = PathClaim.of(request)
+        val download = VfsPath.local("/data/Download")
+        val other = VfsPath.local("/data/other.txt")
+
+        assertThat(inside.conflictsWith(claim(OperationRequest.Delete(listOf(other))))).isFalse()
+        assertThat(inside.conflictsWith(claim(OperationRequest.Copy(listOf(other), download)))).isFalse()
+        // The file itself, a folder holding it, or a copy that would overwrite it.
+        assertThat(inside.conflictsWith(claim(OperationRequest.Delete(listOf(zip))))).isTrue()
+        assertThat(claim(OperationRequest.Trash(listOf(download))).conflictsWith(inside)).isTrue()
+        assertThat(inside.conflictsWith(claim(OperationRequest.Copy(listOf(VfsPath.local("/data/new/a.zip")), download)))).isTrue()
+        // Copying into the archive needs it too.
+        val into = claim(OperationRequest.Copy(listOf(other), ArchivePaths.root(zip)))
+        assertThat(into.conflictsWith(claim(OperationRequest.Move(listOf(zip), VfsPath.local("/data"))))).isTrue()
+    }
 }
