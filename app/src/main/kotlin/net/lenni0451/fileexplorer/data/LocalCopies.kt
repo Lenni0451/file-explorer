@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
@@ -68,6 +69,16 @@ class LocalCopies @Inject constructor(
     /** Changes whenever a copy was made or used, so the cache cleanup can run. */
     val changes: StateFlow<Long> = _changes.asStateFlow()
 
+    /** An edited copy whose original was changed or deleted on the server in the meantime. */
+    data class Conflict(val copy: File, val source: VfsPath)
+
+    enum class Resolution { KEEP_BOTH, OVERWRITE, DISCARD }
+
+    private val _conflicts = MutableStateFlow<List<Conflict>>(emptyList())
+
+    /** Conflicts the user has still to decide about. */
+    val conflicts: StateFlow<List<Conflict>> = _conflicts.asStateFlow()
+
     private val _uploads = MutableSharedFlow<UploadEvent>(extraBufferCapacity = 8)
     val uploads: SharedFlow<UploadEvent> = _uploads.asSharedFlow()
 
@@ -105,7 +116,8 @@ class LocalCopies @Inject constructor(
                 val edit = edits[target]
                 // An edit that hasn't reached the server yet must not be overwritten by a download.
                 pending = edit != null && ExternalEdits.isEdited(target, edit.baseline)
-                val fresh = target.isFile && entry != null && target.length() == entry.size &&
+                // After "keep both" the copy belongs to the second file, until the original is opened again.
+                val fresh = target.isFile && (edit == null || edit.source == path) && entry != null && target.length() == entry.size &&
                     (entry.lastModified == 0L || target.lastModified() >= entry.lastModified)
                 if (!fresh && !pending) download(fs, path, entry, target)
                 if (forEditing) {
@@ -216,11 +228,73 @@ class LocalCopies @Inject constructor(
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: ExternalEditConflict) {
-                _uploads.tryEmit(UploadEvent.Failed(edit.source.name, context.getString(R.string.external_edit_conflict)))
+                ask(Conflict(copy, edit.source))
             } catch (e: Exception) {
                 _uploads.tryEmit(UploadEvent.Failed(edit.source.name, e.message ?: e.javaClass.simpleName))
             }
         }
+    }
+
+    private fun ask(conflict: Conflict) = _conflicts.update { open ->
+        if (open.any { it.copy == conflict.copy }) open else open + conflict
+    }
+
+    /** Leaves [conflict] undecided; it comes up again with the next save or the next opening of the file. */
+    fun postpone(conflict: Conflict) = _conflicts.update { it - conflict }
+
+    fun resolve(conflict: Conflict, resolution: Resolution) {
+        postpone(conflict)
+        scope.launch(Dispatchers.IO) {
+            val (copy, source) = conflict
+            uploadLocks.getOrPut(copy) { Mutex() }.withLock {
+                if (edits[copy] == null || !copy.isFile) return@withLock
+                try {
+                    val fs = registry.get().fileSystemFor(source)
+                    when (resolution) {
+                        Resolution.OVERWRITE -> {
+                            uploaded(fs, copy, source, ExternalEdits.upload(fs, source, copy, expected = null))
+                            _uploads.tryEmit(UploadEvent.Uploaded(source.name))
+                        }
+
+                        Resolution.KEEP_BOTH -> {
+                            // The app still has the copy open, so further saves go to the second file.
+                            val (second, version) = ExternalEdits.saveBeside(fs, source, copy) { editedName(source.name, it) }
+                            uploaded(fs, copy, second, version)
+                            _uploads.tryEmit(UploadEvent.Uploaded(second.name))
+                        }
+
+                        Resolution.DISCARD -> lockFor(copy).withLock {
+                            val entry = fs.stat(source)
+                            if (entry == null) {
+                                copy.delete()
+                                edits.remove(copy)
+                            } else {
+                                download(fs, source, entry, copy)
+                                edits[copy] = Edit(source, ExternalEdits.baseline(copy))
+                            }
+                        }
+                    }
+                    _changes.value++
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _uploads.tryEmit(UploadEvent.Failed(source.name, e.message ?: e.javaClass.simpleName))
+                    ask(conflict)
+                }
+            }
+        }
+    }
+
+    /** "notes.txt" -> "notes (edited).txt", then "notes (edited 2).txt". */
+    private fun editedName(name: String, number: Int): String {
+        val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
+        val base = name.substring(0, dot)
+        val renamed = if (number == 1) {
+            context.getString(R.string.external_edited_name, base)
+        } else {
+            context.getString(R.string.external_edited_name_numbered, base, number)
+        }
+        return renamed + name.substring(dot)
     }
 
     /** Records that [source] now holds [version] of the copy. */
@@ -246,9 +320,15 @@ class LocalCopies @Inject constructor(
         delete(CachePolicy.toDelete(cached(), limits, System.currentTimeMillis()))
     }
 
-    /** Deletes every copy that isn't being transferred and holds no edit still to be uploaded. */
-    suspend fun clear() = withContext(Dispatchers.IO) {
-        delete(cached().filterNot { it.busy || it.unsaved })
+    /** Number of copies holding edits that haven't reached their server. */
+    suspend fun unsavedEdits(): Int = withContext(Dispatchers.IO) { cached().count { it.unsaved } }
+
+    /**
+     * Deletes every copy that isn't being transferred. Copies with edits that haven't been uploaded only go with
+     * [includeUnsaved].
+     */
+    suspend fun clear(includeUnsaved: Boolean = false) = withContext(Dispatchers.IO) {
+        delete(cached().filterNot { it.busy || (it.unsaved && !includeUnsaved) })
     }
 
     private suspend fun cached(): List<CachedCopy> = listOf(dir, editDir)
@@ -268,6 +348,7 @@ class LocalCopies @Inject constructor(
         for (copy in copies) {
             synchronized(watchers) { watchers.remove(copy.folder)?.stopWatching() }
             edits.keys.removeAll { it.parentFile == copy.folder }
+            _conflicts.update { open -> open.filterNot { it.copy.parentFile == copy.folder } }
             copy.folder.deleteRecursively()
         }
         _changes.value++

@@ -3,6 +3,7 @@ package net.lenni0451.fileexplorer.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -54,7 +55,19 @@ class SettingsViewModel @Inject constructor(
 
     fun setCacheMaxAgeHours(value: Int) = viewModelScope.launch { settings.setCacheMaxAgeHours(value) }
     fun setCacheMaxSizeBytes(value: Long) = viewModelScope.launch { settings.setCacheMaxSizeBytes(value) }
-    fun clearCache() = viewModelScope.launch { copies.clear() }
+    /** Set while the user is asked whether clearing the cache may delete this many unsaved edits. */
+    val unsavedEdits = MutableStateFlow<Int?>(null)
+
+    fun clearCache() = viewModelScope.launch {
+        val unsaved = copies.unsavedEdits()
+        if (unsaved > 0) unsavedEdits.value = unsaved else copies.clear()
+    }
+
+    /** The answer to [unsavedEdits]; null cancels. */
+    fun confirmClearCache(includeUnsaved: Boolean?) {
+        unsavedEdits.value = null
+        if (includeUnsaved != null) viewModelScope.launch { copies.clear(includeUnsaved) }
+    }
 
     val operations: StateFlow<OperationSettings> = settings.operations
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OperationSettings())

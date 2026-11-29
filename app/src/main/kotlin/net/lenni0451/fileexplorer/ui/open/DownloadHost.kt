@@ -36,6 +36,7 @@ fun DownloadHost(viewModel: DownloadViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val download by viewModel.copies.download.collectAsStateWithLifecycle()
+    val conflicts by viewModel.copies.conflicts.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) {
         viewModel.copies.uploads.collect { event ->
             val text = when (event) {
@@ -45,6 +46,7 @@ fun DownloadHost(viewModel: DownloadViewModel = hiltViewModel()) {
             Toast.makeText(context, text, Toast.LENGTH_LONG).show()
         }
     }
+    conflicts.firstOrNull()?.let { ConflictDialog(it, viewModel.copies) }
     val current = download ?: return
     AlertDialog(
         onDismissRequest = {},
@@ -68,5 +70,30 @@ fun DownloadHost(viewModel: DownloadViewModel = hiltViewModel()) {
             }
         },
         confirmButton = { TextButton(onClick = current.cancel) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** Asks what becomes of an edit whose original changed on the server. */
+@Composable
+private fun ConflictDialog(conflict: LocalCopies.Conflict, copies: LocalCopies) {
+    AlertDialog(
+        onDismissRequest = { copies.postpone(conflict) },
+        title = { Text(stringResource(R.string.external_conflict_title, conflict.source.name)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.external_conflict_text))
+                Spacer(Modifier.height(8.dp))
+                for ((resolution, label) in listOf(
+                    LocalCopies.Resolution.KEEP_BOTH to R.string.external_conflict_keep_both,
+                    LocalCopies.Resolution.OVERWRITE to R.string.external_conflict_overwrite,
+                    LocalCopies.Resolution.DISCARD to R.string.external_conflict_discard,
+                )) {
+                    TextButton(onClick = { copies.resolve(conflict, resolution) }) { Text(stringResource(label)) }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { copies.postpone(conflict) }) { Text(stringResource(R.string.external_conflict_later)) }
+        },
     )
 }
