@@ -1,6 +1,7 @@
 package net.lenni0451.fileexplorer.vfs
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,7 +26,8 @@ suspend fun <T> cancellableIo(
 ): T {
     // Whoever comes second, the result or the caller giving up, makes sure the result isn't leaked.
     val state = AtomicInteger(RUNNING)
-    val work = detached.async {
+    // Resource-taking blocks must enter their cleanup scope even if cancellation wins before dispatch.
+    val work = detached.async(start = CoroutineStart.ATOMIC) {
         val result = block()
         if (!state.compareAndSet(RUNNING, DELIVERED)) runCatching { onAbandoned(result) }
         result

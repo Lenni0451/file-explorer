@@ -17,6 +17,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.coroutineContext
+import net.lenni0451.fileexplorer.vfs.cancellableIo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -128,40 +131,46 @@ class PdfViewerViewModel @Inject constructor(
 
     private fun load(password: String?) {
         loading?.cancel()
+        (_state.value as? PdfViewerState.Ready)?.document?.close()
         _state.value = PdfViewerState.Loading
         loading = viewModelScope.launch {
-            _state.value = try {
-                val fd = open()
-                // The outline is read from a second descriptor: the renderer owns the first one.
-                val outlineFd = runCatching { fd.dup() }.getOrNull()
-                val document = try {
-                    PdfDocument.open(fd, password)
-                } catch (e: Exception) {
-                    outlineFd?.close()
-                    throw e
-                }
-                remember = settings.viewers.first().pdfRememberPosition
-                // Only a fresh open: after rotation or process death the screen keeps its own position.
-                if (remember && savedStateHandle.get<Boolean>(KEY_RESTORED) != true) {
-                    restore = withContext(Dispatchers.IO) { positions.get(path.toString()) }?.let {
-                        ReadingPosition(it.page, it.pageOffset, it.zoom, it.offsetX)
+            var ownedDocument: PdfDocument? = null
+            var ownedOutline: ParcelFileDescriptor? = null
+            try {
+                _state.value = try {
+                    val fd = open()
+                    // The outline is read from a second descriptor: the renderer owns the first one.
+                    ownedOutline = runCatching { fd.dup() }.getOrNull()
+                    val document = PdfDocument.open(fd, password)
+                    ownedDocument = document
+                    remember = settings.viewers.first().pdfRememberPosition
+                    // Only a fresh open: after rotation or process death the screen keeps its own position.
+                    if (remember && savedStateHandle.get<Boolean>(KEY_RESTORED) != true) {
+                        restore = withContext(Dispatchers.IO) { positions.get(path.toString()) }?.let {
+                            ReadingPosition(it.page, it.pageOffset, it.zoom, it.offsetX)
+                        }
                     }
+                    savedStateHandle[KEY_RESTORED] = true
+                    coroutineContext.ensureActive()
+                    ownedOutline?.let(::loadOutline)
+                    ownedOutline = null
+                    PdfViewerState.Ready(document).also { ownedDocument = null }
+                } catch (e: PdfPasswordException) {
+                    PdfViewerState.Password(e.wrong)
+                } catch (_: PdfProtectedException) {
+                    PdfViewerState.ProtectedUnsupported
+                } catch (e: VfsException.PasswordRequired) {
+                    // A PDF in an encrypted archive: the archive's password first, then this again.
+                    passwords.ask(e.path, e.wrong) { retry() }
+                    PdfViewerState.Failed(e.message ?: "")
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    PdfViewerState.Failed(e.message ?: e.javaClass.simpleName)
                 }
-                savedStateHandle[KEY_RESTORED] = true
-                outlineFd?.let(::loadOutline)
-                PdfViewerState.Ready(document)
-            } catch (e: PdfPasswordException) {
-                PdfViewerState.Password(e.wrong)
-            } catch (_: PdfProtectedException) {
-                PdfViewerState.ProtectedUnsupported
-            } catch (e: VfsException.PasswordRequired) {
-                // A PDF in an encrypted archive: the archive's password first, then this again.
-                passwords.ask(e.path, e.wrong) { retry() }
-                PdfViewerState.Failed(e.message ?: "")
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                PdfViewerState.Failed(e.message ?: e.javaClass.simpleName)
+            } finally {
+                ownedDocument?.close()
+                runCatching { ownedOutline?.close() }
             }
         }
     }
@@ -179,6 +188,9 @@ class PdfViewerViewModel @Inject constructor(
             }
             _outline.value = structure?.outline().orEmpty()
             structure
+        }.also { task ->
+            // A cancelled scope may never enter the async body and its use block.
+            task.invokeOnCompletion { runCatching { fd.close() } }
         }
     }
 
@@ -276,7 +288,7 @@ class PdfViewerViewModel @Inject constructor(
     }
 
     /** A descriptor the renderer can seek in: the file itself, the providing app's, or a cached copy. */
-    private suspend fun open(): ParcelFileDescriptor = withContext(Dispatchers.IO) {
+    private suspend fun open(): ParcelFileDescriptor = cancellableIo {
         when (path.scheme) {
             VfsPath.SCHEME_FILE -> ParcelFileDescriptor.open(path.toFile(), ParcelFileDescriptor.MODE_READ_ONLY)
             "content" -> {

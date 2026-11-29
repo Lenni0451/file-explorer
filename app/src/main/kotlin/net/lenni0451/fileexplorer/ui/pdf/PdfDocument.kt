@@ -21,6 +21,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.Closeable
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import net.lenni0451.fileexplorer.vfs.cancellableIo
 import kotlin.coroutines.coroutineContext
 
 /** Size of a page in PDF points (1/72 inch). */
@@ -63,6 +65,7 @@ class PdfDocument private constructor(
     }
     private val linkCache = HashMap<Int, List<PdfLink>>()
     private var closed = false
+    private val closeRequested = AtomicBoolean(false)
 
     fun cachedThumbnail(index: Int, width: Int): Bitmap? = thumbnailCache.get(index)?.takeIf { it.width == width }
 
@@ -175,6 +178,7 @@ class PdfDocument private constructor(
         }
 
     override fun close() {
+        if (!closeRequested.compareAndSet(false, true)) return
         // After everything already queued, on the renderer's thread.
         dispatcher.executor.execute {
             closed = true
@@ -190,10 +194,11 @@ class PdfDocument private constructor(
         private const val THUMBNAIL_CACHE_BYTES = 24 * 1024 * 1024
 
         /** Opens the PDF in [fd] (taking it over), with [password] if it is protected. */
-        suspend fun open(fd: ParcelFileDescriptor, password: String?): PdfDocument {
+        suspend fun open(fd: ParcelFileDescriptor, password: String?): PdfDocument = cancellableIo {
             val dispatcher = Executors.newSingleThreadExecutor { Thread(it, "pdf-renderer") }.asCoroutineDispatcher()
+            var document: PdfDocument? = null
             try {
-                return withContext(dispatcher) {
+                withContext(dispatcher) {
                     val renderer = try {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && password != null) {
                             PdfRenderer(fd, LoadParams.Builder().setPassword(password).build())
@@ -201,21 +206,30 @@ class PdfDocument private constructor(
                             PdfRenderer(fd)
                         }
                     } catch (e: SecurityException) {
-                        // The renderer took the descriptor only if it succeeded.
-                        runCatching { fd.close() }
                         throw if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                             PdfPasswordException(wrong = password != null)
                         } else {
                             PdfProtectedException()
                         }
                     }
-                    val pages = (0 until renderer.pageCount).map { i ->
-                        renderer.openPage(i).use { PageSize(it.width, it.height) }
+                    try {
+                        val pages = (0 until renderer.pageCount).map { i ->
+                            coroutineContext.ensureActive()
+                            renderer.openPage(i).use { PageSize(it.width, it.height) }
+                        }
+                        PdfDocument(renderer, dispatcher, pages).also { document = it }
+                    } catch (e: Throwable) {
+                        runCatching { renderer.close() }
+                        throw e
                     }
-                    PdfDocument(renderer, dispatcher, pages)
                 }
             } catch (e: Throwable) {
-                dispatcher.close()
+                // withContext can discard a completed result when switching back to a cancelled caller.
+                // Keep ownership here until handoff; cancellableIo closes results abandoned after that.
+                document?.close() ?: run {
+                    runCatching { fd.close() }
+                    dispatcher.close()
+                }
                 throw e
             }
         }

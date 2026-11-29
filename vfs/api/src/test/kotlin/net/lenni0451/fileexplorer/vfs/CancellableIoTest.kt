@@ -3,6 +3,11 @@ package net.lenni0451.fileexplorer.vfs
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -17,6 +22,25 @@ class CancellableIoTest {
         val closed = CompletableDeferred<Unit>()
         override fun close() {
             closed.complete(Unit)
+        }
+    }
+
+    @Test
+    fun cancelledCallerStillEntersCleanupForHandedInResource() = runBlocking {
+        repeat(100) {
+            val resource = Resource()
+            val caller = launch(start = CoroutineStart.UNDISPATCHED) {
+                currentCoroutineContext().cancel()
+                cancellableIo {
+                    try {
+                        currentCoroutineContext().ensureActive()
+                    } finally {
+                        resource.close()
+                    }
+                }
+            }
+            caller.join()
+            withTimeout(5000) { resource.closed.await() }
         }
     }
 
