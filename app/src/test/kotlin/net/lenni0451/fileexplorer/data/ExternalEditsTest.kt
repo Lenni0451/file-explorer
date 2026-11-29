@@ -124,4 +124,20 @@ class ExternalEditsTest {
         assertThat(copy.readText()).isEqualTo("edited")
         assertThat(tmp.root.listFiles()!!.single { it.name.endsWith(".fe-upload") }.readText()).isEqualTo("edited")
     }
+
+    @Test
+    fun aCopyCountsAsEditedOnlyWhenItsContentChanged(): Unit = runBlocking {
+        val copy = tmp.newFile("copy").apply { writeText("old") }
+        val baseline = ExternalEdits.baseline(copy)
+        assertThat(ExternalEdits.isEdited(copy, baseline)).isFalse()
+        // Saved again without changing anything.
+        copy.setLastModified(baseline.modified + 5_000)
+        assertThat(ExternalEdits.isEdited(copy, baseline)).isFalse()
+        copy.writeText("new")
+        copy.setLastModified(baseline.modified + 10_000)
+        assertThat(ExternalEdits.isEdited(copy, baseline)).isTrue()
+        assertThat(ExternalEdits.isEdited(copy, ExternalEdits.Baseline(baseline.fingerprint))).isTrue()
+        copy.delete()
+        assertThat(ExternalEdits.isEdited(copy, baseline)).isFalse()
+    }
 }

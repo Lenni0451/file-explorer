@@ -19,6 +19,21 @@ class ExternalEditConflict : Exception()
 
 /** Stages external edits without truncating the original and checks content, including same-size changes. */
 object ExternalEdits {
+    /**
+     * The content a copy and its source last had in common. [size] and [modified] of the copy then spare hashing
+     * it while both are unchanged; -1 makes sure it is hashed.
+     */
+    data class Baseline(val fingerprint: String, val size: Long = -1, val modified: Long = -1)
+
+    suspend fun baseline(copy: File): Baseline = Baseline(fingerprint(copy), copy.length(), copy.lastModified())
+
+    /** Whether [copy] holds something else than at [baseline]. */
+    suspend fun isEdited(copy: File, baseline: Baseline): Boolean = when {
+        !copy.isFile -> false
+        copy.length() == baseline.size && copy.lastModified() == baseline.modified -> false
+        else -> fingerprint(copy) != baseline.fingerprint
+    }
+
     suspend fun fingerprint(file: File): String = withContext(Dispatchers.IO) {
         file.inputStream().use { fingerprint(it) }
     }

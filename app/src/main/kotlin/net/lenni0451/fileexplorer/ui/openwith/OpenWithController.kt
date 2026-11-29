@@ -119,7 +119,7 @@ class OpenWithController @Inject constructor(
 
     /** Hands an APK to the system package installer. Returns false if there is none. */
     suspend fun install(entry: FileEntry): Boolean {
-        val local = local(entry) { install(entry) } ?: return true
+        val local = local(entry, editable = false) { install(entry) } ?: return true
         val installer = query(queryIntent(APK_MIME)).firstOrNull {
             it.activityInfo.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0
         } ?: return false
@@ -127,11 +127,12 @@ class OpenWithController @Inject constructor(
     }
 
     /**
-     * Other apps need a real file: files inside archives (or remote ones) are copied to the cache first.
+     * Other apps need a real file: files inside archives (or remote ones) are copied to the cache first. With
+     * [editable], what the app saves into the copy of a remote file is uploaded.
      * If that needs a password, it is asked for and [retry] runs once it was entered.
      */
-    private suspend fun local(entry: FileEntry, retry: suspend () -> Unit): FileEntry? = try {
-        copies.localEntry(entry)
+    private suspend fun local(entry: FileEntry, editable: Boolean = true, retry: suspend () -> Unit): FileEntry? = try {
+        if (editable) copies.editableEntry(entry) else copies.localEntry(entry)
     } catch (e: VfsException.PasswordRequired) {
         passwords.ask(e.path, e.wrong) { scope.launch { retry() } }
         null
