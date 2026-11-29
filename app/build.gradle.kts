@@ -5,15 +5,9 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Release builds get their version from the git tag (-PappVersion=1.2.3, optionally with a suffix like -beta1).
+// Release builds get their version from the git tag (-PappVersion=1.2.3, or 1.2.3-beta1 for a pre-release).
 val appVersion = providers.gradleProperty("appVersion").orNull
-val appVersionCode = appVersion?.let { version ->
-    val match = requireNotNull(Regex("""(\d{1,3})\.(\d{1,3})\.(\d{1,3})(-[0-9A-Za-z.-]+)?""").matchEntire(version)) {
-        "appVersion must look like 1.2.3 or 1.2.3-beta1, not '$version'"
-    }
-    val (major, minor, patch) = match.destructured
-    major.toInt() * 1_000_000 + minor.toInt() * 1_000 + patch.toInt()
-}
+val appVersionCode = appVersion?.let(AppVersion::code)
 
 // A keystore of one's own, given through the environment (see the release workflow).
 val releaseKeystore = providers.environmentVariable("RELEASE_KEYSTORE").orNull

@@ -8,3 +8,8 @@ plugins {
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.room) apply false
 }
+
+// "test" runs in every project; the build logic (release version codes) is an included build of its own.
+tasks.register("test") {
+    dependsOn(gradle.includedBuild("build-logic").task(":convention:test"))
+}
