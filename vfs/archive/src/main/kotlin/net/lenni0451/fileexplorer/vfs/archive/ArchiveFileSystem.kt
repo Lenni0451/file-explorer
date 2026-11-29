@@ -19,6 +19,7 @@ import net.lenni0451.fileexplorer.vfs.FileSystemProvider
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.vfs.cancellableIo
+import net.lenni0451.fileexplorer.vfs.skipFully
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.sync.Mutex
@@ -245,20 +246,7 @@ class ArchiveFileSystem(
             val direct = opened.reader.openAt(entry, offset)
             val stream = direct ?: opened.reader.open(entry) { job.ensureActive() }
             input = stream
-            if (direct == null) {
-                // skip() may return less than requested; skipNBytes needs Android 13.
-                var remaining = offset
-                while (remaining > 0) {
-                    job.ensureActive()
-                    val skipped = stream.skip(remaining)
-                    if (skipped <= 0) {
-                        if (stream.read() < 0) break
-                        remaining--
-                    } else {
-                        remaining -= skipped
-                    }
-                }
-            }
+            if (direct == null) stream.skipFully(offset) { job.ensureActive() }
             object : FilterInputStream(stream) {
                 private val released = AtomicBoolean(false)
                 override fun close() {

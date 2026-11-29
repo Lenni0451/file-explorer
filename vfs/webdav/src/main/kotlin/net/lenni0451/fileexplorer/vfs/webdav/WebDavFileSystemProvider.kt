@@ -3,6 +3,7 @@ package net.lenni0451.fileexplorer.vfs.webdav
 import net.lenni0451.fileexplorer.core.model.RemoteConnection
 import net.lenni0451.fileexplorer.core.model.RemoteProtocol
 import net.lenni0451.fileexplorer.vfs.renameAllowingCaseChange
+import net.lenni0451.fileexplorer.vfs.skipFully
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -348,15 +349,11 @@ class WebDavFileSystemProvider(connections: ConnectionSource) : RemoteFileSystem
             val input = response.body?.byteStream() ?: java.io.ByteArrayInputStream(ByteArray(0))
             // A server that ignores ranges sends the whole file.
             if (offset > 0 && response.code == 200) {
-                var remaining = offset
-                while (remaining > 0) {
-                    val skipped = input.skip(remaining)
-                    if (skipped <= 0) {
-                        if (input.read() < 0) break
-                        remaining--
-                    } else {
-                        remaining -= skipped
-                    }
+                try {
+                    input.skipFully(offset)
+                } catch (e: IOException) {
+                    response.close()
+                    throw e
                 }
             }
             object : FilterInputStream(input) {

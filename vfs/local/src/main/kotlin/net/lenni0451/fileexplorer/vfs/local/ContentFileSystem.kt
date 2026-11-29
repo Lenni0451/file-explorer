@@ -9,9 +9,10 @@ import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
 import net.lenni0451.fileexplorer.vfs.cancellableIo
+import net.lenni0451.fileexplorer.vfs.skipFully
 import net.lenni0451.fileexplorer.vfs.Capability
 import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileSystem
@@ -78,17 +79,8 @@ class ContentFileSystem @Inject constructor(@ApplicationContext private val cont
             throw VfsException.AccessDenied(path)
         } ?: throw VfsException.NotFound(path)
         try {
-            var remaining = offset
-            while (remaining > 0) {
-                currentCoroutineContext().ensureActive()
-                val skipped = input.skip(remaining)
-                if (skipped <= 0) {
-                    if (input.read() < 0) break
-                    remaining--
-                } else {
-                    remaining -= skipped
-                }
-            }
+            val job = coroutineContext.job
+            input.skipFully(offset) { job.ensureActive() }
             input
         } catch (e: Throwable) {
             runCatching { input.close() }
