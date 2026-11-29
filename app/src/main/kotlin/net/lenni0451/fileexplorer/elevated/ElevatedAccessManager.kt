@@ -63,8 +63,16 @@ class ElevatedAccessManager @Inject constructor(
     private var shizukuBound = false
     private var rootBound = false
 
-    private val connection = object : ServiceConnection {
+    /** The connection of the current binding; callbacks of an earlier one are ignored. */
+    private var active: ServiceConnection? = null
+
+    /**
+     * A connection for one binding. libsu reports a disconnect also when the app unbinds on purpose (right away,
+     * inside `unbind`): that must not bind again, or switching root off would keep it on.
+     */
+    private fun newConnection() = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+            if (active !== this) return
             if (binder == null || !binder.pingBinder()) {
                 _state.value = ElevatedState.Failed("The service didn't start")
                 return
@@ -76,6 +84,8 @@ class ElevatedAccessManager @Inject constructor(
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
+            if (active !== this) return
+            active = null
             files = null
             service = null
             shizukuBound = false
@@ -152,10 +162,12 @@ class ElevatedAccessManager @Inject constructor(
             Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED -> ElevatedState.ShizukuPermissionNeeded
             else -> {
                 if (!shizukuBound) {
+                    val connection = newConnection().also { active = it }
                     try {
                         Shizuku.bindUserService(shizukuArgs, connection)
                         shizukuBound = true
                     } catch (e: Exception) {
+                        active = null
                         Log.w(TAG, "Binding the Shizuku service failed", e)
                         return run { _state.value = ElevatedState.Failed(e.message ?: e.javaClass.simpleName) }
                     }
@@ -175,6 +187,7 @@ class ElevatedAccessManager @Inject constructor(
                 return@getShell
             }
             if (!rootBound) {
+                val connection = newConnection().also { active = it }
                 RootService.bind(Intent(context, ElevatedRootService::class.java), connection)
                 rootBound = true
             }
@@ -182,10 +195,15 @@ class ElevatedAccessManager @Inject constructor(
     }
 
     private fun disconnect() {
+        val connection = active
+        // First, so the disconnect that unbinding reports is ignored.
+        active = null
         files = null
         service = null
-        if (shizukuBound) runCatching { Shizuku.unbindUserService(shizukuArgs, connection, true) }
-        if (rootBound) runCatching { RootService.unbind(connection) }
+        if (connection != null) {
+            if (shizukuBound) runCatching { Shizuku.unbindUserService(shizukuArgs, connection, true) }
+            if (rootBound) runCatching { RootService.unbind(connection) }
+        }
         shizukuBound = false
         rootBound = false
     }
