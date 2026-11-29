@@ -24,13 +24,14 @@ jobs:
       - name: Set up the signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        # A release signed with another key could never be updated by the next one: none at all is better.
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "RELEASE_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-          else
-            echo "::warning::No RELEASE_KEYSTORE_BASE64 secret, the APK is signed with a throwaway debug key"
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::No RELEASE_KEYSTORE_BASE64 secret: releases must be signed with the project's own key (see the README)"
+            exit 1
           fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "RELEASE_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
       - name: Test, lint and build
         env:
@@ -46,8 +47,6 @@ jobs:
           apk="file-explorer-${GITHUB_REF_NAME#v}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$apk"
           flags=()
+          # v1.2.3-beta1 and the like; the build has already refused any other suffix.
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
-          if [ -z "$RELEASE_KEYSTORE" ]; then
-            flags+=(--notes "Signed with a throwaway debug key: uninstall an earlier version before installing this one.")
-          fi
           gh release create "$GITHUB_REF_NAME" "$apk" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes "${flags[@]}"

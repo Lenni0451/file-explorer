@@ -84,13 +84,14 @@ full speed right away instead of after the next idle maintenance.
 
 ## Releases
 
-Pushing a tag like `v1.2.3` (or `v1.2.3-beta1`, published as a pre-release) builds, tests and publishes a GitHub
-release with the APK. The tag is the app's version; its version code is derived from the three numbers, so a
-pre-release has the same code as its final release.
+Pushing a tag like `v1.2.3` builds, tests and publishes a GitHub release with the APK. Tags with `-alpha1`, `-beta1`
+or `-rc1` (numbers 1 to 29) are published as pre-releases. The tag is the app's version, and the version code
+grows with it, pre-releases included: `1.2.0-alpha1 < 1.2.0-beta1 < 1.2.0-rc1 < 1.2.0 < 1.2.1-beta1`
+(`build-logic/convention/src/main/kotlin/AppVersion.kt`). Other suffixes are refused.
 
-Sign releases with a key of your own, otherwise every release gets a different debug key and can't be installed
-over the previous one. Create it once, keep a backup, and add these repository secrets
-(Settings → Secrets and variables → Actions):
+Releases must be signed with a key of your own: Android installs an update only with the same key, so the workflow
+refuses to publish without one. Create it once, keep a backup (without it, no update can ever be published again),
+and add these repository secrets (Settings → Secrets and variables → Actions):
 
 ```sh
 keytool -genkeypair -keystore release.jks -alias fileexplorer -keyalg RSA -keysize 4096 -validity 10000
