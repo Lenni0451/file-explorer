@@ -3,6 +3,14 @@ package net.lenni0451.fileexplorer.vfs.webdav
 import net.lenni0451.fileexplorer.core.model.RemoteConnection
 import net.lenni0451.fileexplorer.core.model.RemoteProtocol
 import net.lenni0451.fileexplorer.vfs.renameAllowingCaseChange
+import kotlinx.coroutines.DisposableHandle
+import kotlinx.coroutines.InternalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
+import okhttp3.Call
+import okhttp3.Callback
+import net.lenni0451.fileexplorer.vfs.DiscardableStream
 import net.lenni0451.fileexplorer.vfs.Capability
 import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileSystem
@@ -39,6 +47,9 @@ import java.security.cert.X509Certificate
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLException
@@ -154,15 +165,23 @@ class WebDavFileSystemProvider(connections: ConnectionSource) : RemoteFileSystem
     private fun execute(session: Session, connection: RemoteConnection, path: VfsPath, request: Request): Response {
         val response = try {
             session.client.newCall(request).execute()
-        } catch (e: SSLException) {
+        } catch (e: IOException) {
+            throw requestFailure(session, connection, e)
+        }
+        return checkedResponse(connection, path, response)
+    }
+
+    private fun requestFailure(session: Session, connection: RemoteConnection, error: IOException): VfsException {
+        if (error is SSLException) {
             val seen = session.presented()
             if (seen != null && seen != connection.trustedFingerprint) {
-                throw VfsException.Untrusted(connection.id.toString(), seen, changed = connection.trustedFingerprint.isNotEmpty())
+                return VfsException.Untrusted(connection.id.toString(), seen, changed = connection.trustedFingerprint.isNotEmpty())
             }
-            throw e.toVfsException()
-        } catch (e: IOException) {
-            throw e.toVfsException()
         }
+        return error.toVfsException()
+    }
+
+    private fun checkedResponse(connection: RemoteConnection, path: VfsPath, response: Response): Response {
         if (response.code in 200..299) return response
         val code = response.code
         response.close()
@@ -349,26 +368,33 @@ class WebDavFileSystemProvider(connections: ConnectionSource) : RemoteFileSystem
         }
 
         /** Streams the upload while it is written (no temporary copy); the server's answer comes with [close]. */
-        override suspend fun openWrite(path: VfsPath, append: Boolean): OutputStream = withSession(path) { session, connection ->
-            if (append) throw VfsException.Unsupported("appending over WebDAV")
-            UploadStream(session, connection, path, urlOf(session, path.path))
+        override suspend fun openWrite(path: VfsPath, append: Boolean): OutputStream {
+            val owner = currentCoroutineContext().job
+            return withSession(path) { session, connection ->
+                if (append) throw VfsException.Unsupported("appending over WebDAV")
+                UploadStream(session, connection, path, urlOf(session, path.path), owner)
+            }
         }
     }
 
-    /**
-     * Writes go through a pipe into a PUT request that runs on its own thread (chunked transfer). Closing waits
-     * for the server; a rejected upload fails there, or already while writing if the server stops reading.
-     */
+    /** Streams a PUT through OkHttp's dispatcher; cancellation aborts transport and both pipe endpoints. */
+    @OptIn(InternalCoroutinesApi::class)
     private inner class UploadStream(
         session: Session,
-        private val connection: RemoteConnection,
-        private val path: VfsPath,
+        connection: RemoteConnection,
+        path: VfsPath,
         url: HttpUrl,
-    ) : OutputStream() {
+        owner: Job,
+    ) : OutputStream(), DiscardableStream {
         private val input = PipedInputStream(PIPE_SIZE)
         private val output = PipedOutputStream(input)
-        @Volatile private var failure: Throwable? = null
-        private val call: Thread
+        private val failure = AtomicReference<Throwable?>(null)
+        private val completion = CountDownLatch(1)
+        private val closed = AtomicBoolean(false)
+        private val finished = AtomicBoolean(false)
+        private val call: Call
+        private val cancellation: DisposableHandle
+        private val finishTimeoutMillis = session.client.readTimeoutMillis.toLong().takeIf { it > 0 } ?: 60_000L
 
         init {
             val body = object : RequestBody() {
@@ -379,16 +405,38 @@ class WebDavFileSystemProvider(connections: ConnectionSource) : RemoteFileSystem
                     sink.writeAll(input.source())
                 }
             }
-            val request = Request.Builder().url(url).put(body).build()
-            call = Thread({
-                try {
-                    execute(session, connection, path, request).close()
-                } catch (e: Throwable) {
-                    failure = e
-                } finally {
-                    runCatching { input.close() }
+            call = session.client.newCall(Request.Builder().url(url).put(body).build())
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) = complete(requestFailure(session, connection, e))
+                override fun onResponse(call: Call, response: Response) {
+                    val error = runCatching { checkedResponse(connection, path, response).close() }.exceptionOrNull()
+                    complete(error)
                 }
-            }, "webdav-upload").apply { isDaemon = true; start() }
+            })
+            // Ordinary completion handlers run only after a blocked writer exits. Observe cancellation
+            // when it starts, so aborting the call/pipe is what lets that writer exit in the first place.
+            cancellation = owner.invokeOnCompletion(onCancelling = true, invokeImmediately = true) { cause ->
+                if (cause != null) abort(IOException("Upload cancelled", cause))
+            }
+        }
+
+        private fun complete(error: Throwable?) {
+            if (error != null) failure.compareAndSet(null, error)
+            runCatching { input.close() }
+            completion.countDown()
+        }
+
+        private fun abort(error: Throwable) {
+            if (finished.get()) return
+            failure.compareAndSet(null, error)
+            call.cancel()
+            runCatching { output.close() }
+            complete(error)
+        }
+
+        override fun discard() {
+            abort(IOException("Upload discarded"))
+            cancellation.dispose()
         }
 
         override fun write(b: Int) = guarded { output.write(b) }
@@ -396,18 +444,35 @@ class WebDavFileSystemProvider(connections: ConnectionSource) : RemoteFileSystem
         override fun flush() = guarded { output.flush() }
 
         override fun close() {
-            runCatching { output.close() }
-            call.join()
-            failure?.let { throw IOException(it.message, it) }
+            if (!closed.compareAndSet(false, true)) return
+            try {
+                output.close()
+                // Bound the server acknowledgement wait; this does not limit the duration of the upload.
+                if (!completion.await(finishTimeoutMillis, TimeUnit.MILLISECONDS)) {
+                    abort(IOException("Timed out waiting for upload acknowledgement"))
+                }
+                failure.get()?.let { throw IOException(it.message, it) }
+            } catch (e: IOException) {
+                abort(e)
+                throw failure.get()?.let { IOException(it.message, it) } ?: e
+            } catch (e: InterruptedException) {
+                abort(e)
+                Thread.currentThread().interrupt()
+                throw IOException("Upload interrupted", e)
+            } finally {
+                finished.set(true)
+                cancellation.dispose()
+                runCatching { input.close() }
+            }
         }
 
         private inline fun guarded(block: () -> Unit) {
             try {
+                failure.get()?.let { throw IOException(it.message, it) }
                 block()
             } catch (e: IOException) {
-                // The request ended early (the server refused it): its reason is more useful than "pipe broken".
-                call.join(1000)
-                throw failure?.let { IOException(it.message, it) } ?: e
+                abort(e)
+                throw failure.get()?.let { IOException(it.message, it) } ?: e
             }
         }
     }
