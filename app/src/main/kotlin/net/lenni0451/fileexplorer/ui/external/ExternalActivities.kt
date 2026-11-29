@@ -35,6 +35,7 @@ import net.lenni0451.fileexplorer.ops.OperationsController
 import net.lenni0451.fileexplorer.ui.archive.ArchivePasswordHost
 import net.lenni0451.fileexplorer.ui.common.FileShare
 import net.lenni0451.fileexplorer.vfs.FileEntry
+import net.lenni0451.fileexplorer.vfs.FileReplacement
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.vfs.VfsRegistry
@@ -166,14 +167,22 @@ class SaveActivity : ComponentActivity() {
         val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.take(60)?.replace('/', '_')?.trim()
         val base = subject?.takeIf { VfsPath.isValidName("$it.txt") } ?: getString(R.string.external_shared_text_name)
         val ok = withContext(Dispatchers.IO) {
-            runCatching {
+            try {
                 val fs = registry.fileSystemFor(folder)
                 var target = folder.child("$base.txt")
                 var n = 1
                 while (fs.stat(target) != null) target = folder.child("$base (${n++}).txt")
-                fs.openWrite(target).use { it.write(body.toByteArray()) }
-            }.isSuccess
+                // Through a temporary file like every other save: a failure leaves no half-written file.
+                FileReplacement.write(fs, target, overwrite = false, discardIfNew = true) { it.write(body.toByteArray()) }
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
         }
+        // Browsers showing the folder reload, and the media index learns about the file.
+        if (ok) operations.engine.notifyChanged(setOf(folder))
         Toast.makeText(this, if (ok) R.string.external_saved else R.string.external_save_failed, Toast.LENGTH_SHORT).show()
     }
 }
