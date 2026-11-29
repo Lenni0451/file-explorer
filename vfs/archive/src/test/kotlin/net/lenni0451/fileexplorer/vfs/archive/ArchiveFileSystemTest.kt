@@ -125,6 +125,21 @@ class ArchiveFileSystemTest {
     }
 
     @Test
+    fun aFailedScratchFileIsNotAWrongPassword() = runBlocking<Unit> {
+        val file = tmp.root.resolve("secret.7z")
+        SevenZOutputFile(file, "pw".toCharArray()).use { out ->
+            out.putArchiveEntry(out.createArchiveEntry(File("a.txt"), "a.txt"))
+            out.write("hello".toByteArray())
+            out.closeArchiveEntry()
+        }
+        // A file where the scratch folder should be: nothing can be written there, like on a full disk.
+        val fs = ArchiveFileSystem(localFile = { File(it.path) }, tempDir = tmp.newFile("no-folder"))
+        val archive = local(file)
+        fs.setPassword(archive, "pw")
+        assertThrows(VfsException.Io::class.java) { runBlocking { fs.readText(ArchivePaths.root(archive).child("a.txt")) } }
+    }
+
+    @Test
     fun tarGz() {
         val file = tmp.root.resolve("test.tar.gz")
         TarArchiveOutputStream(GzipCompressorOutputStream(file.outputStream())).use { tar ->

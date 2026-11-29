@@ -25,6 +25,7 @@ import java.io.FileInputStream
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -140,12 +141,27 @@ private fun decompress(format: ArchiveFormat, input: InputStream): InputStream {
     }
 }
 
+/** The temporary file couldn't be written (e.g. no space left), which says nothing about the archive or its password. */
+private class SpoolFailed(cause: IOException) : IOException("Could not write a temporary file: ${cause.message}", cause)
+
+private inline fun <T> spooling(block: () -> T): T = try {
+    block()
+} catch (e: IOException) {
+    throw SpoolFailed(e)
+}
+
 /** Copies [input] into a temporary file that is deleted when the returned stream is closed. */
 private fun spool(input: InputStream, tempDir: File, check: () -> Unit): InputStream {
     tempDir.mkdirs()
-    val temp = File.createTempFile("entry", ".tmp", tempDir)
+    val temp = spooling { File.createTempFile("entry", ".tmp", tempDir) }
     try {
-        temp.outputStream().use { CheckedInputStream(input, check).copyTo(it, 1 shl 16) }
+        spooling { temp.outputStream() }.use { file ->
+            val output = object : OutputStream() {
+                override fun write(b: Int) = spooling { file.write(b) }
+                override fun write(b: ByteArray, off: Int, len: Int) = spooling { file.write(b, off, len) }
+            }
+            CheckedInputStream(input, check).copyTo(output, 1 shl 16)
+        }
     } catch (e: Throwable) {
         temp.delete()
         throw e
@@ -229,8 +245,11 @@ private class SevenZReader(file: File, password: String?, private val tempDir: F
             sevenZ.getInputStream(entry.ref as SevenZArchiveEntry).use { spool(it, tempDir, check) }
         } catch (_: PasswordRequiredException) {
             throw NeedsPassword(wrong = false)
+        } catch (e: SpoolFailed) {
+            throw e
         } catch (e: IOException) {
-            if (hasPassword && e !is NeedsPassword) throw NeedsPassword(wrong = true) else throw e
+            // A wrong password decodes to garbage, which fails in all sorts of ways.
+            if (hasPassword) throw NeedsPassword(wrong = true) else throw e
         }
     }
 
