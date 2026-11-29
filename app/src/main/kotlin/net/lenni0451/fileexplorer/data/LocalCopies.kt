@@ -148,6 +148,7 @@ class LocalCopies @Inject constructor(
         val temp = File(target.parentFile, ".${target.name}.part")
         val job = currentCoroutineContext()[Job]
         val total = entry?.size ?: -1
+        val cancel: () -> Unit = { job?.cancel() }
         try {
             fs.openRead(path).use { input ->
                 temp.outputStream().use { output ->
@@ -162,7 +163,7 @@ class LocalCopies @Inject constructor(
                         done += n
                         if (done - published >= PROGRESS_STEP) {
                             published = done
-                            _download.value = Download(path.name, done, total) { job?.cancel() }
+                            _download.value = Download(path.name, done, total, cancel)
                         }
                     }
                 }
@@ -172,7 +173,8 @@ class LocalCopies @Inject constructor(
             if (entry != null && entry.lastModified > 0) target.setLastModified(entry.lastModified)
         } finally {
             temp.delete()
-            _download.value = null
+            // Another download may be the one shown by now.
+            _download.update { if (it?.cancel === cancel) null else it }
         }
     }
 
@@ -365,12 +367,16 @@ class LocalCopies @Inject constructor(
         .filter { it.isDirectory }
         .map { folder ->
             val files = folder.walkBottomUp().filter { it.isFile }.toList()
-            val busy = files.any { it.name.endsWith(".part") || locks[it]?.isLocked == true || uploadLocks[it]?.isLocked == true }
+            // By the locks, not by what is on disk: a download the app died in leaves its .part file behind, and the
+            // file a first download is going to create doesn't exist yet.
+            val busy = isLocked(locks, folder) || isLocked(uploadLocks, folder)
             val unsaved = files.any { file ->
                 edits[file]?.let { runCatching { ExternalEdits.isEdited(file, it.baseline) }.getOrDefault(true) } == true
             }
             CachedCopy(folder, folder.lastModified(), files.sumOf { it.length() }, busy, unsaved)
         }
+
+    private fun isLocked(locks: Map<File, Mutex>, folder: File) = locks.any { (file, lock) -> file.parentFile == folder && lock.isLocked }
 
     private suspend fun delete(copies: List<CachedCopy>) {
         if (copies.isEmpty()) return
