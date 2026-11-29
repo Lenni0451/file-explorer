@@ -22,7 +22,6 @@ import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileKind
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
-import net.lenni0451.fileexplorer.vfs.VfsRegistry
 import net.lenni0451.fileexplorer.vfs.archive.ArchiveFileSystem
 import net.lenni0451.fileexplorer.vfs.archive.ArchivePaths
 import javax.inject.Inject
@@ -99,7 +98,7 @@ class InternalViewers @Inject constructor(
     private val contents: FolderContents,
     private val copies: LocalCopies,
     private val passwords: ArchivePasswords,
-    private val registry: VfsRegistry,
+    private val archives: ArchiveFileSystem,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
     /**
@@ -118,8 +117,7 @@ class InternalViewers @Inject constructor(
         // and the image viewer ask on their own when they fail).
         if ((viewer == InternalViewer.TEXT_EDITOR || viewer == InternalViewer.HEX_EDITOR) && entry.path.scheme == ArchivePaths.SCHEME) {
             val archive = ArchivePaths.archiveOf(entry.path)
-            val archives = registry.fileSystemFor(entry.path) as? ArchiveFileSystem
-            if (archives?.needsPassword(archive) == true) {
+            if (archives.needsPassword(archive)) {
                 passwords.ask(archive) { scope.launch { open(viewer, entry, container, visible, mime) } }
                 return
             }
@@ -150,7 +148,7 @@ class InternalViewers @Inject constructor(
 
     /** Local files and everything with offset reads (network shares, zip/tar content) play straight from the source. */
     private suspend fun streamable(path: VfsPath): Boolean =
-        path.scheme != ArchivePaths.SCHEME || (registry.fileSystemFor(path) as? ArchiveFileSystem)?.canStream(path) == true
+        path.scheme != ArchivePaths.SCHEME || archives.canStream(path)
 
     private suspend fun localCopy(entry: FileEntry, retry: suspend () -> Unit): FileEntry? = try {
         copies.localEntry(entry)
