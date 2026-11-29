@@ -76,13 +76,9 @@ class OverwriteSafetyTest {
             if ((!allowMove && failRead) || failCommit) {
                 assertThat(job.status).isEqualTo(JobStatus.FAILED)
                 assertThat(targetContent.readText()).isEqualTo("keep")
-                if (allowMove) {
-                    val recovery = target.parentFile.listFiles()!!.single { it.name.endsWith(".fe-part") }
-                    assertThat(recovery.readText()).isEqualTo("new")
-                } else {
-                    assertThat(sourceContent.readText()).isEqualTo("new")
-                }
-                if (failRead && !failCommit) assertThat(target.parentFile.list()!!.toList()).containsExactly("a")
+                // Also after an instant move had already taken the source away.
+                assertThat(sourceContent.readText()).isEqualTo("new")
+                if (allowMove || !failCommit) assertThat(target.parentFile.list()!!.toList()).containsExactly("a")
             } else {
                 assertThat(job.status).isEqualTo(JobStatus.COMPLETED)
                 assertThat(content(target, sourceDirectory).readText()).isEqualTo("new")

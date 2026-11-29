@@ -164,7 +164,7 @@ internal object Operations {
                             }
                             return@withContext false
                         }
-                        FileReplacement.commit(fs, staged, target, overwrite = true, replaceDirectory = true)
+                        commitMove(fs, entry, staged, target)
                         ctx.changed(entry.path.parent, destDir)
                         ctx.fileDone()
                         true
@@ -187,6 +187,22 @@ internal object Operations {
         ctx.changed(entry.path.parent, destDir)
         ctx.fileDone()
         return MoveResult.DONE
+    }
+
+    /** Puts the [staged] source in place of [target]; if that fails, it goes back to where it was. */
+    private suspend fun commitMove(fs: FileSystem, entry: FileEntry, staged: VfsPath, target: VfsPath) {
+        try {
+            FileReplacement.commit(fs, staged, target, overwrite = true, replaceDirectory = true)
+        } catch (e: VfsException) {
+            // Left alone, the source would only exist as a hidden file in the destination.
+            val restored = runCatching {
+                (fs.stat(staged) != null && fs.stat(entry.path) == null).also { if (it) fs.move(staged, entry.path) }
+            }.getOrDefault(false)
+            if (!restored) throw e
+            // With the previous destination back in place, nothing changed. Otherwise the error says where it is.
+            val reason = if (fs.stat(target) != null) "Could not replace ${target.name}: ${e.cause?.message.orEmpty()}" else e.message.orEmpty()
+            throw VfsException.Io("$reason. ${entry.name} is still at ${entry.path}", e)
+        }
     }
 
     /** Returns true if the node was transferred completely. */
