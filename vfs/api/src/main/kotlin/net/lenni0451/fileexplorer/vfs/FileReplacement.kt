@@ -57,7 +57,8 @@ object FileReplacement {
                     currentCoroutineContext().ensureActive()
                     // Closing WRITE_ON_CLOSE publishes the file, just like the staged rename below.
                     withContext(NonCancellable) { output.close() }
-                    verifySize(fs, target, counted)
+                    // Another app's provider may report the size from before the write until it rescans the file.
+                    if (target.scheme != "content") verifySize(fs, target, counted)
                 } catch (failure: Throwable) {
                     withContext(NonCancellable) {
                         runCatching { (output as? DiscardableStream)?.discard() }.onFailure(failure::addSuppressed)

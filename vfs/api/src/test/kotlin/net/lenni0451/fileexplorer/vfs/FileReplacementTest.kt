@@ -285,6 +285,19 @@ class FileReplacementTest {
     }
 
     @Test
+    fun sharedWriteTrustsAContentProvidersWriteOverItsReportedSize(): Unit = runBlocking {
+        val uri = VfsPath.parse("content://media/external/file/1")
+        val written = ByteArrayOutputStream()
+        val fs = object : FileSystem by MemoryFileSystem() {
+            // Still the size from before the write.
+            override suspend fun stat(path: VfsPath) = FileEntry(path, isDirectory = false, size = 3)
+            override suspend fun openWrite(path: VfsPath, append: Boolean): OutputStream = written
+        }
+        FileReplacement.write(fs, uri, overwrite = true, expectedSize = 8) { it.write("new text".toByteArray()) }
+        assertThat(written.toString()).isEqualTo("new text")
+    }
+
+    @Test
     fun sharedWritePublishesDeferredOutputOnlyAfterValidation(): Unit = runBlocking {
         val base = MemoryFileSystem().apply { files[target] = "old" }
         FileReplacement.write(deferred(base), target, overwrite = true, beforeCommit = {
