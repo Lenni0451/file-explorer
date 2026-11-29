@@ -3,6 +3,7 @@ package net.lenni0451.fileexplorer.elevated
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.util.UUID
 
 /**
  * A Magisk module that adds one app to `/system/app`. The system partition itself can't be written on current
@@ -34,27 +35,25 @@ internal object SystemAppModule {
      * Writes a module that makes the system app at [apkPath] disappear: Magisk replaces its folder with the
      * module's empty one. The APK itself stays on the (read-only) partition, so removing the module undoes it.
      */
+    @Synchronized
     fun hide(modules: File, packageName: String, label: String, apkPath: String): File {
         require(PACKAGE.matches(packageName)) { "Not a package name: $packageName" }
         val folder = requireNotNull(hiddenFolder(apkPath)) { "Not an app that can be removed: $apkPath" }
-        val module = File(modules, HIDDEN + packageName)
-        module.deleteRecursively()
-        val replaced = File(module, folder)
-        if (!replaced.mkdirs()) throw IOException("Could not create ${replaced.path}")
-        File(replaced, ".replace").createNewFile()
-        val name = label.replace('\n', ' ').replace('\r', ' ')
-        File(module, "module.prop").writeText(
-            "id=${module.name}\nname=Removed: $name\nversion=1\nversionCode=1\nauthor=File Explorer\n" +
-                "description=Removes $packageName from the system. Remove this module to bring it back.\n",
-        )
-        module.walk().forEach {
-            it.setReadable(true, false)
-            if (it.isDirectory) it.setExecutable(true, false)
+        val id = HIDDEN + packageName
+        return stage(modules, id) { staging ->
+            val replaced = File(staging, folder)
+            if (!replaced.mkdirs()) throw IOException("Could not create ${replaced.path}")
+            File(replaced, ".replace").writeText("")
+            val name = label.replace('\n', ' ').replace('\r', ' ')
+            File(staging, "module.prop").writeText(
+                "id=$id\nname=Removed: $name\nversion=1\nversionCode=1\nauthor=File Explorer\n" +
+                    "description=Removes $packageName from the system. Remove this module to bring it back.\n",
+            )
         }
-        return module
     }
 
     /** The apps hidden by [hide], as package name and label. */
+    @Synchronized
     fun hidden(modules: File): List<Pair<String, String>> = modules.listFiles().orEmpty()
         .filter { it.name.startsWith(HIDDEN) && it.isDirectory }
         .map { module ->
@@ -64,20 +63,20 @@ internal object SystemAppModule {
             module.name.removePrefix(HIDDEN) to label
         }
 
+    @Synchronized
     fun unhide(modules: File, packageName: String) {
         require(PACKAGE.matches(packageName)) { "Not a package name: $packageName" }
         if (!File(modules, HIDDEN + packageName).deleteRecursively()) throw IOException("Could not remove the module")
     }
 
     /** Writes the module into [modules], replacing an earlier one for the same app; [apks] is the base APK first. */
+    @Synchronized
     fun write(modules: File, packageName: String, apks: List<InputStream>): File {
         // The name becomes folder names.
         require(PACKAGE.matches(packageName)) { "Not a package name: $packageName" }
         require(apks.isNotEmpty())
         val id = id(packageName)
-        val staging = File(modules, ".$id.tmp")
-        staging.deleteRecursively()
-        try {
+        return stage(modules, id) { staging ->
             val app = File(staging, "system/app/$packageName")
             if (!app.mkdirs()) throw IOException("Could not create ${app.path}")
             apks.forEachIndexed { index, input ->
@@ -87,17 +86,50 @@ internal object SystemAppModule {
                 "id=$id\nname=System app: $packageName\nversion=1\nversionCode=1\nauthor=File Explorer\n" +
                     "description=Makes $packageName a system app. Remove this module to undo.\n",
             )
-            // The package manager has to be able to read it.
-            staging.walk().forEach {
-                it.setReadable(true, false)
-                if (it.isDirectory) it.setExecutable(true, false)
-            }
-            val target = File(modules, id)
-            target.deleteRecursively()
-            if (!staging.renameTo(target)) throw IOException("Could not create ${target.path}")
-            return target
-        } finally {
-            staging.deleteRecursively()
         }
+    }
+
+    /** Builds off to the side; only a complete, readable module may replace the current one. */
+    private fun stage(modules: File, id: String, build: (File) -> Unit): File {
+        val staging = File(modules, ".fe-module-${UUID.randomUUID()}.tmp")
+        var complete = false
+        try {
+            build(staging)
+            staging.walk().forEach {
+                if (!it.setReadable(true, false) || (it.isDirectory && !it.setExecutable(true, false))) {
+                    throw IOException("Could not set permissions on ${it.path}")
+                }
+            }
+            complete = true
+            return commit(staging, File(modules, id))
+        } finally {
+            // Once commit starts, keep completed recovery content if it cannot be installed.
+            if (!complete) staging.deleteRecursively()
+        }
+    }
+
+    /** Commits a prepared module, restoring the previous one if the final rename fails. */
+    internal fun commit(staging: File, target: File, rename: (File, File) -> Boolean = { from, to -> from.renameTo(to) }): File {
+        require(staging != target && staging.parentFile == target.parentFile)
+        val backup = File(target.parentFile, ".fe-module-${UUID.randomUUID()}.backup")
+        if (target.exists() && !rename(target, backup)) {
+            throw IOException("Could not preserve ${target.path}. Completed module remains at ${staging.path}")
+        }
+        try {
+            if (!rename(staging, target)) throw IOException("Could not install ${target.path}")
+        } catch (e: Exception) {
+            val rollback = runCatching {
+                if (backup.exists() && !target.exists() && !rename(backup, target)) {
+                    throw IOException("Could not restore ${target.path}")
+                }
+            }.exceptionOrNull()
+            throw IOException("Module replacement failed. Recovery paths: $target, $staging, $backup", e).also {
+                rollback?.let(it::addSuppressed)
+            }
+        }
+        if (backup.exists() && !backup.deleteRecursively()) {
+            throw IOException("Installed ${target.path}, but previous module remains at ${backup.path}")
+        }
+        return target
     }
 }
