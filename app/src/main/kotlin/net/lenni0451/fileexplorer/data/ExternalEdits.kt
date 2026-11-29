@@ -89,7 +89,7 @@ object ExternalEdits {
             copy.inputStream().use { input -> snapshot.outputStream().use { copyBytes(input, it) } }
             val version = fingerprint(snapshot)
             FileReplacement.write(
-                fs, target, overwrite, expectedSize = snapshot.length(), tempSuffix = ".fe-upload", beforeCommit = beforeCommit,
+                fs, FileReplacement.followLinks(fs, target), overwrite, expectedSize = snapshot.length(), tempSuffix = ".fe-upload", beforeCommit = beforeCommit,
             ) { output -> snapshot.inputStream().use { copyBytes(it, output) } }
             return version
         } finally {

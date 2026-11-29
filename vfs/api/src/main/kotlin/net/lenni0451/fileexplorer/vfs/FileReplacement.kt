@@ -20,10 +20,33 @@ import java.util.WeakHashMap
 /** Writes and commits replacement content without discarding the previous file before success. */
 object FileReplacement {
     private val locks = WeakHashMap<FileSystem, Mutex>()
+    private const val MAX_LINKS = 40
 
     /** A unique hidden sibling name, without creating it. [suffix] identifies the kind of staging file. */
     fun temporarySibling(target: VfsPath, suffix: String): VfsPath =
         target.sibling(".fe-${UUID.randomUUID()}$suffix")
+
+    /**
+     * The file [path] leads to if it is a symbolic link, otherwise [path]. Saving an edit goes there, so that the
+     * linked file changes and the link stays a link.
+     */
+    suspend fun followLinks(fs: FileSystem, path: VfsPath): VfsPath {
+        var current = path
+        repeat(MAX_LINKS) {
+            if (current.scheme == "content" || fs.stat(current)?.isSymlink != true) return current
+            val link = fs.linkTarget(current) ?: return current
+            val segments = if (link.startsWith("/")) mutableListOf() else current.parent?.segments.orEmpty().toMutableList()
+            for (part in link.split('/')) {
+                when (part) {
+                    "", "." -> {}
+                    ".." -> segments.removeLastOrNull()
+                    else -> segments += part
+                }
+            }
+            current = VfsPath.of(current.scheme, current.authority, segments.joinToString("/", prefix = "/"))
+        }
+        throw VfsException.Io("Too many symbolic links: $path")
+    }
 
     /**
      * Writes one complete file. [writer] may close its stream (e.g. an archive encoder); only this primitive

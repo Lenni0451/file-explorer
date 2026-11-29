@@ -161,9 +161,11 @@ object HexFiles {
      */
     suspend fun save(fs: FileSystem, path: VfsPath, edits: SortedMap<Long, Byte>, localFile: File?) = withContext(Dispatchers.IO) {
         if (edits.isEmpty()) return@withContext
-        val size = fs.stat(path)?.size?.takeIf { it >= 0 }
-        FileReplacement.write(fs, path, overwrite = true, expectedSize = size, tempSuffix = ".fe-hex", localFile = localFile) { output ->
-            fs.openRead(path).use { input ->
+        val target = FileReplacement.followLinks(fs, path)
+        val file = if (target == path) localFile else localFile?.let { File(target.path) }
+        val size = fs.stat(target)?.size?.takeIf { it >= 0 }
+        FileReplacement.write(fs, target, overwrite = true, expectedSize = size, tempSuffix = ".fe-hex", localFile = file) { output ->
+            fs.openRead(target).use { input ->
                 val buffer = ByteArray(CHUNK)
                 var position = 0L
                 while (true) {

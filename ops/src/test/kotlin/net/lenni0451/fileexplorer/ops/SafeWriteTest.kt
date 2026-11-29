@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer.ops
 
+import java.io.File
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import net.lenni0451.fileexplorer.vfs.VfsPath
@@ -22,6 +23,21 @@ class SafeWriteTest {
         SafeWrite.replace(LocalFileSystem(), VfsPath.local(file.path), "new".toByteArray(), file)
         assertThat(file.readText()).isEqualTo("new")
         assertThat(Files.getPosixFilePermissions(file.toPath())).isEqualTo(permissions)
+    }
+
+    @Test
+    fun savingThroughASymbolicLinkKeepsTheLink(): Unit = runBlocking {
+        val real = File(tmp.newFolder("data"), "real.txt").apply { writeText("old") }
+        val link = File(tmp.newFolder("links"), "link.txt")
+        Files.createSymbolicLink(link.toPath(), java.nio.file.Paths.get("../data/real.txt"))
+        val fs = LocalFileSystem()
+        val path = VfsPath.local(link.path)
+
+        SafeWrite.replace(fs, path, "text".toByteArray(), link)
+        assertThat(real.readText()).isEqualTo("text")
+        HexFiles.save(fs, path, java.util.TreeMap(mapOf(0L to 'n'.code.toByte())), link)
+        assertThat(real.readText()).isEqualTo("next")
+        assertThat(Files.isSymbolicLink(link.toPath())).isTrue()
     }
 
     @Test
