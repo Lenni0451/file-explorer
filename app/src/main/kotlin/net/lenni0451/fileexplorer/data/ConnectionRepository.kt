@@ -1,11 +1,13 @@
 package net.lenni0451.fileexplorer.data
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 import net.lenni0451.fileexplorer.core.data.db.RemoteConnectionDao
 import net.lenni0451.fileexplorer.core.data.db.RemoteConnectionEntity
 import net.lenni0451.fileexplorer.core.data.security.CredentialVault
@@ -50,7 +52,7 @@ class ConnectionRepository @Inject constructor(
             dao.update(entity.copy(createdAt = existing?.createdAt ?: System.currentTimeMillis()))
             connection.id
         }
-        providers.get().invalidate(id)
+        invalidate(id)
         return id
     }
 
@@ -59,13 +61,16 @@ class ConnectionRepository @Inject constructor(
 
     suspend fun trust(id: Long, fingerprint: String) {
         dao.setTrustedFingerprint(id, fingerprint)
-        providers.get().invalidate(id)
+        invalidate(id)
     }
 
     suspend fun delete(id: Long) {
         dao.delete(id)
-        providers.get().invalidate(id)
+        invalidate(id)
     }
+
+    /** Off the main thread: closing open sessions logs off from the server. */
+    private suspend fun invalidate(id: Long) = withContext(Dispatchers.IO) { providers.get().invalidate(id) }
 
     private fun RemoteConnection.toEntity(): RemoteConnectionEntity {
         val secrets = JSONObject()

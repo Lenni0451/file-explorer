@@ -20,6 +20,7 @@ import com.hierynomus.smbj.share.DiskShare
 import com.hierynomus.smbj.share.File
 import com.rapid7.client.dcerpc.mssrvs.ServerService
 import com.rapid7.client.dcerpc.transport.SMBTransportFactories
+import kotlinx.coroutines.CancellationException
 import net.lenni0451.fileexplorer.core.model.RemoteConnection
 import net.lenni0451.fileexplorer.core.model.RemoteProtocol
 import net.lenni0451.fileexplorer.core.model.SmbDialect
@@ -179,10 +180,14 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
             }
         }
 
-        override suspend fun freeSpace(path: VfsPath): Long? = if (path.isRoot) null else runCatching {
+        override suspend fun freeSpace(path: VfsPath): Long? = if (path.isRoot) null else try {
             // The caller's share of the free space (respects quotas).
             withSession(path) { s -> s.share(path.segments.first()).shareInformation.callerFreeSpace }
-        }.getOrNull()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null // Not every server tells.
+        }
 
         override suspend fun stat(path: VfsPath): FileEntry? = try {
             withSession(path) { s ->
