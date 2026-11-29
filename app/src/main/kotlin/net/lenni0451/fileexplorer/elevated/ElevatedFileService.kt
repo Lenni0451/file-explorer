@@ -92,12 +92,12 @@ class ElevatedFileService() : IElevatedFileService.Stub() {
     private fun succeeded(output: String): String =
         if (output.startsWith("Success") || output.contains("installed for user")) "" else output
 
-    override fun installSystemApp(packageName: String, apks: Array<ParcelFileDescriptor>): String {
+    override fun installSystemApp(packageName: String, label: String, apks: Array<ParcelFileDescriptor>): String {
         val streams = apks.map { ParcelFileDescriptor.AutoCloseInputStream(it) }
         return try {
             magiskProblem()?.let { return it }
             val modules = File("/data/adb/modules").apply { mkdirs() }
-            val module = SystemAppModule.write(modules, packageName, streams)
+            val module = SystemAppModule.write(modules, packageName, label, streams)
             ProcessBuilder("/system/bin/chcon", "-R", "u:object_r:system_file:s0", module.path).start().waitFor()
             ""
         } catch (e: Exception) {

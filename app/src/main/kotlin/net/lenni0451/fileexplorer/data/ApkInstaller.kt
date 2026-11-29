@@ -73,14 +73,14 @@ class ApkInstaller @Inject constructor(
     }
 
     /** Adds the app as a system app (root). */
-    fun installAsSystemApp(prepared: PreparedApks, packageName: String) {
+    fun installAsSystemApp(prepared: PreparedApks, packageName: String, label: String) {
         scope.launch {
             val name = prepared.source.name
-            val error = systemApps.addAsSystemApp(packageName, prepared)
+            val error = systemApps.addAsSystemApp(packageName, label, prepared)
             if (error != null) {
                 fail(name, error)
             } else {
-                show(AppMessage(context.getString(R.string.apps_system_added), context.getString(R.string.apps_system_added_text, packageName)))
+                show(AppMessage(context.getString(R.string.apps_system_added), context.getString(R.string.apps_system_added_text, label)))
             }
         }
     }

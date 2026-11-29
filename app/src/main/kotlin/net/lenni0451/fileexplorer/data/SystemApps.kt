@@ -99,10 +99,10 @@ class SystemApps @Inject constructor(
     }
 
     /** Adds the app as a system app through a Magisk module (root). Returns why it failed, or null. */
-    suspend fun addAsSystemApp(packageName: String, prepared: PreparedApks): String? = withService { service ->
+    suspend fun addAsSystemApp(packageName: String, label: String, prepared: PreparedApks): String? = withService { service ->
         val files = prepared.apks.map { ParcelFileDescriptor.open(it, ParcelFileDescriptor.MODE_READ_ONLY) }
         try {
-            service.installSystemApp(packageName, files.toTypedArray())
+            service.installSystemApp(packageName, label, files.toTypedArray())
         } finally {
             files.forEach { runCatching { it.close() } }
         }

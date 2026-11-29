@@ -47,9 +47,8 @@ internal object SystemAppModule {
             val replaced = File(staging, folder)
             if (!replaced.mkdirs()) throw IOException("Could not create ${replaced.path}")
             File(replaced, ".replace").writeText("")
-            val name = label.replace('\n', ' ').replace('\r', ' ')
             File(staging, "module.prop").writeText(
-                "id=$id\nname=Removed: $name\nversion=1\nversionCode=1\nauthor=File Explorer\n" +
+                "id=$id\nname=Removed: ${propValue(label)}\nversion=1\nversionCode=1\nauthor=File Explorer\n" +
                     "description=Removes $packageName from the system. Remove this module to bring it back.\n",
             )
         }
@@ -72,9 +71,12 @@ internal object SystemAppModule {
         if (!File(modules, HIDDEN + packageName).deleteRecursively()) throw IOException("Could not remove the module")
     }
 
-    /** Writes the module into [modules], replacing an earlier one for the same app; [apks] is the base APK first. */
+    /**
+     * Writes the module into [modules], replacing an earlier one for the same app; [apks] is the base APK first.
+     * [label] names the module in Magisk's list.
+     */
     @Synchronized
-    fun write(modules: File, packageName: String, apks: List<InputStream>): File {
+    fun write(modules: File, packageName: String, label: String, apks: List<InputStream>): File {
         // The name becomes folder names.
         require(PACKAGE.matches(packageName)) { "Not a package name: $packageName" }
         require(apks.isNotEmpty())
@@ -86,11 +88,14 @@ internal object SystemAppModule {
                 File(app, if (index == 0) "base.apk" else "split_$index.apk").outputStream().use { input.copyTo(it) }
             }
             File(staging, "module.prop").writeText(
-                "id=$id\nname=System app: $packageName\nversion=1\nversionCode=1\nauthor=File Explorer\n" +
+                "id=$id\nname=System app: ${propValue(label.ifBlank { packageName })}\nversion=1\nversionCode=1\nauthor=File Explorer\n" +
                     "description=Makes $packageName a system app. Remove this module to undo.\n",
             )
         }
     }
+
+    /** module.prop holds one value per line. */
+    private fun propValue(text: String) = text.replace('\n', ' ').replace('\r', ' ')
 
     /**
      * Builds off to the side; only a complete, readable module may replace the current one. Magisk loads every

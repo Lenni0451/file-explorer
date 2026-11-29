@@ -168,7 +168,7 @@ class ApkDetailsViewModel @Inject constructor(
     fun launchIntent(packageName: String) = installed.launchIntent(packageName)
 
     fun installAsSystemApp() {
-        (_state.value as? ApkDetailsState.Ready)?.let { installer.installAsSystemApp(it.apks, it.info.packageName) }
+        (_state.value as? ApkDetailsState.Ready)?.let { installer.installAsSystemApp(it.apks, it.info.packageName, it.info.label) }
     }
 
     fun install(advanced: ApkInstallOptions? = null) {

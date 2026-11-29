@@ -13,14 +13,15 @@ class SystemAppModuleTest {
     @Test
     fun putsTheAppIntoSystemApp() {
         val modules = tmp.newFolder("modules")
-        SystemAppModule.write(modules, "com.example.app", listOf("old".byteInputStream()))
+        SystemAppModule.write(modules, "com.example.app", "Example", listOf("old".byteInputStream()))
 
-        val module = SystemAppModule.write(modules, "com.example.app", listOf("base".byteInputStream(), "split".byteInputStream()))
+        val module = SystemAppModule.write(modules, "com.example.app", "Example\nApp", listOf("base".byteInputStream(), "split".byteInputStream()))
 
         assertThat(module).isEqualTo(File(modules, "fe_system_com.example.app"))
         assertThat(File(module, "system/app/com.example.app").list()!!.sorted()).containsExactly("base.apk", "split_1.apk")
         assertThat(File(module, "system/app/com.example.app/base.apk").readText()).isEqualTo("base")
-        assertThat(File(module, "module.prop").readText()).contains("id=fe_system_com.example.app\n")
+        // Magisk lists the module under the app's name; a line break would end the value early.
+        assertThat(File(module, "module.prop").readText()).contains("id=fe_system_com.example.app\nname=System app: Example App\n")
         assertThat(modules.list()).asList().containsExactly("fe_system_com.example.app")
     }
 
@@ -50,7 +51,7 @@ class SystemAppModuleTest {
     fun onlyPackageNamesBecomeFolders() {
         val modules = tmp.newFolder("modules")
         for (name in listOf("../escape", "com.example/../..", "noDot", "")) {
-            assertThrows(IllegalArgumentException::class.java) { SystemAppModule.write(modules, name, listOf("x".byteInputStream())) }
+            assertThrows(IllegalArgumentException::class.java) { SystemAppModule.write(modules, name, "Example", listOf("x".byteInputStream())) }
         }
         assertThat(modules.list()).isEmpty()
     }

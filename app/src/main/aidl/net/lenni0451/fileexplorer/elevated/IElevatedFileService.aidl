@@ -35,7 +35,7 @@ interface IElevatedFileService {
     String restoreForUser(String packageName, int user) = 13;
 
     /** Adds an app to the system through a Magisk module (root only), effective after a restart. */
-    String installSystemApp(String packageName, in ParcelFileDescriptor[] apks) = 14;
+    String installSystemApp(String packageName, String label, in ParcelFileDescriptor[] apks) = 14;
 
     /** Hides a system app through a Magisk module (root only), effective after a restart. */
     String removeFromSystem(String packageName, String label, String apkPath) = 15;

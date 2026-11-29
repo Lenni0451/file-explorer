@@ -14,9 +14,9 @@ class ModuleReplacementTest {
 
     @Test fun failedStagingKeepsPreviousModule() {
         val modules = tmp.newFolder()
-        val old = SystemAppModule.write(modules, "com.example.app", listOf("old".byteInputStream()))
+        val old = SystemAppModule.write(modules, "com.example.app", "Example", listOf("old".byteInputStream()))
         val broken = object : InputStream() { override fun read(): Int = throw IOException("read failed") }
-        assertThrows(IOException::class.java) { SystemAppModule.write(modules, "com.example.app", listOf(broken)) }
+        assertThrows(IOException::class.java) { SystemAppModule.write(modules, "com.example.app", "Example", listOf(broken)) }
         assertThat(File(old, "system/app/com.example.app/base.apk").readText()).isEqualTo("old")
         assertThat(modules.list()!!.toList()).containsExactly(old.name)
     }
@@ -81,7 +81,7 @@ class ModuleReplacementTest {
                 return -1
             }
         }
-        val module = SystemAppModule.write(modules, "com.example.app", listOf(apk))
+        val module = SystemAppModule.write(modules, "com.example.app", "Example", listOf(apk))
         assertThat(seen).isEmpty()
         assertThat(modules.list()!!.toList()).containsExactly(module.name)
         assertThat(tmp.root.list()!!.toList()).containsExactly("modules")
