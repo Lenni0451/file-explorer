@@ -305,9 +305,6 @@ private suspend fun ApplicationCall.sendFile(access: ServerAccess, entry: FileEn
     if (seekable && size >= 0) response.header(HttpHeaders.AcceptRanges, "bytes")
     response.header(HttpHeaders.ContentDisposition, contentDisposition(entry.name, attachment = download))
     response.header(HttpHeaders.CacheControl, "no-cache")
-    // Shared files are untrusted documents, even when their owner chose to view them in the browser.
-    // An opaque sandbox origin and no scripts/network prevent them from using the manager's login.
-    response.header("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'")
     response.header("X-Content-Type-Options", "nosniff")
     val offset = range?.first ?: 0
     val length = range?.let { it.last - it.first + 1 } ?: size.takeIf { it >= 0 }
@@ -316,6 +313,13 @@ private suspend fun ApplicationCall.sendFile(access: ServerAccess, entry: FileEn
     // Unknown types would be downloaded; logs, configs and the like are worth showing as text.
     if (sniffText && mime == MimeTypes.FALLBACK && looksLikeText(access, entry)) mime = "text/plain"
     val type = ContentType.parse(if (mime.startsWith("text/")) "$mime; charset=utf-8" else mime)
+    // Shared files are untrusted documents, even when their owner chose to view them in the browser.
+    // An opaque sandbox origin and no scripts/network prevent them from using the manager's login. Video and
+    // sound can't run scripts (nosniff keeps them what they claim to be) and must stay out of the sandbox: the
+    // player page a browser builds around them couldn't load the file from an opaque origin.
+    if (!type.match(ContentType.Video.Any) && !type.match(ContentType.Audio.Any)) {
+        response.header("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'")
+    }
     respond(object : OutgoingContent.ReadChannelContent() {
         override val contentType = type
         override val contentLength = length

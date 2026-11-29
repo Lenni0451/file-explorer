@@ -318,6 +318,13 @@ class HttpFileServerTest {
         val range = client.get("/raw/attack.html") { header(HttpHeaders.Range, "bytes=0-9") }
         assertThat(range.status).isEqualTo(HttpStatusCode.PartialContent)
         assertThat(range.headers["Content-Security-Policy"]).startsWith("sandbox;")
+        // A sandboxed video or sound file opened on its own would never play.
+        for (name in listOf("clip.mp4", "song.mp3")) {
+            File(root, name).writeText("media")
+            val media = client.get("/raw/$name")
+            assertThat(media.headers["Content-Security-Policy"]).isNull()
+            assertThat(media.headers["X-Content-Type-Options"]).isEqualTo("nosniff")
+        }
         assertThat(client.get("/").headers["Content-Security-Policy"]).isNull()
         assertThat(client.get("/api/list").headers["Content-Security-Policy"]).isNull()
     }
