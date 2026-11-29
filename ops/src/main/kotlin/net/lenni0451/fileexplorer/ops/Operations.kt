@@ -75,11 +75,12 @@ internal object Operations {
         // Instant moves inside one file system first; whatever can't be moved that way is copied.
         val instant = move && items.isNotEmpty()
         val toCopy = mutableListOf<Item>()
+        val confirmedOverwrites = mutableSetOf<VfsPath>()
         if (instant) {
             ctx.setTotals(items.size, 0)
             for (item in items) {
                 val sameFs = item.fs === dstFs && Capability.MOVE_WITHIN in dstFs.capabilities
-                if (!sameFs || moveWithin(ctx, dstFs, item.entry, destination) == MoveResult.NEEDS_COPY) toCopy += item
+                if (!sameFs || moveWithin(ctx, dstFs, item.entry, destination, confirmedOverwrites) == MoveResult.NEEDS_COPY) toCopy += item
             }
             if (toCopy.isEmpty()) return
         } else {
@@ -98,7 +99,7 @@ internal object Operations {
             // Where a folder goes in one step (inside a zip, each single delete rewrites it), the source of a move
             // is deleted as a whole once all of it was copied.
             val wholeTree = move && Capability.DELETE_TREE in item.fs.capabilities
-            val complete = copyNode(ctx, item.fs, dstFs, item.node!!, destination, deleteSources = move && !wholeTree)
+            val complete = copyNode(ctx, item.fs, dstFs, item.node!!, destination, deleteSources = move && !wholeTree, confirmedOverwrites = confirmedOverwrites)
             if (wholeTree && complete) deleteSource(ctx, item.fs, item.entry.path)
             ctx.changed(destination, if (move) item.entry.path.parent else null)
         }
@@ -124,7 +125,13 @@ internal object Operations {
     private enum class MoveResult { DONE, SKIPPED, NEEDS_COPY }
 
     /** Renames [entry] into [destDir]; merges folders that already exist. */
-    private suspend fun moveWithin(ctx: JobContext, fs: FileSystem, entry: FileEntry, destDir: VfsPath): MoveResult {
+    private suspend fun moveWithin(
+        ctx: JobContext,
+        fs: FileSystem,
+        entry: FileEntry,
+        destDir: VfsPath,
+        confirmedOverwrites: MutableSet<VfsPath>,
+    ): MoveResult {
         ctx.checkpoint()
         ctx.current(entry.name)
         var target = destDir.child(entry.name)
@@ -132,7 +139,7 @@ internal object Operations {
         if (existing != null) {
             if (entry.isDirectory && !entry.isSymlink && existing.isDirectory) {
                 for (child in fs.list(entry.path)) {
-                    if (moveWithin(ctx, fs, child, target) == MoveResult.NEEDS_COPY) return MoveResult.NEEDS_COPY
+                    if (moveWithin(ctx, fs, child, target, confirmedOverwrites) == MoveResult.NEEDS_COPY) return MoveResult.NEEDS_COPY
                 }
                 if (fs.list(entry.path).isEmpty()) fs.delete(entry.path)
                 ctx.changed(entry.path.parent, destDir)
@@ -144,7 +151,30 @@ internal object Operations {
                     ctx.skip(1, 0)
                     return MoveResult.SKIPPED
                 }
-                ConflictAction.OVERWRITE -> fs.delete(target)
+                ConflictAction.OVERWRITE -> {
+                    val staged = FileReplacement.temporarySibling(target, TEMP_SUFFIX)
+                    val moved = withContext(NonCancellable) {
+                        try {
+                            // Stage the source before touching the previous destination. This also preserves
+                            // symlinks and the fast same-volume rename for large files and whole trees.
+                            fs.move(entry.path, staged)
+                        } catch (e: VfsException) {
+                            if (fs.stat(staged) != null) {
+                                throw VfsException.Io("Move failed. Recovery paths: ${entry.path}, $staged, $target", e)
+                            }
+                            return@withContext false
+                        }
+                        FileReplacement.commit(fs, staged, target, overwrite = true, replaceDirectory = true)
+                        ctx.changed(entry.path.parent, destDir)
+                        ctx.fileDone()
+                        true
+                    }
+                    if (!moved) {
+                        confirmedOverwrites += entry.path
+                        return MoveResult.NEEDS_COPY
+                    }
+                    return MoveResult.DONE
+                }
                 ConflictAction.KEEP_BOTH -> target = uniqueTarget(fs, destDir, entry.name)
             }
         }
@@ -167,11 +197,13 @@ internal object Operations {
         node: Node,
         destDir: VfsPath,
         deleteSources: Boolean,
+        targetOverride: VfsPath? = null,
+        confirmedOverwrites: Set<VfsPath> = emptySet(),
     ): Boolean {
         ctx.checkpoint()
         val entry = node.entry
         ctx.current(entry.name)
-        var target = destDir.child(entry.name)
+        var target = targetOverride ?: destDir.child(entry.name)
         val existing = dstFs.stat(target)
 
         if (entry.isDirectory) {
@@ -179,14 +211,15 @@ internal object Operations {
                 if (existing == null) {
                     dstFs.createDirectory(target)
                 } else if (!existing.isDirectory) {
-                    when (ctx.resolve(Conflict(entry.path, target, targetIsDirectory = false))) {
+                    val action = if (entry.path in confirmedOverwrites) ConflictAction.OVERWRITE
+                    else ctx.resolve(Conflict(entry.path, target, targetIsDirectory = false))
+                    when (action) {
                         ConflictAction.SKIP -> {
                             ctx.skip(node.count, node.bytes)
                             return false
                         }
                         ConflictAction.OVERWRITE -> {
-                            dstFs.delete(target)
-                            dstFs.createDirectory(target)
+                            return replaceType(ctx, srcFs, dstFs, node, target, deleteSources)
                         }
                         ConflictAction.KEEP_BOTH -> {
                             target = uniqueTarget(dstFs, destDir, entry.name)
@@ -202,7 +235,7 @@ internal object Operations {
             ctx.fileDone()
             var complete = true
             for (child in node.children.orEmpty()) {
-                complete = copyNode(ctx, srcFs, dstFs, child, target, deleteSources) && complete
+                complete = copyNode(ctx, srcFs, dstFs, child, target, deleteSources, confirmedOverwrites = confirmedOverwrites) && complete
             }
             if (deleteSources && complete) complete = deleteSource(ctx, srcFs, entry.path)
             return complete
@@ -211,6 +244,7 @@ internal object Operations {
         var overwrite = false
         if (existing != null) {
             val action = if (entry.path == target) ConflictAction.KEEP_BOTH // duplicate in place
+            else if (entry.path in confirmedOverwrites) ConflictAction.OVERWRITE
             else ctx.resolve(Conflict(entry.path, target, existing.isDirectory))
             when (action) {
                 ConflictAction.SKIP -> {
@@ -218,13 +252,7 @@ internal object Operations {
                     return false
                 }
                 ConflictAction.OVERWRITE -> if (existing.isDirectory) {
-                    try {
-                        dstFs.delete(target)
-                    } catch (e: VfsException) {
-                        ctx.error(target, e.message ?: "Could not replace folder")
-                        ctx.skip(1, node.bytes)
-                        return false
-                    }
+                    return replaceType(ctx, srcFs, dstFs, node, target, deleteSources)
                 } else {
                     overwrite = true
                 }
@@ -244,6 +272,32 @@ internal object Operations {
         }
         ctx.fileDone()
         return if (deleteSources) deleteSource(ctx, srcFs, entry.path) else true
+    }
+
+    /** Stages a complete tree before replacing a destination of a different type. */
+    private suspend fun replaceType(
+        ctx: JobContext,
+        srcFs: FileSystem,
+        dstFs: FileSystem,
+        node: Node,
+        target: VfsPath,
+        deleteSources: Boolean,
+    ): Boolean {
+        val staged = FileReplacement.temporarySibling(target, TEMP_SUFFIX)
+        var complete = false
+        try {
+            complete = copyNode(ctx, srcFs, dstFs, node, target.parent!!, deleteSources = false, targetOverride = staged)
+            if (!complete) return false
+            // After staging, commit owns recovery files; failed commits must not discard the only complete tree.
+            FileReplacement.commit(dstFs, staged, target, overwrite = true, replaceDirectory = true)
+            return if (deleteSources) deleteSource(ctx, srcFs, node.entry.path) else true
+        } catch (e: VfsException) {
+            // The staged copy already accounted for its progress; don't skip/count the entire tree again.
+            ctx.error(target, e.message ?: "Could not replace ${target.name}")
+            return false
+        } finally {
+            if (!complete) withContext(NonCancellable) { runCatching { dstFs.delete(staged) } }
+        }
     }
 
     /**
