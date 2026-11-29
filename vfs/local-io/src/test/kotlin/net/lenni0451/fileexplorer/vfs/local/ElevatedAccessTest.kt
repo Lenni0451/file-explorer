@@ -99,6 +99,26 @@ class ElevatedAccessTest {
     }
 
     @Test
+    fun foldersInAFolderTheAppCannotLookIntoAreListedWithElevatedAccess() = runBlocking {
+        val folder = java.nio.file.Files.createTempDirectory("hidden").toFile()
+        val sub = java.io.File(folder, "sub").apply { mkdir() }
+        try {
+            org.junit.Assume.assumeTrue(folder.setReadable(false, false) && folder.setExecutable(false, false) && !folder.canRead())
+            val fake = FakeElevated()
+            val fs = LocalFileSystem { fake }
+            val path = VfsPath.local(sub.path)
+            // The app can't even tell that the folder exists: that must not read as "not found".
+            assertThat(fs.list(path).single().path).isEqualTo(path.child("a.txt"))
+            assertThat(fs.scan(path).single().path).isEqualTo(path.child("a.txt"))
+            assertThat(fake.calls).containsExactly("list ${sub.path}", "list ${sub.path}").inOrder()
+        } finally {
+            folder.setReadable(true)
+            folder.setExecutable(true)
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test
     fun withoutElevatedAccessRestrictedFoldersStayLocal() = runBlocking {
         val fs = LocalFileSystem(ElevatedAccess.NONE)
         // On the build machine the path doesn't exist; what matters is that nothing else was asked.

@@ -58,8 +58,9 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
             val children = file.listFiles() ?: if (dir.isRoot && elevated.current() == null) rootFolders() else null
             if (children == null) {
                 when {
-                    !file.exists() -> throw VfsException.NotFound(dir)
-                    !file.isDirectory -> throw VfsException.Io("Not a directory: $dir")
+                    !file.exists() -> throw missing(dir)
+                    !file.isDirectory ->
+                        throw if (canStat(file)) VfsException.Io("Not a directory: $dir") else VfsException.AccessDenied(dir)
                     else -> throw VfsException.AccessDenied(dir)
                 }
             }
@@ -121,7 +122,9 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
         elevatedFor(path)?.let { return@io it.stat(path.path)?.toEntry(path) }
         val file = path.toFile()
         when {
-            file.exists() || isSymlink(file) -> file.toEntry(path)
+            file.exists() || isSymlink(file) ->
+                if (canStat(file)) file.toEntry(path)
+                else elevated.current()?.stat(path.path)?.toEntry(path) ?: file.toEntry(path)
             // Not visible to the app doesn't mean it isn't there: ask with more rights if possible.
             else -> elevated.current()?.takeIf { file.parentFile?.canRead() == false }?.stat(path.path)?.toEntry(path)
         }
@@ -244,9 +247,16 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
         }) { it.openWrite(path.path, append) }
     }
 
-    /** Not visible isn't the same as not there: in a folder the app can't look into, more rights may find it. */
-    private fun missing(path: VfsPath): VfsException =
-        if (path.toFile().parentFile?.canRead() == false) VfsException.AccessDenied(path) else VfsException.NotFound(path)
+    /**
+     * Not visible isn't the same as not there: below a folder the app can't look into, more rights may find it.
+     * The nearest folder the app sees decides, since everything under a closed one looks missing too.
+     */
+    private fun missing(path: VfsPath): VfsException {
+        var parent = path.toFile().parentFile
+        while (parent != null && !parent.exists()) parent = parent.parentFile
+        val closed = parent != null && !(parent.canRead() && parent.canExecute())
+        return if (closed) VfsException.AccessDenied(path) else VfsException.NotFound(path)
+    }
 
     /** Does not follow symlinks into other directories, so deleting a link never deletes its target's content. */
     private fun deleteRecursively(file: File): Boolean {
@@ -255,6 +265,13 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
         }
         return file.delete()
     }
+
+    /**
+     * SELinux may let the app see that something exists but not stat it (`/data/adb`): then it looks like an
+     * empty file, neither folder nor file, and only more rights can say what it is.
+     */
+    private fun canStat(file: File) =
+        runCatching { Files.readAttributes(file.toPath(), BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS) }.isSuccess
 
     /** A link counts as there even when what it points to doesn't (`exists` follows it). */
     private fun isSymlink(file: File) = Files.isSymbolicLink(file.toPath())
