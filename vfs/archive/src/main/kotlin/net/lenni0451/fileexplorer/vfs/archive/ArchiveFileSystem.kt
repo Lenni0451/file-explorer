@@ -7,6 +7,8 @@ import net.lingala.zip4j.ZipFile
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import java.io.FilterInputStream
+import java.util.concurrent.atomic.AtomicBoolean
 import java.io.FileOutputStream
 import java.io.ByteArrayInputStream
 import net.lenni0451.fileexplorer.vfs.DiscardableStream
@@ -66,24 +68,40 @@ class ArchiveFileSystem(
         val byPath: Map<String, ArcEntry>,
     ) {
         val anyEncrypted = byPath.values.any { it.encrypted }
+        // Guarded by the cache monitor, including acquisition before an entry can be evicted.
+        var users = 0
+        var retired = false
     }
 
     private val passwords = ConcurrentHashMap<VfsPath, String>()
     private val open = object : LinkedHashMap<VfsPath, Opened>(8, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<VfsPath, Opened>): Boolean =
-            (size > MAX_OPEN).also { if (it) runCatching { eldest.value.reader.close() } }
+            (size > MAX_OPEN).also { if (it) retire(eldest.value) }
+    }
+
+    /** Stops caching a reader, but streams that already own it remain valid until close. */
+    private fun retire(opened: Opened) {
+        opened.retired = true
+        if (opened.users == 0) runCatching { opened.reader.close() }
+    }
+
+    private fun releaseReader(opened: Opened) = synchronized(open) {
+        check(opened.users > 0)
+        opened.users--
+        if (opened.retired && opened.users == 0) runCatching { opened.reader.close() }
+        Unit
     }
 
     /** Remembers [password] for [archive] (for this process only) and reopens it with it. */
     fun setPassword(archive: VfsPath, password: String) {
         passwords[archive] = password
-        synchronized(open) { open.remove(archive)?.let { runCatching { it.reader.close() } } }
+        synchronized(open) { open.remove(archive)?.let { retire(it) } }
     }
 
     /** Drops the password of [archive] again (e.g. a wrong one). */
     fun forgetPassword(archive: VfsPath) {
         passwords.remove(archive)
-        synchronized(open) { open.remove(archive)?.let { runCatching { it.reader.close() } } }
+        synchronized(open) { open.remove(archive)?.let { retire(it) } }
     }
 
     /**
@@ -91,14 +109,15 @@ class ArchiveFileSystem(
      * (their file names aren't encrypted), so this reads the start of the smallest encrypted file. True if
      * nothing in the archive needs a password, or if the check failed for another reason.
      */
-    suspend fun passwordWorks(archive: VfsPath): Boolean {
+    suspend fun passwordWorks(archive: VfsPath): Boolean = cancellableIo(onAbandoned = {}) {
         val opened = try {
-            index(archive)
+            index(archive, retainReader = true)
         } catch (_: VfsException.PasswordRequired) {
-            return false
+            return@cancellableIo false
         }
-        val sample = opened.byPath.values.filter { it.encrypted && !it.isDirectory }.minByOrNull { it.size } ?: return true
-        return cancellableIo(onAbandoned = {}) {
+        try {
+            val sample = opened.byPath.values.filter { it.encrypted && !it.isDirectory }.minByOrNull { it.size }
+                ?: return@cancellableIo true
             val job = coroutineContext.job
             try {
                 opened.reader.open(sample) { job.ensureActive() }.use { it.read() }
@@ -106,6 +125,8 @@ class ArchiveFileSystem(
             } catch (e: IOException) {
                 e.toVfs(archive) !is VfsException.PasswordRequired
             }
+        } finally {
+            releaseReader(opened)
         }
     }
 
@@ -138,24 +159,27 @@ class ArchiveFileSystem(
     private val indexLocks = ConcurrentHashMap<VfsPath, Mutex>()
 
     // Indexing reads the whole archive (all of it for tar.gz): never on the caller's thread, which may be the UI.
-    private suspend fun index(archive: VfsPath): Opened {
+    private suspend fun index(archive: VfsPath, retainReader: Boolean = false): Opened {
         val format = ArchiveFormat.of(archive.name) ?: throw VfsException.Unsupported("archive type of ${archive.name}")
         val file = localFile(archive)
-        return cancellableIo(onAbandoned = {}) {
+        return cancellableIo(onAbandoned = { if (retainReader) releaseReader(it) }) {
             val job = coroutineContext.job
-            indexLocks.computeIfAbsent(archive) { Mutex() }.withLock { indexBlocking(archive, format, file) { job.ensureActive() } }
+            indexLocks.computeIfAbsent(archive) { Mutex() }.withLock {
+                indexBlocking(archive, format, file, retainReader) { job.ensureActive() }
+            }
         }
     }
 
-    private fun indexBlocking(archive: VfsPath, format: ArchiveFormat, file: File, check: () -> Unit): Opened {
+    private fun indexBlocking(archive: VfsPath, format: ArchiveFormat, file: File, retainReader: Boolean, check: () -> Unit): Opened {
         val password = passwords[archive]
         synchronized(open) {
             open[archive]?.let { cached ->
                 if (cached.file == file && cached.length == file.length() && cached.modified == file.lastModified() && cached.password == password) {
+                    if (retainReader) cached.users++
                     return cached
                 }
                 open.remove(archive)
-                runCatching { cached.reader.close() }
+                retire(cached)
             }
         }
         val reader = try {
@@ -176,7 +200,10 @@ class ArchiveFileSystem(
         }
         val children = byPath.values.groupBy { it.path.substringBeforeLast('/', "") }
         val opened = Opened(file, file.length(), file.lastModified(), password, reader, children, byPath)
-        synchronized(open) { open[archive] = opened }
+        synchronized(open) {
+            if (retainReader) opened.users++
+            open[archive] = opened
+        }
         return opened
     }
 
@@ -207,32 +234,43 @@ class ArchiveFileSystem(
         return index(archive).byPath[innerPath(path)]?.toFileEntry(path.root())
     }
 
-    override suspend fun openRead(path: VfsPath, offset: Long): InputStream {
+    override suspend fun openRead(path: VfsPath, offset: Long): InputStream = cancellableIo {
         val archive = ArchivePaths.archiveOf(path)
-        val opened = index(archive)
-        val entry = opened.byPath[innerPath(path)] ?: throw VfsException.NotFound(path)
-        if (entry.isDirectory) throw VfsException.Io("Is a directory: $path")
-        opened.reader.openAt(entry, offset)?.let { return it }
-        // Some formats extract the entry into a temp file here.
-        return cancellableIo {
+        val opened = index(archive, retainReader = true)
+        var input: InputStream? = null
+        try {
+            val entry = opened.byPath[innerPath(path)] ?: throw VfsException.NotFound(path)
+            if (entry.isDirectory) throw VfsException.Io("Is a directory: $path")
             val job = coroutineContext.job
-            val input = try {
-                opened.reader.open(entry) { job.ensureActive() }
-            } catch (e: IOException) {
-                throw e.toVfs(archive)
-            }
-            // InputStream.skipNBytes needs Android 13; skip() may skip less than asked.
-            var remaining = offset
-            while (remaining > 0) {
-                val skipped = input.skip(remaining)
-                if (skipped <= 0) {
-                    if (input.read() < 0) break
-                    remaining--
-                } else {
-                    remaining -= skipped
+            val direct = opened.reader.openAt(entry, offset)
+            val stream = direct ?: opened.reader.open(entry) { job.ensureActive() }
+            input = stream
+            if (direct == null) {
+                // skip() may return less than requested; skipNBytes needs Android 13.
+                var remaining = offset
+                while (remaining > 0) {
+                    job.ensureActive()
+                    val skipped = stream.skip(remaining)
+                    if (skipped <= 0) {
+                        if (stream.read() < 0) break
+                        remaining--
+                    } else {
+                        remaining -= skipped
+                    }
                 }
             }
-            input
+            object : FilterInputStream(stream) {
+                private val released = AtomicBoolean(false)
+                override fun close() {
+                    if (released.compareAndSet(false, true)) {
+                        try { super.close() } finally { releaseReader(opened) }
+                    }
+                }
+            }
+        } catch (e: Throwable) {
+            runCatching { input?.close() }
+            releaseReader(opened)
+            throw if (e is IOException) e.toVfs(archive) else e
         }
     }
 
@@ -366,12 +404,12 @@ class ArchiveFileSystem(
                 withContext(Dispatchers.IO) {
                     try {
                         // The index's reader holds the zip open: let go of it before the file is rewritten.
-                        synchronized(open) { open.remove(archive)?.let { runCatching { it.reader.close() } } }
+                        synchronized(open) { open.remove(archive)?.let { retire(it) } }
                         ZipFile(file).use { zip -> block(zip, innerPath(path)) }
                     } catch (e: ZipException) {
                         throw VfsException.Io(e.message ?: "Could not change ${archive.name}", e)
                     } finally {
-                        synchronized(open) { open.remove(archive)?.let { runCatching { it.reader.close() } } }
+                        synchronized(open) { open.remove(archive)?.let { retire(it) } }
                     }
                 }
             }

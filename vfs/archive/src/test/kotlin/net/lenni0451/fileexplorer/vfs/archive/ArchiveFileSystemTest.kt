@@ -27,6 +27,44 @@ class ArchiveFileSystemTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
+    @Test
+    fun evictionDoesNotCloseAnActiveZipStream(): Unit = runBlocking {
+        val archiveFs = fs()
+        val payload = "archive stream content".repeat(20_000)
+        val first = writeZip("first.zip", extra = mapOf("large.txt" to payload))
+        val stream = archiveFs.openRead(ArchivePaths.root(local(first)).child("large.txt"))
+        try {
+            assertThat(stream.read()).isEqualTo(payload[0].code)
+            repeat(12) { archiveFs.list(ArchivePaths.root(local(writeZip("other$it.zip")))) }
+            assertThat(stream.readBytes().decodeToString()).isEqualTo(payload.substring(1))
+        } finally {
+            stream.close()
+            stream.close()
+        }
+    }
+
+    @Test
+    fun passwordInvalidationDoesNotCloseExistingStreams(): Unit = runBlocking {
+        val archiveFs = fs()
+        val archive = local(writeZip("password.zip"))
+        val path = ArchivePaths.root(archive).child("docs").child("deep").child("b.txt")
+        val first = archiveFs.openRead(path)
+        val second = archiveFs.openRead(path)
+        try {
+            archiveFs.setPassword(archive, "unused")
+            first.close()
+            first.close()
+            archiveFs.forgetPassword(archive)
+            assertThat(second.readBytes().decodeToString()).isEqualTo(files.getValue("docs/deep/b.txt"))
+            archiveFs.openRead(path).use {
+                assertThat(it.readBytes().decodeToString()).isEqualTo(files.getValue("docs/deep/b.txt"))
+            }
+        } finally {
+            first.close()
+            second.close()
+        }
+    }
+
     private val files = mapOf(
         "readme.txt" to "hello",
         "docs/a.txt" to "content a",
