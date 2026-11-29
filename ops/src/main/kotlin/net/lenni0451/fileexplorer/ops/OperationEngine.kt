@@ -266,6 +266,12 @@ internal class JobContext(
         publish(force = false)
     }
 
+    /** Takes back progress of a file that failed, without it counting as negative speed. */
+    fun discardBytes(count: Long) {
+        bytesDone -= count
+        speedWindowBytes = (speedWindowBytes - count).coerceAtLeast(0)
+    }
+
     /** One file (or folder) finished; [bytes] that were not reported via [addBytes] (e.g. instant moves). */
     fun fileDone(bytes: Long = 0) {
         filesDone++

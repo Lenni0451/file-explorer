@@ -55,12 +55,9 @@ internal object Operations {
             ctx.checkpoint()
             val fs = ctx.registry.fileSystemFor(source)
             val entry = try {
-                fs.stat(source)
+                fs.stat(source) ?: throw VfsException.NotFound(source)
             } catch (e: VfsException) {
-                ctx.error(source, e.message ?: "stat failed"); null
-            }
-            if (entry == null) {
-                ctx.error(source, "Not found")
+                ctx.error(source, e.message ?: "Not readable")
                 continue
             }
             if (entry.isDirectory && source.isAncestorOrSelf(destination)) {
@@ -350,7 +347,7 @@ internal object Operations {
                 }
             }
         } catch (failure: Throwable) {
-            withContext(NonCancellable) { ctx.addBytes(-written) }
+            ctx.discardBytes(written)
             throw failure
         }
     }
@@ -622,12 +619,8 @@ internal object Operations {
                 }
                 writer.spooled?.let { file -> copyWithCheckpoints(ctx, file, out) }
             }
-        } catch (e: Throwable) {
-            if (e is IOException) {
-                ctx.error(target, e.message ?: "Could not write the archive")
-                return
-            }
-            throw e
+        } catch (e: IOException) {
+            ctx.error(target, e.message ?: "Could not write the archive")
         } finally {
             scratch?.delete()
             ctx.changed(dir)

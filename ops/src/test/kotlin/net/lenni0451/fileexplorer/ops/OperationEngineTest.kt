@@ -93,6 +93,14 @@ class OperationEngineTest {
     }
 
     @Test
+    fun aMissingSourceIsReportedOnce() {
+        dir("dst")
+        val job = runJob(OperationRequest.Copy(listOf(path("gone")), path("dst")))
+        assertThat(job.status).isEqualTo(JobStatus.FAILED)
+        assertThat(job.errors.map { it.path }).containsExactly(path("gone"))
+    }
+
+    @Test
     fun deletingFolderDoesNotDeleteDirectorySymlinkTargets() {
         val outside = dir("outside")
         val kept = file("outside/keep.txt", "keep")
