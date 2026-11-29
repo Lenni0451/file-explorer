@@ -19,6 +19,7 @@ import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -82,6 +83,8 @@ class PickerActivity : ComponentActivity() {
                 entries.map { FileShare.contentUri(this@PickerActivity, copies.localEntry(it).path) }
             } catch (_: VfsException.PasswordRequired) {
                 return@launch // the next tap works once the password was entered
+            } catch (e: CancellationException) {
+                throw e // The download was cancelled: nothing failed.
             } catch (_: Exception) {
                 Toast.makeText(this@PickerActivity, R.string.external_pick_failed, Toast.LENGTH_SHORT).show()
                 return@launch

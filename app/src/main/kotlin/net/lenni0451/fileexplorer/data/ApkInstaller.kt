@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -124,6 +125,8 @@ class ApkInstaller @Inject constructor(
             } catch (e: VfsException) {
                 fail(entry.name, e.message.orEmpty())
                 return@launch
+            } catch (e: CancellationException) {
+                throw e // The download was cancelled: nothing failed.
             } catch (e: Exception) {
                 fail(entry.name, context.getString(R.string.apps_apk_invalid))
                 return@launch

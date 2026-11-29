@@ -10,6 +10,7 @@ import android.content.pm.ResolveInfo
 import android.net.Uri
 import android.os.Build
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -136,6 +137,8 @@ class OpenWithController @Inject constructor(
     } catch (e: VfsException.PasswordRequired) {
         passwords.ask(e.path, e.wrong) { scope.launch { retry() } }
         null
+    } catch (e: CancellationException) {
+        throw e // The download was cancelled: nothing failed.
     } catch (_: Exception) {
         _errors.tryEmit(Unit)
         null

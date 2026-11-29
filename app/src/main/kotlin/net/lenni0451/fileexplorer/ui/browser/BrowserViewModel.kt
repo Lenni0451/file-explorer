@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
@@ -714,7 +715,19 @@ class BrowserViewModel @Inject constructor(
     /** Shares files; those on network shares (or in archives) are fetched to local copies first. */
     fun share(entries: List<FileEntry>, launch: (List<FileEntry>) -> Unit) {
         viewModelScope.launch {
-            val local = entries.filter { !it.isDirectory }.mapNotNull { runCatching { copies.localEntry(it) }.getOrNull() }
+            // All or nothing: sharing only some of the selection would go unnoticed. Cancelling a download
+            // cancels the whole share.
+            val local = try {
+                entries.filter { !it.isDirectory }.map { copies.localEntry(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: VfsException.PasswordRequired) {
+                passwords.ask(e.path, e.wrong) { share(entries, launch) }
+                return@launch
+            } catch (e: Exception) {
+                _events.send(BrowserEvent.Failed(e.message ?: e.javaClass.simpleName))
+                return@launch
+            }
             if (local.isNotEmpty()) launch(local)
         }
     }
