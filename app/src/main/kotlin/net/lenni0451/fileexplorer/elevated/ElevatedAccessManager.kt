@@ -179,6 +179,8 @@ class ElevatedAccessManager @Inject constructor(
 
     private fun connectRoot() {
         _state.value = ElevatedState.Connecting
+        // libsu keeps its first shell: one without root (denied, or not allowed yet) would answer every retry.
+        Shell.getCachedShell()?.takeIf { !it.isRoot }?.let { runCatching { it.close() } }
         // Asking su may show the root manager's prompt and takes a moment.
         Shell.getShell { shell ->
             if (mode != ElevatedMode.ROOT) return@getShell
