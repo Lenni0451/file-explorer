@@ -4,6 +4,7 @@ import java.io.InputStream
 import android.content.Context
 import android.os.ParcelFileDescriptor
 import androidx.annotation.Keep
+import net.lenni0451.fileexplorer.vfs.local.renameEntry
 import net.lenni0451.fileexplorer.vfs.local.sameRenameEntry
 import java.nio.file.LinkOption
 import java.io.ByteArrayOutputStream
@@ -175,7 +176,7 @@ class ElevatedFileService() : IElevatedFileService.Stub() {
         if (!source.exists()) throw fail("notfound", from)
         // Only an alias of this directory entry may already exist, never a distinct case-sensitive entry.
         if (Files.exists(target.toPath(), LinkOption.NOFOLLOW_LINKS) && !sameRenameEntry(source, target)) throw fail("exists", to)
-        if (source.renameTo(target)) return
+        if (renameEntry(source, target)) return
         // Android/data and Android/obb are mounts of their own: moving across them needs a copy.
         if (target.exists()) throw fail("io", "Could not move $from to $to")
         try {

@@ -22,6 +22,7 @@ import com.rapid7.client.dcerpc.transport.SMBTransportFactories
 import net.lenni0451.fileexplorer.core.model.RemoteConnection
 import net.lenni0451.fileexplorer.core.model.RemoteProtocol
 import net.lenni0451.fileexplorer.core.model.SmbDialect
+import net.lenni0451.fileexplorer.vfs.renameAllowingCaseChange
 import net.lenni0451.fileexplorer.vfs.Capability
 import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileSystem
@@ -216,11 +217,8 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
             ).close()
         }
 
-        override suspend fun rename(path: VfsPath, newName: String): VfsPath {
-            val target = path.sibling(newName)
-            move(path, target)
-            return target
-        }
+        override suspend fun rename(path: VfsPath, newName: String): VfsPath =
+            renameAllowingCaseChange(path, newName, ::list, ::move)
 
         override suspend fun move(source: VfsPath, target: VfsPath) = withSession(source) { s ->
             requireInShare(source)

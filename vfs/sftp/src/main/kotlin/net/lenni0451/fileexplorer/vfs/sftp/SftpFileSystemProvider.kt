@@ -2,6 +2,7 @@ package net.lenni0451.fileexplorer.vfs.sftp
 
 import net.lenni0451.fileexplorer.core.model.RemoteConnection
 import net.lenni0451.fileexplorer.core.model.RemoteProtocol
+import net.lenni0451.fileexplorer.vfs.renameAllowingCaseChange
 import net.lenni0451.fileexplorer.vfs.Capability
 import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileSystem
@@ -187,11 +188,8 @@ class SftpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPr
             sftp.open(path.path, EnumSet.of(OpenMode.WRITE, OpenMode.CREAT, OpenMode.EXCL)).close()
         }
 
-        override suspend fun rename(path: VfsPath, newName: String): VfsPath {
-            val target = path.sibling(newName)
-            move(path, target)
-            return target
-        }
+        override suspend fun rename(path: VfsPath, newName: String): VfsPath =
+            renameAllowingCaseChange(path, newName, ::list, ::move)
 
         override suspend fun move(source: VfsPath, target: VfsPath) = withSftp(source) { sftp ->
             if (sftp.statExistence(target.path) != null) throw VfsException.AlreadyExists(target)

@@ -176,7 +176,7 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
             if (Files.exists(to.toPath(), LinkOption.NOFOLLOW_LINKS) && !sameRenameEntry(from, to)) {
                 throw VfsException.AlreadyExists(target)
             }
-            if (!from.renameTo(to)) throw failure(path, "Could not rename")
+            if (!renameEntry(from, to)) throw failure(path, "Could not rename")
         }) { it.rename(path.path, target.path) }
         target
     }

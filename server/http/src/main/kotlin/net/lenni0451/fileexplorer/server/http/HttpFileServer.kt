@@ -249,7 +249,9 @@ fun Application.fileServer(access: ServerAccess, web: WebOptions = WebOptions())
             val name = call.parameters["name"]?.takeIf(access::isValidChildName)
                 ?: throw HttpError(HttpStatusCode.BadRequest, "Invalid name")
             if (path == access.root) throw HttpError(HttpStatusCode.BadRequest, "Can't rename the shared folder")
-            if (access.fileSystem.stat(path.sibling(name)) != null) throw VfsException.AlreadyExists(path.sibling(name))
+            // A new spelling of the same name "exists" where case is ignored; the file system tells those apart.
+            val onlyCase = name != path.name && name.equals(path.name, ignoreCase = true)
+            if (!onlyCase && access.fileSystem.stat(path.sibling(name)) != null) throw VfsException.AlreadyExists(path.sibling(name))
             access.fileSystem.rename(path, name)
             call.respond(HttpStatusCode.NoContent)
         }

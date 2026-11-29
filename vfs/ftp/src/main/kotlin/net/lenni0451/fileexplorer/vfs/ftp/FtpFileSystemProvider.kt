@@ -4,6 +4,7 @@ import kotlinx.coroutines.sync.Semaphore
 import net.lenni0451.fileexplorer.core.model.FtpSecurity
 import net.lenni0451.fileexplorer.core.model.RemoteConnection
 import net.lenni0451.fileexplorer.core.model.RemoteProtocol
+import net.lenni0451.fileexplorer.vfs.renameAllowingCaseChange
 import net.lenni0451.fileexplorer.vfs.Capability
 import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileSystem
@@ -307,11 +308,8 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
             if (!ftp.storeFile(path.path, ByteArrayInputStream(ByteArray(0)))) throw failure(ftp, path)
         }
 
-        override suspend fun rename(path: VfsPath, newName: String): VfsPath {
-            val target = path.sibling(newName)
-            move(path, target)
-            return target
-        }
+        override suspend fun rename(path: VfsPath, newName: String): VfsPath =
+            renameAllowingCaseChange(path, newName, ::list, ::move)
 
         override suspend fun move(source: VfsPath, target: VfsPath) = withFtp(source) { ftp, features ->
             if (statWith(ftp, features, target) != null) throw VfsException.AlreadyExists(target)
