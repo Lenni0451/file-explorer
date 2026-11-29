@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer.player
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,5 +31,23 @@ class SleepTimer @Inject constructor() {
 
     fun cancel() {
         _state.value = null
+    }
+}
+
+/** Restores playback volume when a fade finishes or the timer is cancelled/replaced. */
+internal suspend fun fadeForSleepTimer(
+    endsAt: Long,
+    fadeMillis: Long,
+    now: () -> Long = System::currentTimeMillis,
+    setVolume: (Float) -> Unit,
+) {
+    try {
+        delay((endsAt - fadeMillis - now()).coerceAtLeast(0))
+        while (now() < endsAt) {
+            setVolume(((endsAt - now()).toFloat() / fadeMillis).coerceIn(0f, 1f))
+            delay(100)
+        }
+    } finally {
+        setVolume(1f)
     }
 }

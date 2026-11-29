@@ -125,15 +125,8 @@ class PlaybackService : MediaSessionService() {
     private suspend fun runSleepTimer(state: SleepTimerState?) {
         updatePauseAtEnd()
         if (state !is SleepTimerState.At) return
-        val fadeStart = state.endsAt - FADE_MS
-        delay((fadeStart - System.currentTimeMillis()).coerceAtLeast(0))
-        // Fade out over the last seconds instead of cutting off.
-        while (System.currentTimeMillis() < state.endsAt) {
-            player.volume = ((state.endsAt - System.currentTimeMillis()).toFloat() / FADE_MS).coerceIn(0f, 1f)
-            delay(100)
-        }
+        fadeForSleepTimer(state.endsAt, FADE_MS) { player.volume = it }
         player.pause()
-        player.volume = 1f
         sleepTimer.cancel()
     }
 
