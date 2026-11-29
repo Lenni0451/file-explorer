@@ -20,6 +20,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsRegistry
+import net.lenni0451.fileexplorer.vfs.archive.ArchivePaths
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -178,7 +179,13 @@ class OperationEngine(
             is OperationRequest.Compress -> request.sources + request.target
             is OperationRequest.Import -> request.items.map { it.source } + request.destination
         }
-        return paths.map { "${it.scheme}://${it.authority}" }.distinct().sorted()
+        // An archive view and its container share storage. Include each backing namespace, recursively
+        // for nested archives, so changing an entry cannot race moving/deleting its container.
+        return paths.flatMap { path ->
+            generateSequence(path) { current ->
+                if (current.scheme == ArchivePaths.SCHEME) ArchivePaths.archiveOf(current) else null
+            }.map { "${it.scheme}://${it.authority}" }.toList()
+        }.distinct().sorted()
     }
 
     /** Acquires one lock per file system in a fixed order (no deadlocks between jobs). */
