@@ -20,6 +20,8 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
@@ -31,6 +33,7 @@ import net.lenni0451.fileexplorer.core.data.settings.SettingsRepository
 import net.lenni0451.fileexplorer.core.model.PlayMode
 import net.lenni0451.fileexplorer.core.model.PlayerSettings
 import net.lenni0451.fileexplorer.core.model.ResumeMode
+import net.lenni0451.fileexplorer.di.ApplicationScope
 import net.lenni0451.fileexplorer.ui.player.PlayerActivity
 import javax.inject.Inject
 
@@ -46,6 +49,7 @@ class PlaybackService : MediaSessionService() {
     @Inject lateinit var positions: MediaPositionDao
     @Inject lateinit var sleepTimer: SleepTimer
     @Inject lateinit var registry: VfsRegistry
+    @Inject @ApplicationScope lateinit var applicationScope: CoroutineScope
 
     private lateinit var player: ExoPlayer
     private var session: MediaSession? = null
@@ -219,7 +223,9 @@ class PlaybackService : MediaSessionService() {
         val path = item.mediaId
         if (path.isEmpty() || !remembers(item)) return
         val worthKeeping = duration != C.TIME_UNSET && position > RESUME_MIN_MS && position < duration - RESUME_END_MARGIN_MS
-        lifecycleScope.launch {
+        // Not the service's scope: the last position is saved while the service is being destroyed. Started on
+        // the main thread right away, so that saves keep their order.
+        applicationScope.launch(Dispatchers.Main.immediate) {
             if (worthKeeping) {
                 positions.upsert(MediaPositionEntity(path, position, duration, System.currentTimeMillis()))
                 positions.trim(MAX_POSITIONS)
