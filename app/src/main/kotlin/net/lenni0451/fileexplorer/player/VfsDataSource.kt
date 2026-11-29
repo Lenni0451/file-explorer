@@ -34,7 +34,7 @@ class VfsDataSource(private val registry: VfsRegistry) : BaseDataSource(/* isNet
         try {
             val fs = registry.fileSystemFor(path)
             val size = runBlocking { fs.stat(path) }?.size ?: throw DataSourceException(PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND)
-            if (dataSpec.position > size) throw DataSourceException(PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE)
+            if (size >= 0 && dataSpec.position > size) throw DataSourceException(PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE)
             input = runBlocking { fs.openRead(path, dataSpec.position) }
             bytesRemaining = if (dataSpec.length != C.LENGTH_UNSET.toLong()) dataSpec.length
             else if (size >= 0) size - dataSpec.position else C.LENGTH_UNSET.toLong()
