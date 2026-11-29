@@ -17,11 +17,13 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import net.lenni0451.fileexplorer.R
 import net.lenni0451.fileexplorer.core.model.CacheSettings
 import net.lenni0451.fileexplorer.di.ApplicationScope
 import net.lenni0451.fileexplorer.vfs.FileEntry
+import net.lenni0451.fileexplorer.vfs.FileSystem
 import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.vfs.VfsRegistry
 import net.lenni0451.fileexplorer.vfs.local.toFile
@@ -55,6 +57,9 @@ class LocalCopies @Inject constructor(
 
     private val dir = File(context.cacheDir, "copies")
 
+    /** Copies other apps may save into, apart from the ones that are only read. */
+    private val editDir = File(context.cacheDir, "edits")
+
     private val _download = MutableStateFlow<Download?>(null)
     val download: StateFlow<Download?> = _download.asStateFlow()
 
@@ -69,87 +74,113 @@ class LocalCopies @Inject constructor(
     /** Per copy folder; kept referenced, observers stop when garbage collected. */
     private val watchers = HashMap<File, FileObserver>()
 
-    private val versions = ConcurrentHashMap<File, String>()
+    /** What is known about an editable copy: where it belongs and what it held when the two last matched. */
+    private data class Edit(val source: VfsPath, val baseline: ExternalEdits.Baseline)
+
+    private val edits = ConcurrentHashMap<File, Edit>()
+
+    /**
+     * One lock per copy, for its content and its entry in [edits]. Never one for all of them: reading an archive
+     * on a share needs a copy of the archive while the copy of the entry is being made.
+     */
+    private val locks = ConcurrentHashMap<File, Mutex>()
+
+    /** One upload at a time per copy; separate from [locks], so that opening a file doesn't wait for its upload. */
+    private val uploadLocks = ConcurrentHashMap<File, Mutex>()
+
+    private fun lockFor(copy: File) = locks.getOrPut(copy) { Mutex() }
 
     /** The file itself for local paths, otherwise a cached copy (refreshed when the source changed). */
-    suspend fun fileFor(path: VfsPath): File {
+    suspend fun fileFor(path: VfsPath): File = copyOf(path, forEditing = false)
+
+    private suspend fun copyOf(path: VfsPath, forEditing: Boolean): File {
         if (path.scheme == VfsPath.SCHEME_FILE) return path.toFile()
         return withContext(Dispatchers.IO) {
-            uploadLock.withLock {
-                val fs = registry.get().fileSystemFor(path)
-                val entry = fs.stat(path)
-                // One folder per source keeps the original file name, which matters to the apps opening it.
-                val target = File(File(dir, hash(path.toString())), path.name)
+            val fs = registry.get().fileSystemFor(path)
+            val entry = fs.stat(path)
+            // One folder per source keeps the original file name, which matters to the apps opening it.
+            val target = File(File(if (forEditing) editDir else dir, hash(path.toString())), path.name)
+            var pending = false
+            lockFor(target).withLock {
+                val edit = edits[target]
+                // An edit that hasn't reached the server yet must not be overwritten by a download.
+                pending = edit != null && ExternalEdits.isEdited(target, edit.baseline)
                 val fresh = target.isFile && entry != null && target.length() == entry.size &&
                     (entry.lastModified == 0L || target.lastModified() >= entry.lastModified)
-                val pendingEdit = versions[target]?.let { target.isFile && ExternalEdits.fingerprint(target) != it } == true
-                if (!fresh && !pendingEdit) {
-                    target.parentFile?.mkdirs()
-                    val temp = File(target.parentFile, ".${target.name}.part")
-                    val job = currentCoroutineContext()[Job]
-                    val total = entry?.size ?: -1
-                    try {
-                        fs.openRead(path).use { input ->
-                            temp.outputStream().use { output ->
-                                val buffer = ByteArray(1 shl 16)
-                                var done = 0L
-                                var published = 0L
-                                while (true) {
-                                    currentCoroutineContext().ensureActive()
-                                    val n = input.read(buffer)
-                                    if (n < 0) break
-                                    output.write(buffer, 0, n)
-                                    done += n
-                                    if (done - published >= PROGRESS_STEP) {
-                                        published = done
-                                        _download.value = Download(path.name, done, total) { job?.cancel() }
-                                    }
-                                }
-                            }
-                        }
-                        if (!temp.renameTo(target)) throw java.io.IOException("Could not cache ${path.name}")
-                        // Equal to the source's time, so the copy counts as fresh next time.
-                        if (entry != null && entry.lastModified > 0) target.setLastModified(entry.lastModified)
-                    } finally {
-                        temp.delete()
-                        _download.value = null
-                    }
-                }
-                if (RemotePaths.isRemote(path)) {
-                    versions.putIfAbsent(target, ExternalEdits.fingerprint(target))
-                    if (!fresh && !pendingEdit) versions[target] = ExternalEdits.fingerprint(target)
-                    watch(target, path)
+                if (!fresh && !pending) download(fs, path, entry, target)
+                if (forEditing) {
+                    if (!pending && (!fresh || edit == null)) edits[target] = Edit(path, ExternalEdits.baseline(target))
+                    watch(target)
                 }
                 // The folder's time is when the copy was last used: the cache cleanup goes by it.
                 target.parentFile?.setLastModified(System.currentTimeMillis())
-                _changes.value++
-                target
             }
+            if (pending) scheduleUpload(target)
+            _changes.value++
+            target
+        }
+    }
+
+    private suspend fun download(fs: FileSystem, path: VfsPath, entry: FileEntry?, target: File) {
+        target.parentFile?.mkdirs()
+        val temp = File(target.parentFile, ".${target.name}.part")
+        val job = currentCoroutineContext()[Job]
+        val total = entry?.size ?: -1
+        try {
+            fs.openRead(path).use { input ->
+                temp.outputStream().use { output ->
+                    val buffer = ByteArray(1 shl 16)
+                    var done = 0L
+                    var published = 0L
+                    while (true) {
+                        currentCoroutineContext().ensureActive()
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        output.write(buffer, 0, n)
+                        done += n
+                        if (done - published >= PROGRESS_STEP) {
+                            published = done
+                            _download.value = Download(path.name, done, total) { job?.cancel() }
+                        }
+                    }
+                }
+            }
+            if (!temp.renameTo(target)) throw java.io.IOException("Could not cache ${path.name}")
+            // Equal to the source's time, so the copy counts as fresh next time.
+            if (entry != null && entry.lastModified > 0) target.setLastModified(entry.lastModified)
+        } finally {
+            temp.delete()
+            _download.value = null
         }
     }
 
     /** [entry], or an entry for its local copy. */
     suspend fun localEntry(entry: FileEntry): FileEntry {
         if (entry.path.scheme == VfsPath.SCHEME_FILE) return entry
-        val file = fileFor(entry.path)
-        return entry.copy(path = VfsPath.local(file.absolutePath), size = file.length(), lastModified = file.lastModified())
+        return entryFor(entry, fileFor(entry.path))
     }
+
+    /** Like [localEntry], for an app that may save into the file: changes to a file on a share are uploaded. */
+    suspend fun editableEntry(entry: FileEntry): FileEntry {
+        if (!RemotePaths.isRemote(entry.path)) return localEntry(entry)
+        return entryFor(entry, copyOf(entry.path, forEditing = true))
+    }
+
+    private fun entryFor(entry: FileEntry, file: File) =
+        entry.copy(path = VfsPath.local(file.absolutePath), size = file.length(), lastModified = file.lastModified())
 
     /**
      * Uploads the copy whenever an app finishes writing to it. The folder is watched, not the file: replacing
      * the copy (after the source changed) would end a watch on the file itself.
      */
-    private fun watch(copy: File, source: VfsPath) = synchronized(watchers) {
+    private fun watch(copy: File) = synchronized(watchers) {
         val folder = copy.parentFile ?: return
         if (folder in watchers) return
         @Suppress("DEPRECATION") // The File constructor needs API 29.
         val observer = object : FileObserver(folder.absolutePath, CLOSE_WRITE) {
             override fun onEvent(event: Int, path: String?) {
                 if (path != copy.name) return // e.g. our own download into the .part file
-                synchronized(pendingUploads) {
-                    pendingUploads[copy]?.cancel()
-                    pendingUploads[copy] = scope.launch { upload(copy, source) }
-                }
+                scheduleUpload(copy)
             }
         }
         observer.startWatching()
@@ -157,9 +188,13 @@ class LocalCopies @Inject constructor(
     }
 
     private val pendingUploads = HashMap<File, Job>()
-    private val uploadLock = kotlinx.coroutines.sync.Mutex()
 
-    private suspend fun upload(copy: File, source: VfsPath) {
+    private fun scheduleUpload(copy: File) = synchronized(pendingUploads) {
+        pendingUploads[copy]?.cancel()
+        pendingUploads[copy] = scope.launch { upload(copy) }
+    }
+
+    private suspend fun upload(copy: File) {
         // Editors often write in several steps; wait until it settles.
         delay(UPLOAD_DELAY_MILLIS)
         val job = currentCoroutineContext()[Job]
@@ -167,26 +202,39 @@ class LocalCopies @Inject constructor(
             if (pendingUploads[copy] === job) pendingUploads.remove(copy)
         }
         // Later saves may cancel a debounce, but never an upload already using a stable snapshot.
-        uploadLock.lock()
-        try {
-            withContext(Dispatchers.IO) {
-                val fs = registry.get().fileSystemFor(source)
-                val expected = versions[copy] ?: throw ExternalEditConflict()
-                val version = ExternalEdits.upload(fs, source, copy, expected)
-                versions[copy] = version
-                if (ExternalEdits.fingerprint(copy) == version) {
-                    fs.stat(source)?.lastModified?.takeIf { it > 0 }?.let { copy.setLastModified(it) }
+        uploadLocks.getOrPut(copy) { Mutex() }.withLock {
+            // Waits for a download into the copy, whose rename looks like a save to the watcher.
+            val edit = lockFor(copy).withLock { edits[copy] } ?: return
+            try {
+                withContext(Dispatchers.IO) {
+                    if (!copy.isFile || ExternalEdits.fingerprint(copy) == edit.baseline.fingerprint) return@withContext
+                    val fs = registry.get().fileSystemFor(edit.source)
+                    val version = ExternalEdits.upload(fs, edit.source, copy, edit.baseline.fingerprint)
+                    uploaded(fs, copy, edit.source, version)
+                    _uploads.tryEmit(UploadEvent.Uploaded(edit.source.name))
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: ExternalEditConflict) {
+                _uploads.tryEmit(UploadEvent.Failed(edit.source.name, context.getString(R.string.external_edit_conflict)))
+            } catch (e: Exception) {
+                _uploads.tryEmit(UploadEvent.Failed(edit.source.name, e.message ?: e.javaClass.simpleName))
             }
-            _uploads.tryEmit(UploadEvent.Uploaded(source.name))
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (_: ExternalEditConflict) {
-            _uploads.tryEmit(UploadEvent.Failed(source.name, context.getString(R.string.external_edit_conflict)))
-        } catch (e: Exception) {
-            _uploads.tryEmit(UploadEvent.Failed(source.name, e.message ?: e.javaClass.simpleName))
-        } finally {
-            uploadLock.unlock()
+        }
+    }
+
+    /** Records that [source] now holds [version] of the copy. */
+    private suspend fun uploaded(fs: FileSystem, copy: File, source: VfsPath, version: String) {
+        val time = fs.stat(source)?.lastModified ?: 0L
+        lockFor(copy).withLock {
+            // The app may have saved again during the upload: then the copy stays different from the baseline.
+            val baseline = if (ExternalEdits.fingerprint(copy) == version) {
+                if (time > 0) copy.setLastModified(time)
+                ExternalEdits.baseline(copy)
+            } else {
+                ExternalEdits.Baseline(version)
+            }
+            edits[copy] = Edit(source, baseline)
         }
     }
 
@@ -195,29 +243,31 @@ class LocalCopies @Inject constructor(
 
     /** Deletes the copies [CachePolicy] picks for [limits]. */
     suspend fun prune(limits: CacheSettings) = withContext(Dispatchers.IO) {
-        uploadLock.withLock { delete(CachePolicy.toDelete(cached(), limits, System.currentTimeMillis())) }
+        delete(CachePolicy.toDelete(cached(), limits, System.currentTimeMillis()))
     }
 
-    /** Deletes copies without a download or unsaved external edit in progress. */
+    /** Deletes every copy that isn't being transferred and holds no edit still to be uploaded. */
     suspend fun clear() = withContext(Dispatchers.IO) {
-        uploadLock.withLock { delete(cached().filterNot { it.downloading }) }
+        delete(cached().filterNot { it.busy || it.unsaved })
     }
 
-    private suspend fun cached(): List<CachedCopy> = dir.listFiles()?.filter { it.isDirectory }?.map { folder ->
-        val files = folder.walkBottomUp().filter { it.isFile }.toList()
-        val edited = files.any { file ->
-            versions[file]?.let { expected ->
-                runCatching { ExternalEdits.fingerprint(file) != expected }.getOrDefault(true)
-            } == true
+    private suspend fun cached(): List<CachedCopy> = listOf(dir, editDir)
+        .flatMap { it.listFiles()?.toList().orEmpty() }
+        .filter { it.isDirectory }
+        .map { folder ->
+            val files = folder.walkBottomUp().filter { it.isFile }.toList()
+            val busy = files.any { it.name.endsWith(".part") || locks[it]?.isLocked == true || uploadLocks[it]?.isLocked == true }
+            val unsaved = files.any { file ->
+                edits[file]?.let { runCatching { ExternalEdits.isEdited(file, it.baseline) }.getOrDefault(true) } == true
+            }
+            CachedCopy(folder, folder.lastModified(), files.sumOf { it.length() }, busy, unsaved)
         }
-        CachedCopy(folder, folder.lastModified(), files.sumOf { it.length() }, edited || files.any { it.name.endsWith(".part") })
-    }.orEmpty()
 
     private fun delete(copies: List<CachedCopy>) {
         if (copies.isEmpty()) return
         for (copy in copies) {
             synchronized(watchers) { watchers.remove(copy.folder)?.stopWatching() }
-            versions.keys.removeAll { it.parentFile == copy.folder }
+            edits.keys.removeAll { it.parentFile == copy.folder }
             copy.folder.deleteRecursively()
         }
         _changes.value++
@@ -232,8 +282,11 @@ class LocalCopies @Inject constructor(
     }
 }
 
-/** One cached copy: its folder, when it was last used, its size, and whether a download or unsaved edit protects it. */
-data class CachedCopy(val folder: File, val lastUsed: Long, val size: Long, val downloading: Boolean)
+/**
+ * One cached copy: its folder, when it was last used, its size, whether it is being transferred and whether it
+ * holds an edit that hasn't been uploaded.
+ */
+data class CachedCopy(val folder: File, val lastUsed: Long, val size: Long, val busy: Boolean, val unsaved: Boolean = false)
 
 object CachePolicy {
     /** Copies used this recently stay, so the file another app just got doesn't vanish under it. */
@@ -242,10 +295,10 @@ object CachePolicy {
 
     /**
      * The copies to delete: everything unused for longer than the age limit, then the least recently used of the
-     * rest until the cache fits the size limit. Copies being downloaded or used in the last [IN_USE_MS] stay.
+     * rest until the cache fits the size limit. Copies being transferred, with unsaved edits or used in the last [IN_USE_MS] stay.
      */
     fun toDelete(copies: List<CachedCopy>, limits: CacheSettings, now: Long): List<CachedCopy> {
-        val candidates = copies.filter { !it.downloading && now - it.lastUsed >= IN_USE_MS }
+        val candidates = copies.filter { !it.busy && !it.unsaved && now - it.lastUsed >= IN_USE_MS }
         val cutoff = if (limits.maxAgeHours > 0) now - limits.maxAgeHours * HOUR_MS else Long.MIN_VALUE
         val old = candidates.filter { it.lastUsed < cutoff }
         if (limits.maxSizeBytes <= 0) return old
