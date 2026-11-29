@@ -34,12 +34,16 @@ class SleepTimer @Inject constructor() {
     }
 }
 
-/** Restores playback volume when a fade finishes or the timer is cancelled/replaced. */
+/**
+ * Fades out until [endsAt], then calls [onElapsed]. Full volume comes back afterwards, also when the timer is
+ * cancelled or replaced; restoring it before [onElapsed] paused playback would be audible.
+ */
 internal suspend fun fadeForSleepTimer(
     endsAt: Long,
     fadeMillis: Long,
     now: () -> Long = System::currentTimeMillis,
     setVolume: (Float) -> Unit,
+    onElapsed: () -> Unit,
 ) {
     try {
         delay((endsAt - fadeMillis - now()).coerceAtLeast(0))
@@ -47,6 +51,7 @@ internal suspend fun fadeForSleepTimer(
             setVolume(((endsAt - now()).toFloat() / fadeMillis).coerceIn(0f, 1f))
             delay(100)
         }
+        onElapsed()
     } finally {
         setVolume(1f)
     }

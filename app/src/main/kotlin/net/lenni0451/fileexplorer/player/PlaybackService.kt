@@ -125,8 +125,7 @@ class PlaybackService : MediaSessionService() {
     private suspend fun runSleepTimer(state: SleepTimerState?) {
         updatePauseAtEnd()
         if (state !is SleepTimerState.At) return
-        fadeForSleepTimer(state.endsAt, FADE_MS) { player.volume = it }
-        player.pause()
+        fadeForSleepTimer(state.endsAt, FADE_MS, setVolume = { player.volume = it }, onElapsed = { player.pause() })
         sleepTimer.cancel()
     }
 

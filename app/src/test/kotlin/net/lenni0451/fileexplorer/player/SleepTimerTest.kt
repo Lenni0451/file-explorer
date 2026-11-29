@@ -11,7 +11,7 @@ class SleepTimerTest {
     @Test fun cancellingDuringFadeRestoresVolume(): Unit = runBlocking {
         var volume = 1f
         val job = launch(start = CoroutineStart.UNDISPATCHED) {
-            fadeForSleepTimer(100, 1000, now = { 50 }) { volume = it }
+            fadeForSleepTimer(100, 1000, now = { 50 }, setVolume = { volume = it }) {}
         }
         assertThat(volume).isLessThan(1f)
         job.cancelAndJoin()
@@ -21,19 +21,23 @@ class SleepTimerTest {
     @Test fun cancellingBeforeFadeRestoresVolume(): Unit = runBlocking {
         var volume = 1f
         val job = launch(start = CoroutineStart.UNDISPATCHED) {
-            fadeForSleepTimer(10_000, 1000, now = { 0 }) { volume = it }
+            fadeForSleepTimer(10_000, 1000, now = { 0 }, setVolume = { volume = it }) {}
         }
         job.cancelAndJoin()
         assertThat(volume).isEqualTo(1f)
     }
 
-    @Test fun normalCompletionRestoresVolume(): Unit = runBlocking {
+    @Test fun normalCompletionPausesBeforeRestoringVolume(): Unit = runBlocking {
         var clock = 50L
-        var volume = 1f
-        fadeForSleepTimer(100, 1000, now = { clock }) {
-            volume = it
-            clock = 100
-        }
-        assertThat(volume).isEqualTo(1f)
+        val events = mutableListOf<String>()
+        fadeForSleepTimer(
+            100, 1000, now = { clock },
+            setVolume = {
+                events += if (it < 1f) "fade" else "full"
+                clock = 100
+            },
+            onElapsed = { events += "pause" },
+        )
+        assertThat(events).containsExactly("fade", "pause", "full").inOrder()
     }
 }
