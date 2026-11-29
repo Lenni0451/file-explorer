@@ -194,7 +194,7 @@ class PdfDocument private constructor(
         private const val THUMBNAIL_CACHE_BYTES = 24 * 1024 * 1024
 
         /** Opens the PDF in [fd] (taking it over), with [password] if it is protected. */
-        suspend fun open(fd: ParcelFileDescriptor, password: String?): PdfDocument = cancellableIo {
+        suspend fun open(fd: ParcelFileDescriptor, password: String?): PdfDocument = cancellableIo(alwaysStart = true) {
             val dispatcher = Executors.newSingleThreadExecutor { Thread(it, "pdf-renderer") }.asCoroutineDispatcher()
             var document: PdfDocument? = null
             try {

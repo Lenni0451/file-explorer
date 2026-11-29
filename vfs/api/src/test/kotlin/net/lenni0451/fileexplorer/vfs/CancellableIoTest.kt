@@ -14,6 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Test
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -31,7 +32,7 @@ class CancellableIoTest {
             val resource = Resource()
             val caller = launch(start = CoroutineStart.UNDISPATCHED) {
                 currentCoroutineContext().cancel()
-                cancellableIo {
+                cancellableIo(alwaysStart = true) {
                     try {
                         currentCoroutineContext().ensureActive()
                     } finally {
@@ -42,6 +43,19 @@ class CancellableIoTest {
             caller.join()
             withTimeout(5000) { resource.closed.await() }
         }
+    }
+
+    @Test
+    fun cancelledCallerStartsNothingByDefault() = runBlocking {
+        val started = AtomicBoolean()
+        repeat(100) {
+            launch(start = CoroutineStart.UNDISPATCHED) {
+                currentCoroutineContext().cancel()
+                cancellableIo { started.set(true) }
+            }.join()
+        }
+        delay(100)
+        assertThat(started.get()).isFalse()
     }
 
     @Test
