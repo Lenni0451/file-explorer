@@ -104,3 +104,11 @@ device except in a backup protected by a backup password.
   engine avoids per-file renames and deletes there (`WRITE_ON_CLOSE`, `DELETE_TREE`).
 - pure-ftpd (test server) takes about 4 s per login on purpose (slow password hashing); the FTP client keeps
   connections open, also after a read that stopped early, to avoid paying that on every seek.
+- Under a folder the app can't enter, `File.exists()` is false for everything; and SELinux can let the app see that
+  something exists but not stat it (`/data/adb`). Both mean "access denied", not "not found" or "a file", or
+  `LocalFileSystem` never asks Shizuku or root.
+- libsu calls `onServiceDisconnected` also when the app unbinds on purpose, right inside `RootService.unbind`:
+  a handler that reconnects must ignore that (`ElevatedAccessManager` uses one connection object per binding).
+- Magisk loads modules only once its app has finished the "additional setup" after rooting (binaries in
+  `/data/adb/magisk`); before that it logs "Magisk environment incomplete" and ignores `/data/adb/modules`.
+  Magisk 31.1 has no root prompt: apps get root only when ticked in its Superuser tab beforehand.
