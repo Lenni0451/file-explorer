@@ -10,9 +10,11 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import net.lenni0451.fileexplorer.vfs.VfsRegistry
@@ -49,6 +51,7 @@ class PlaybackService : MediaSessionService() {
     @Inject lateinit var positions: MediaPositionDao
     @Inject lateinit var sleepTimer: SleepTimer
     @Inject lateinit var registry: VfsRegistry
+    @Inject lateinit var details: PlaybackDetails
     @Inject @ApplicationScope lateinit var applicationScope: CoroutineScope
 
     private lateinit var player: ExoPlayer
@@ -77,6 +80,7 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
         player.addListener(listener)
+        player.addAnalyticsListener(decoderListener)
         session = MediaSession.Builder(this, player)
             .setSessionActivity(playerActivityIntent(this))
             .build()
@@ -106,6 +110,7 @@ class PlaybackService : MediaSessionService() {
         session?.release()
         session = null
         player.release()
+        details.tracks.value = null
         super.onDestroy()
     }
 
@@ -143,6 +148,14 @@ class PlaybackService : MediaSessionService() {
             trackedItem = mediaItem
             trackedPosition = 0
             trackedDuration = C.TIME_UNSET
+        }
+
+        override fun onEvents(player: Player, events: Player.Events) {
+            // Also on transitions: two items with identical tracks don't count as a track change.
+            if (!events.containsAny(Player.EVENT_TRACKS_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) return
+            val item = player.currentMediaItem
+            val tracks = player.currentTracks
+            details.tracks.value = if (item == null || tracks == Tracks.EMPTY) null else ItemTracks(item.mediaId, tracks)
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -201,6 +214,24 @@ class PlaybackService : MediaSessionService() {
 
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
             if (shuffleModeEnabled != settings.shuffle) lifecycleScope.launch { settingsRepository.setShuffle(shuffleModeEnabled) }
+        }
+    }
+
+    private val decoderListener = object : AnalyticsListener {
+        override fun onVideoDecoderInitialized(eventTime: AnalyticsListener.EventTime, decoderName: String, initializedTimestampMs: Long, initializationDurationMs: Long) {
+            details.videoDecoder.value = decoderName
+        }
+
+        override fun onAudioDecoderInitialized(eventTime: AnalyticsListener.EventTime, decoderName: String, initializedTimestampMs: Long, initializationDurationMs: Long) {
+            details.audioDecoder.value = decoderName
+        }
+
+        override fun onVideoDecoderReleased(eventTime: AnalyticsListener.EventTime, decoderName: String) {
+            if (details.videoDecoder.value == decoderName) details.videoDecoder.value = null
+        }
+
+        override fun onAudioDecoderReleased(eventTime: AnalyticsListener.EventTime, decoderName: String) {
+            if (details.audioDecoder.value == decoderName) details.audioDecoder.value = null
         }
     }
 

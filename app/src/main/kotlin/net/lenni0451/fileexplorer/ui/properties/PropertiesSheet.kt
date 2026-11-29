@@ -255,13 +255,17 @@ fun PropertiesSheet(
 }
 
 @Composable
-private fun PropRow(label: Int, value: String, onClick: (() -> Unit)? = null) {
+private fun PropRow(label: Int, value: String, onClick: (() -> Unit)? = null) = PropRow(stringResource(label), value, onClick)
+
+/** A label and its value side by side; also used by the player's info panel. */
+@Composable
+internal fun PropRow(label: String, value: String, onClick: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
         Text(
-            stringResource(label),
+            label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(0.35f),
+            modifier = Modifier.weight(0.35f).padding(end = 8.dp),
         )
         if (onClick != null) {
             // A link: underlined in the accent color.

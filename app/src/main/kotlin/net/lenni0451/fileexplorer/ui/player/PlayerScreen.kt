@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.Replay5
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LooksOne
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.MusicNote
@@ -111,7 +112,7 @@ import net.lenni0451.fileexplorer.player.SleepTimerState
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private enum class PlayerSheet { QUEUE, TRACKS, SPEED, SLEEP }
+private enum class PlayerSheet { QUEUE, TRACKS, SPEED, SLEEP, INFO }
 
 @Composable
 fun PlayerScreen(
@@ -242,6 +243,7 @@ fun PlayerScreen(
         null -> Unit
         PlayerSheet.QUEUE -> QueueSheet(player, state, onDismiss = { sheet = null })
         PlayerSheet.TRACKS -> TracksSheet(player, state, onDismiss = { sheet = null })
+        PlayerSheet.INFO -> MediaInfoSheet(state, onDismiss = { sheet = null })
         PlayerSheet.SPEED -> SpeedSheet(settings.speed, onSpeed, onDismiss = { sheet = null })
         PlayerSheet.SLEEP -> SleepSheet(
             state = sleepState,
@@ -575,6 +577,11 @@ private fun TopRow(
                 Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.action_more))
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.player_info)) },
+                    leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
+                    onClick = { menu = false; onSheet(PlayerSheet.INFO) },
+                )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_open_with)) },
                     leadingIcon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null) },

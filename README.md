@@ -43,7 +43,7 @@ Package: `net.lenni0451.fileexplorer` · Android 8.0 (API 26) and newer, built a
 **Viewers and editors**
 - Image viewer with zoom, rotation (lossless for JPEG and PNG), "Set as" and photo details (EXIF)
 - Media player for audio and video (Media3): queue from the folder, play modes, speed, subtitles, sleep timer,
-  picture-in-picture, background playback, mini player; HEVC, AV1, AC3 and Blu-ray/camcorder `.m2ts` included
+  picture-in-picture, background playback, mini player, an info panel (codecs, tracks, tags); HEVC, AV1, AC3 and Blu-ray/camcorder `.m2ts` included
 - Text editor with encodings, line endings, find and replace, undo; files over 1 MiB open read-only line by line
 - Hex editor for files of any size
 - PDF viewer with zoom (sharp at any zoom level), table of contents, page overview, scroll handle, links, reopening
