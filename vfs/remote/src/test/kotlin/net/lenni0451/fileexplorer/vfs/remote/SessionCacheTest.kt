@@ -1,7 +1,9 @@
 package net.lenni0451.fileexplorer.vfs.remote
 
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertThrows
 import net.lenni0451.fileexplorer.core.model.RemoteConnection
 import net.lenni0451.fileexplorer.core.model.RemoteProtocol
 import org.junit.Test
@@ -14,6 +16,25 @@ import java.util.concurrent.atomic.AtomicInteger
 class SessionCacheTest {
     private class Session { val closes = AtomicInteger() }
     private val connection = RemoteConnection(id = 1, protocol = RemoteProtocol.SFTP, host = "test")
+
+    @Test
+    fun cancellationIsNotRetriedEvenWhenSessionIsDead(): Unit = runBlocking {
+        var attempts = 0
+        var opens = 0
+        val cache = SessionCache(
+            open = { _: RemoteConnection -> opens++; Session() },
+            isAlive = { false },
+            close = { it.closes.incrementAndGet(); Unit },
+        )
+        val cancelled = CancellationException("cancelled")
+        val thrown = assertThrows(CancellationException::class.java) {
+            runBlocking { cache.use(connection) { attempts++; throw cancelled } }
+        }
+        assertThat(thrown).isSameInstanceAs(cancelled)
+        assertThat(attempts).isEqualTo(1)
+        assertThat(opens).isEqualTo(1)
+        cache.invalidate(connection.id)
+    }
 
     @Test
     fun reaperCannotCloseAHolderBeingAcquired() = acquisitionRace(invalidate = false)

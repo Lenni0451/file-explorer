@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer.vfs.remote
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import net.lenni0451.fileexplorer.core.model.RemoteConnection
@@ -85,6 +86,7 @@ class SessionCache<S : Any>(
         try {
             return block(lease.session)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             if (e is VfsException && e !is VfsException.Io && e !is VfsException.Unreachable) throw e
             if (isAlive(lease.session)) throw e
         } finally {
