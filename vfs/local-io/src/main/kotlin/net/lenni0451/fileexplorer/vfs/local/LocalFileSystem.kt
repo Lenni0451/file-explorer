@@ -140,6 +140,17 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
             ?: elevated.current()?.readLink(path.path)
     }
 
+    // Shared storage has no permissions of its own: there this silently changes nothing.
+    override suspend fun copyPermissions(from: VfsPath, to: VfsPath): Unit = io {
+        elevatedFor(from, to)?.let { return@io it.copyPermissions(from.path, to.path) }
+        try {
+            Files.setPosixFilePermissions(to.toFile().toPath(), Files.getPosixFilePermissions(from.toFile().toPath()))
+        } catch (_: IOException) {
+            // Files only reachable with more rights.
+            elevated.current()?.copyPermissions(from.path, to.path)
+        }
+    }
+
     override suspend fun createDirectory(path: VfsPath) = io {
         elevatedFor(path)?.let { return@io it.createDirectory(path.path) }
         orElevated({

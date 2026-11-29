@@ -107,13 +107,7 @@ object FileReplacement {
                 fs.openWrite(temp).use { writeContent(it, expectedSize, writer) }
             }
             verifySize(fs, temp, count)
-            if (atomicFile?.isFile == true) {
-                // Atomic replacement creates a new inode; keep permissions such as a script's execute bit.
-                // Emulated/removable storage may not support POSIX attributes.
-                runCatching { Files.getPosixFilePermissions(atomicFile.toPath()) }.onSuccess { permissions ->
-                    runCatching { Files.setPosixFilePermissions(File(temp.path).toPath(), permissions) }
-                }
-            }
+            if (overwrite) keepPermissions(fs, target, temp)
             beforeCommit()
             currentCoroutineContext().ensureActive()
             committing = true
@@ -122,6 +116,20 @@ object FileReplacement {
             if (!committing) withContext(NonCancellable) {
                 runCatching { if (localTemp != null) localTemp.delete() else fs.delete(temp) }
             }
+        }
+    }
+
+    /**
+     * The new file takes the old one's place, so the same people should be able to use it (and a script stay
+     * executable). Best effort: a server that refuses doesn't make the save fail.
+     */
+    private suspend fun keepPermissions(fs: FileSystem, target: VfsPath, temp: VfsPath) {
+        try {
+            val existing = fs.stat(target) ?: return
+            if (!existing.isDirectory && !existing.isSymlink) fs.copyPermissions(target, temp)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
         }
     }
 

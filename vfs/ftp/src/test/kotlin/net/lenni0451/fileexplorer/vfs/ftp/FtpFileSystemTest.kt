@@ -9,6 +9,12 @@ import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
 import org.apache.ftpserver.FtpServer
 import org.apache.ftpserver.FtpServerFactory
+import org.apache.ftpserver.ftplet.DefaultFtplet
+import org.apache.ftpserver.ftplet.Ftplet
+import org.apache.ftpserver.ftplet.DefaultFtpReply
+import org.apache.ftpserver.ftplet.FtpRequest
+import org.apache.ftpserver.ftplet.FtpSession
+import org.apache.ftpserver.ftplet.FtpletResult
 import org.apache.ftpserver.listener.ListenerFactory
 import org.apache.ftpserver.usermanager.impl.BaseUser
 import org.apache.ftpserver.usermanager.impl.WritePermission
@@ -30,6 +36,7 @@ class FtpFileSystemTest {
     private lateinit var connection: RemoteConnection
     private lateinit var provider: FtpFileSystemProvider
     private lateinit var fs: FileSystem
+    private val siteCommands = mutableListOf<String>()
 
     @Before
     fun setUp() {
@@ -42,6 +49,14 @@ class FtpFileSystemTest {
             password = "secret"
             homeDirectory = home.absolutePath
             authorities = listOf(WritePermission())
+        })
+        // The embedded server has no SITE CHMOD of its own.
+        factory.ftplets = mutableMapOf<String, Ftplet>("site" to object : DefaultFtplet() {
+            override fun onSite(session: FtpSession, request: FtpRequest): FtpletResult {
+                siteCommands += request.argument
+                session.write(DefaultFtpReply(200, "Done"))
+                return FtpletResult.SKIP
+            }
         })
         server = factory.createServer().apply { start() }
         connection = RemoteConnection(id = 1, protocol = RemoteProtocol.FTP, host = "127.0.0.1", port = port, username = "test", password = "secret")
@@ -87,6 +102,15 @@ class FtpFileSystemTest {
         assertThat(File(home, "dir with space/moved.txt").exists()).isTrue()
         fs.delete(path("/new"))
         assertThat(File(home, "new").exists()).isFalse()
+    }
+
+    @Test
+    fun copiesPermissionsWithSiteChmod(): Unit = runBlocking {
+        File(home, "old file.sh").writeText("old")
+        File(home, "new.tmp").writeText("new")
+        fs.copyPermissions(path("/old file.sh"), path("/new.tmp"))
+        // This server's listing shows its own user's rights on the file.
+        assertThat(siteCommands).containsExactly("CHMOD 600 /new.tmp")
     }
 
     @Test

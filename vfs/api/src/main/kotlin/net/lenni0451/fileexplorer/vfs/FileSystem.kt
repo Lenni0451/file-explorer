@@ -53,6 +53,12 @@ interface FileSystem {
 
     /** What the symbolic link at [path] points to, as written in it; null if this file system can't tell. */
     suspend fun linkTarget(path: VfsPath): String? = null
+
+    /**
+     * Gives the file at [to] the permissions of the one at [from], and its owner where that is allowed, as far as
+     * this file system has such things. For a new file that is about to take the place of an old one.
+     */
+    suspend fun copyPermissions(from: VfsPath, to: VfsPath) {}
     suspend fun createDirectory(path: VfsPath)
     suspend fun createFile(path: VfsPath)
 

@@ -45,6 +45,9 @@ interface IElevatedFileService {
 
     String restoreToSystem(String packageName) = 17;
 
+    /** Gives [to] the mode of [from], and its owner if these rights allow that. */
+    void copyPermissions(String from, String to) = 18;
+
     /** Shizuku calls this transaction to stop the service. */
     void destroy() = 16777114;
 }

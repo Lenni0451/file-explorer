@@ -178,6 +178,17 @@ class SftpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPr
 
         override suspend fun linkTarget(path: VfsPath): String = withSftp(path) { sftp -> sftp.readlink(path.path) }
 
+        override suspend fun copyPermissions(from: VfsPath, to: VfsPath): Unit = withSftp(to) { sftp ->
+            val old = sftp.stat(from.path)
+            val new = sftp.stat(to.path)
+            fun own(uid: Int, gid: Int) =
+                runCatching { sftp.setattr(to.path, FileAttributes.Builder().withUIDGID(uid, gid).build()) }.isSuccess
+            // Only root may give a file away; others can at most hand it to another of their groups.
+            if ((old.uid != new.uid || old.gid != new.gid) && !own(old.uid, old.gid) && old.gid != new.gid) own(new.uid, old.gid)
+            // After the owner: changing that clears the set-id bits.
+            sftp.chmod(to.path, old.mode.permissionsMask)
+        }
+
         override suspend fun createDirectory(path: VfsPath) = withSftp(path) { sftp ->
             if (sftp.statExistence(path.path) != null) throw VfsException.AlreadyExists(path)
             sftp.mkdir(path.path)

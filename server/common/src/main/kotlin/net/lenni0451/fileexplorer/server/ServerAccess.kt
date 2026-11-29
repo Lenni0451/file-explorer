@@ -92,6 +92,12 @@ class ServerAccess(
                 return base.openWrite(path, append)
             }
 
+            override suspend fun copyPermissions(from: VfsPath, to: VfsPath) {
+                checkPath(from)
+                checkMutation(to)
+                base.copyPermissions(from, to)
+            }
+
             override suspend fun createFile(path: VfsPath) {
                 checkMutation(path)
                 base.createFile(path)

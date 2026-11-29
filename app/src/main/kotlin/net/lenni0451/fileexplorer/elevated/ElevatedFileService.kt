@@ -3,6 +3,8 @@ package net.lenni0451.fileexplorer.elevated
 import java.io.InputStream
 import android.content.Context
 import android.os.ParcelFileDescriptor
+import android.system.ErrnoException
+import android.system.Os
 import androidx.annotation.Keep
 import net.lenni0451.fileexplorer.vfs.local.renameEntry
 import net.lenni0451.fileexplorer.vfs.local.sameRenameEntry
@@ -146,6 +148,18 @@ class ElevatedFileService() : IElevatedFileService.Stub() {
         val mode = ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_CREATE or
             if (append) ParcelFileDescriptor.MODE_APPEND else ParcelFileDescriptor.MODE_TRUNCATE
         return open(File(path), mode)
+    }
+
+    override fun copyPermissions(from: String, to: String) {
+        try {
+            val old = Os.stat(from)
+            // Root restores the owner; the shell user may not, and then keeps its own.
+            runCatching { Os.chown(to, old.st_uid, old.st_gid) }
+            // After the owner: changing that clears the set-id bits.
+            Os.chmod(to, old.st_mode and 0xFFF)
+        } catch (e: ErrnoException) {
+            throw fail("io", "Could not set the permissions of $to: ${e.message}")
+        }
     }
 
     override fun createDirectory(path: String) {

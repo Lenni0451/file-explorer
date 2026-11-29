@@ -23,6 +23,9 @@ interface ElevatedFiles {
 
     /** Renames or moves (within one volume) [from] to the full path [to]. */
     fun rename(from: String, to: String)
+
+    /** Gives [to] the mode of [from], and its owner if these rights allow that. */
+    fun copyPermissions(from: String, to: String) {}
     fun usableSpace(path: String): Long
 }
 

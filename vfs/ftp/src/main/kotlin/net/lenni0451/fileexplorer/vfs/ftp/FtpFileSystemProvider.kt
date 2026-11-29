@@ -296,6 +296,15 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
             classicList(ftp, parent, hidden = true).firstOrNull { it.name == path.name }?.link
         }
 
+        override suspend fun copyPermissions(from: VfsPath, to: VfsPath): Unit = withFtp(to) { ftp, features ->
+            val mode = (if (features.mlst) ftp.mlistFile(from.path)?.rawListing?.let(::unixMode) else null)
+                ?: from.parent?.let { parent ->
+                    classicList(ftp, parent, hidden = true).firstOrNull { it.name == from.name }?.rawListing?.let(::unixMode)
+                }
+            // Not part of FTP itself: a server without it just refuses.
+            if (mode != null) ftp.sendSiteCommand("CHMOD ${mode.toString(8)} ${to.path}")
+        }
+
         override suspend fun createDirectory(path: VfsPath) = withFtp(path) { ftp, features ->
             if (!ftp.makeDirectory(path.path)) {
                 if (statWith(ftp, features, path) != null) throw VfsException.AlreadyExists(path)
@@ -433,6 +442,28 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
                 lastModified = file.timestamp?.timeInMillis ?: 0,
                 isSymlink = file.isSymbolicLink,
             )
+        }
+
+        private val MLSD_MODE = Regex("""(?i)(?:^|;)UNIX\.mode=([0-7]{3,5});""")
+        private val LIST_MODE = Regex("""^-([r-][w-][xsS-])([r-][w-][xsS-])([r-][w-][xtT-])""")
+
+        /**
+         * The permission bits a listing line states, in MLSD or `ls -l` form; null if it states none (a Windows
+         * server, or an MLSD without the Unix facts), so that nothing gets guessed.
+         */
+        internal fun unixMode(listing: String): Int? {
+            MLSD_MODE.find(listing)?.let { return it.groupValues[1].toInt(8) and 0xFFF }
+            val parts = LIST_MODE.find(listing)?.groupValues?.drop(1) ?: return null
+            var mode = 0
+            parts.forEachIndexed { index, part ->
+                val shift = 6 - index * 3
+                if (part[0] == 'r') mode = mode or (4 shl shift)
+                if (part[1] == 'w') mode = mode or (2 shl shift)
+                if (part[2] == 'x' || part[2] == 's' || part[2] == 't') mode = mode or (1 shl shift)
+                // Set-user-id, set-group-id, sticky.
+                if (part[2].lowercaseChar() == 's' || part[2].lowercaseChar() == 't') mode = mode or (0x800 shr index)
+            }
+            return mode
         }
 
         private fun failure(ftp: FTPClient, path: VfsPath): VfsException {

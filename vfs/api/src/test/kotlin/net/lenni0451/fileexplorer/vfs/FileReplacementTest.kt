@@ -255,6 +255,29 @@ class FileReplacementTest {
     }
 
     @Test
+    fun aReplacementGetsTheOldFilesPermissionsBeforeItTakesItsPlace(): Unit = runBlocking {
+        val base = MemoryFileSystem().apply { files[target] = "old" }
+        val copied = mutableListOf<Pair<VfsPath, String?>>()
+        var refuse = false
+        val fs = object : FileSystem by base {
+            override suspend fun copyPermissions(from: VfsPath, to: VfsPath) {
+                // The new content is complete and the old file still there.
+                copied += from to base.files[to]
+                if (refuse) throw VfsException.AccessDenied(to)
+            }
+        }
+        FileReplacement.write(fs, target, overwrite = true) { it.write("new".toByteArray()) }
+        assertThat(copied).containsExactly(target to "new")
+
+        // A new file has nothing to take over, and a refusal doesn't lose the save.
+        FileReplacement.write(fs, target.sibling("fresh"), overwrite = true) { it.write("x".toByteArray()) }
+        assertThat(copied).hasSize(1)
+        refuse = true
+        FileReplacement.write(fs, target, overwrite = true) { it.write("newer".toByteArray()) }
+        assertThat(base.files[target]).isEqualTo("newer")
+    }
+
+    @Test
     fun aSlowCheckBeforeTheCommitDoesNotHoldUpOtherReplacements(): Unit = runBlocking {
         val fs = MemoryFileSystem().apply { files[target] = "old" }
         val other = target.sibling("other.txt")

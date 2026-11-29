@@ -47,6 +47,7 @@ internal class BinderElevatedFiles(private val service: IElevatedFileService) : 
     override fun delete(path: String) = call(path) { service.delete(path) }
     override fun rename(from: String, to: String) = call(from) { service.rename(from, to) }
     override fun usableSpace(path: String): Long = call(path) { service.usableSpace(path) }
+    override fun copyPermissions(from: String, to: String) = call(to) { service.copyPermissions(from, to) }
 
     /** Turns the service's failures into the VFS's. */
     private inline fun <T> call(path: String, block: () -> T): T {
