@@ -423,6 +423,8 @@
     <string name="image_rotate_left">Rotate left</string>
     <string name="image_rotate_right">Rotate right</string>
     <string name="image_set_as">Set as…</string>
+    <string name="download_cancelled">Download cancelled</string>
+    <string name="fetch_failed">Couldn\'t get the file: %1$s</string>
     <string name="image_rotate_failed">Couldn\'t rotate: %1$s</string>
     <string name="image_position">%1$d of %2$d</string>
     <string name="settings_section_viewers">Viewers</string>

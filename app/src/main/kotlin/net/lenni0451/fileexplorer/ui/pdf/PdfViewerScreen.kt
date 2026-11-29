@@ -208,6 +208,9 @@ fun PdfViewerScreen(onBack: () -> Unit, viewModel: PdfViewerViewModel = hiltView
     }
 
     // Each match shown (typing, next, previous) is scrolled to when it isn't on screen.
+    LaunchedEffect(viewModel) {
+        viewModel.failures.collect { Toast.makeText(context, resources.getString(R.string.fetch_failed, it), Toast.LENGTH_LONG).show() }
+    }
     LaunchedEffect(search.query, search.current, search.steps) {
         val match = search.matches.getOrNull(search.current) ?: return@LaunchedEffect
         jump = PdfJump(match.page, match.bounds.minOf { it.top }, match.bounds.minOf { it.left }, reveal = true)
@@ -304,6 +307,7 @@ fun PdfViewerScreen(onBack: () -> Unit, viewModel: PdfViewerViewModel = hiltView
             when (val s = state) {
                 PdfViewerState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 is PdfViewerState.Failed -> Message(stringResource(R.string.pdf_failed, s.reason), icon = Icons.Outlined.ErrorOutline, onRetry = viewModel::retry)
+                PdfViewerState.Cancelled -> Message(stringResource(R.string.download_cancelled), icon = Icons.Outlined.ErrorOutline, onRetry = viewModel::retry)
                 PdfViewerState.ProtectedUnsupported -> Message(stringResource(R.string.pdf_protected_unsupported), onOpenWith = viewModel::openWith)
                 is PdfViewerState.Password -> {
                     Message(stringResource(R.string.pdf_protected), onOpenWith = viewModel::openWith)

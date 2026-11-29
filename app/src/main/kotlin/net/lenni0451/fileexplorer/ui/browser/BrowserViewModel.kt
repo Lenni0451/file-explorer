@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer.ui.browser
 
+import net.lenni0451.fileexplorer.ui.common.localEntries
 import androidx.lifecycle.SavedStateHandle
 import net.lenni0451.fileexplorer.elevated.ElevatedAccessManager
 import net.lenni0451.fileexplorer.elevated.ElevatedState
@@ -8,7 +9,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
@@ -715,20 +715,12 @@ class BrowserViewModel @Inject constructor(
     /** Shares files; those on network shares (or in archives) are fetched to local copies first. */
     fun share(entries: List<FileEntry>, launch: (List<FileEntry>) -> Unit) {
         viewModelScope.launch {
-            // All or nothing: sharing only some of the selection would go unnoticed. Cancelling a download
-            // cancels the whole share.
-            val local = try {
-                entries.filter { !it.isDirectory }.map { copies.localEntry(it) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: VfsException.PasswordRequired) {
-                passwords.ask(e.path, e.wrong) { share(entries, launch) }
-                return@launch
-            } catch (e: Exception) {
-                _events.send(BrowserEvent.Failed(e.message ?: e.javaClass.simpleName))
-                return@launch
-            }
-            if (local.isNotEmpty()) launch(local)
+            val local = copies.localEntries(
+                entries.filter { !it.isDirectory }, passwords,
+                retry = { share(entries, launch) },
+                failed = { _events.send(BrowserEvent.Failed(it)) },
+            )
+            if (!local.isNullOrEmpty()) launch(local)
         }
     }
 

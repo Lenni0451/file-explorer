@@ -1,5 +1,6 @@
 package net.lenni0451.fileexplorer.ui.image
 
+import androidx.compose.ui.platform.LocalResources
 import net.lenni0451.fileexplorer.vfs.FileEntry
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.remember
@@ -80,9 +81,9 @@ fun ImageViewerScreen(onBack: () -> Unit, viewModel: ImageViewerViewModel = hilt
     var properties by rememberSaveable { mutableStateOf<String?>(null) }
     var menu by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val rotateFailed = stringResource(R.string.image_rotate_failed)
+    val resources = LocalResources.current
     LaunchedEffect(viewModel) {
-        viewModel.failures.collect { Toast.makeText(context, rotateFailed.format(it), Toast.LENGTH_LONG).show() }
+        viewModel.failures.collect { Toast.makeText(context, resources.getString(it.message, it.reason), Toast.LENGTH_LONG).show() }
     }
 
     LaunchedEffect(state.loaded, images.isEmpty()) { if (state.loaded && images.isEmpty()) onBack() }

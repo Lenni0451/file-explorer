@@ -1,5 +1,8 @@
 package net.lenni0451.fileexplorer.ui.pdf
 
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.channels.Channel
+import net.lenni0451.fileexplorer.ui.common.localEntries
 import android.content.Context
 import android.graphics.RectF
 import android.os.ParcelFileDescriptor
@@ -52,6 +55,9 @@ sealed interface PdfViewerState {
     /** Protected, and this Android version's renderer can't open protected documents. */
     data object ProtectedUnsupported : PdfViewerState
     data class Failed(val reason: String) : PdfViewerState
+
+    /** The user cancelled fetching the document. */
+    data object Cancelled : PdfViewerState
     data class Ready(val document: PdfDocument) : PdfViewerState
 }
 
@@ -163,8 +169,9 @@ class PdfViewerViewModel @Inject constructor(
                     // A PDF in an encrypted archive: the archive's password first, then this again.
                     passwords.ask(e.path, e.wrong) { retry() }
                     PdfViewerState.Failed(e.message ?: "")
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
+                } catch (_: kotlinx.coroutines.CancellationException) {
+                    ensureActive() // Unless only the download was cancelled, this load is over.
+                    PdfViewerState.Cancelled
                 } catch (e: Exception) {
                     PdfViewerState.Failed(e.message ?: e.javaClass.simpleName)
                 }
@@ -280,10 +287,19 @@ class PdfViewerViewModel @Inject constructor(
         viewModelScope.launch { openWithController.open(entry, forceChooser = true) }
     }
 
+    private val _failures = Channel<String>(Channel.BUFFERED)
+
+    /** Why the document couldn't be fetched for another app, for a message. */
+    val failures = _failures.receiveAsFlow()
+
     /** Hands the document to [launch] as a local file (a copy for ones on shares or in archives). */
     fun withLocalCopy(launch: (FileEntry) -> Unit) {
         viewModelScope.launch {
-            runCatching { copies.localEntry(entry) }.getOrNull()?.let(launch)
+            copies.localEntries(
+                listOf(entry), passwords,
+                retry = { withLocalCopy(launch) },
+                failed = { _failures.send(it) },
+            )?.let { launch(it.single()) }
         }
     }
 

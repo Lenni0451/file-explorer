@@ -1,5 +1,8 @@
 package net.lenni0451.fileexplorer.ui.image
 
+import net.lenni0451.fileexplorer.R
+import androidx.annotation.StringRes
+import net.lenni0451.fileexplorer.ui.common.localEntries
 import coil3.imageLoader
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.channels.Channel
@@ -101,9 +104,12 @@ class ImageViewerViewModel @Inject constructor(
         _state.update { s -> s.copy(images = s.images - entry) }
     }
 
-    private val _failures = Channel<String>(Channel.BUFFERED)
+    /** Something that didn't work: [message] is the text for it, with a place for the [reason]. */
+    data class Failure(@StringRes val message: Int, val reason: String)
 
-    /** Why a rotation failed, for a message. */
+    private val _failures = Channel<Failure>(Channel.BUFFERED)
+
+    /** Why a rotation or fetching a file failed, for a message. */
     val failures = _failures.receiveAsFlow()
 
     fun canRotate(entry: FileEntry): Boolean = ImageRotation.canRotate(registry, entry)
@@ -120,9 +126,9 @@ class ImageViewerViewModel @Inject constructor(
                 _state.update { s -> s.copy(revisions = s.revisions + (entry.path to (s.revisions[entry.path] ?: 0) + 1)) }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                _failures.send(e.message ?: e.javaClass.simpleName)
+                _failures.send(Failure(R.string.image_rotate_failed, e.message ?: e.javaClass.simpleName))
             } catch (_: OutOfMemoryError) {
-                _failures.send("Out of memory")
+                _failures.send(Failure(R.string.image_rotate_failed, "Out of memory"))
             } finally {
                 _state.update { it.copy(rotating = null) }
             }
@@ -139,7 +145,11 @@ class ImageViewerViewModel @Inject constructor(
     /** Hands [entry] to [launch] as a local file (a copy for pictures on shares or in archives): sharing, "Set as". */
     fun withLocalCopy(entry: FileEntry, launch: (FileEntry) -> Unit) {
         viewModelScope.launch {
-            runCatching { copies.localEntry(entry) }.getOrNull()?.let(launch)
+            copies.localEntries(
+                listOf(entry), passwords,
+                retry = { withLocalCopy(entry, launch) },
+                failed = { _failures.send(Failure(R.string.fetch_failed, it)) },
+            )?.let { launch(it.single()) }
         }
     }
 

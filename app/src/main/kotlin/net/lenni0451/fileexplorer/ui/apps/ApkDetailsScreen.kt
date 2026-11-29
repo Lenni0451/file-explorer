@@ -1,5 +1,7 @@
 package net.lenni0451.fileexplorer.ui.apps
 
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.CancellationException
 import net.lenni0451.fileexplorer.data.SystemApps
 import net.lenni0451.fileexplorer.elevated.ElevatedState
 import net.lenni0451.fileexplorer.elevated.ElevatedAccessManager
@@ -96,6 +98,9 @@ sealed interface ApkDetailsState {
     /** [message] says why, where there is more to say than that it isn't an app. */
     data class Invalid(val message: String? = null) : ApkDetailsState
 
+    /** The user cancelled fetching the file. */
+    data object Cancelled : ApkDetailsState
+
     data class Ready(val info: ApkFileInfo, val apks: PreparedApks) : ApkDetailsState
 }
 
@@ -129,7 +134,13 @@ class ApkDetailsViewModel @Inject constructor(
     init {
         load()
         // Installing (or removing) the app changes how this APK relates to it.
-        viewModelScope.launch { installed.changes.collect { load() } }
+        // Not after a cancelled download: that would start it again unasked.
+        viewModelScope.launch { installed.changes.collect { if (_state.value != ApkDetailsState.Cancelled) load() } }
+    }
+
+    fun retry() {
+        _state.value = ApkDetailsState.Loading
+        load()
     }
 
     private fun load() {
@@ -141,6 +152,10 @@ class ApkDetailsViewModel @Inject constructor(
                 return@launch
             } catch (e: UnsupportedBundle) {
                 _state.value = ApkDetailsState.Invalid(installer.describe(e))
+                return@launch
+            } catch (e: CancellationException) {
+                ensureActive() // Unless only the download was cancelled, the screen is going away.
+                _state.value = ApkDetailsState.Cancelled
                 return@launch
             } catch (_: Exception) {
                 null
@@ -232,6 +247,13 @@ fun ApkDetailsScreen(
         ) {
             when (val s = state) {
                 ApkDetailsState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                ApkDetailsState.Cancelled -> Column(
+                    Modifier.align(Alignment.Center).padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(stringResource(R.string.download_cancelled), textAlign = TextAlign.Center)
+                    TextButton(onClick = viewModel::retry) { Text(stringResource(R.string.action_retry)) }
+                }
                 is ApkDetailsState.Invalid -> Text(
                     s.message ?: stringResource(R.string.apps_apk_invalid),
                     textAlign = TextAlign.Center,
