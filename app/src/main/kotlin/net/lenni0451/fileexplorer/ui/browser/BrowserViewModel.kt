@@ -74,6 +74,7 @@ import net.lenni0451.fileexplorer.vfs.archive.ArchiveFileSystem
 import net.lenni0451.fileexplorer.vfs.archive.ArchivePaths
 import javax.inject.Inject
 import net.lenni0451.fileexplorer.data.ConnectionRepository
+import net.lenni0451.fileexplorer.data.RemoteProviders
 import net.lenni0451.fileexplorer.data.LocalCopies
 import net.lenni0451.fileexplorer.vfs.remote.RemotePaths
 
@@ -163,8 +164,16 @@ class BrowserViewModel @Inject constructor(
     private val copies: LocalCopies,
     private val elevated: ElevatedAccessManager,
     private val listingCache: FolderListings,
+    private val remoteProviders: RemoteProviders,
 ) : ViewModel() {
     private val startPath = VfsPath.parse(savedStateHandle.toRoute<BrowserRoute>().path)
+
+    /**
+     * A server's start folder (e.g. the SFTP login folder) is asked for before the browser opens. When the server
+     * couldn't be asked (not trusted yet, login failed), it opens at the root with the problem; once that is solved,
+     * the start folder is looked up after all.
+     */
+    private var startFolderPending = false
 
     private val history = MutableStateFlow(
         savedStateHandle.get<ArrayList<String>>(KEY_HISTORY)?.map(VfsPath::parse)?.ifEmpty { null } ?: listOf(startPath),
@@ -317,19 +326,37 @@ class BrowserViewModel @Inject constructor(
         }
         val started = System.currentTimeMillis()
         if (path.scheme == ArchivePaths.SCHEME) launch { runCatching { passwords.askIfLocked(ArchivePaths.archiveOf(path)) } }
+        val opensServerRoot = path == startPath && path.isRoot && history.value.size == 1 && RemotePaths.isRemote(path)
         val result = try {
+            if (startFolderPending && opensServerRoot) {
+                val start = startFolderOf(path)
+                startFolderPending = false
+                if (start != path) {
+                    // Replaces the root, which loads the start folder instead.
+                    history.value = listOf(start)
+                    return@coroutineScope
+                }
+            }
             val entries = registry.fileSystemFor(path).list(path)
             listingCache[path] = entries
             Listing(path, entries, refreshing = false, error = null)
         } catch (e: VfsException) {
             Listing(path, entries = null, refreshing = false, error = e.toBrowserError(path))
         }
+        if (opensServerRoot && result.error is BrowserError.Remote) startFolderPending = true
         // Local listings finish in milliseconds; keep the pull-to-refresh indicator long enough to read as feedback.
         if (userInitiated) delay(MIN_REFRESH_MILLIS - (System.currentTimeMillis() - started))
         listing.value = result
         // Drop selections of files that vanished.
         val present = result.entries.orEmpty().mapTo(HashSet()) { it.path }
         selection.update { sel -> sel.filterTo(HashSet()) { it in present } }
+    }
+
+    /** Where the connection of the server root [root] starts; [root] itself if the connection is gone. */
+    private suspend fun startFolderOf(root: VfsPath): VfsPath {
+        // From the database: right after trusting the server, the cached connections don't know that yet.
+        val connection = RemotePaths.connectionId(root)?.let { connections.connection(it) } ?: return root
+        return remoteProviders.startPath(connection)
     }
 
     private fun buildState(
