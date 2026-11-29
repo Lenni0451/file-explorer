@@ -121,7 +121,7 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
         elevatedFor(path)?.let { return@io it.stat(path.path)?.toEntry(path) }
         val file = path.toFile()
         when {
-            file.exists() || isBrokenSymlink(file) -> file.toEntry(path)
+            file.exists() || isSymlink(file) -> file.toEntry(path)
             // Not visible to the app doesn't mean it isn't there: ask with more rights if possible.
             else -> elevated.current()?.takeIf { file.parentFile?.canRead() == false }?.stat(path.path)?.toEntry(path)
         }
@@ -210,7 +210,7 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
         elevatedFor(path)?.let { return@io it.delete(path.path) }
         orElevated({
             val file = path.toFile()
-            if (!file.exists() && !isBrokenSymlink(file)) throw missing(path)
+            if (!file.exists() && !isSymlink(file)) throw missing(path)
             if (!deleteRecursively(file)) throw failure(path, "Could not delete")
         }) { it.delete(path.path) }
     }
@@ -244,11 +244,11 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
         }) { it.openWrite(path.path, append) }
     }
 
-    /** Does not follow symlinks into other directories, so deleting a link never deletes its target's content. */
     /** Not visible isn't the same as not there: in a folder the app can't look into, more rights may find it. */
     private fun missing(path: VfsPath): VfsException =
         if (path.toFile().parentFile?.canRead() == false) VfsException.AccessDenied(path) else VfsException.NotFound(path)
 
+    /** Does not follow symlinks into other directories, so deleting a link never deletes its target's content. */
     private fun deleteRecursively(file: File): Boolean {
         if (file.isDirectory && !Files.isSymbolicLink(file.toPath())) {
             file.listFiles()?.forEach { if (!deleteRecursively(it)) return false }
@@ -256,7 +256,8 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
         return file.delete()
     }
 
-    private fun isBrokenSymlink(file: File) = Files.isSymbolicLink(file.toPath())
+    /** A link counts as there even when what it points to doesn't (`exists` follows it). */
+    private fun isSymlink(file: File) = Files.isSymbolicLink(file.toPath())
 
     private fun failure(path: VfsPath, message: String): VfsException {
         val parent = path.toFile().parentFile

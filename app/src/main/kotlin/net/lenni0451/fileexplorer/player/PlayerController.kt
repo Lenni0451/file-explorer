@@ -91,8 +91,7 @@ class PlayerController @Inject constructor(
     /**
      * Plays [entry] with its folder as the queue: [visible] is the folder content in display order. Which
      * files join the queue depends on the queue setting.
-     */
-    /**
+     *
      * [video] overrides whether [entry] is a video (opened "as" one, or a shared file without a usable name);
      * [name] replaces its file name in the player (files shared by other apps).
      */

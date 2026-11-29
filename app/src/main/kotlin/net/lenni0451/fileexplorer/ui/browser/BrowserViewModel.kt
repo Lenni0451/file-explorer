@@ -817,10 +817,10 @@ class BrowserViewModel @Inject constructor(
     }
 }
 
-/** Audio and video files the player can queue (streaming from other locations isn't supported yet). */
 /** Set in a browser's arguments: it is the second of two panes (see [BrowserViewModel.isSecondPane]). */
 internal const val KEY_SECOND_PANE = "secondPane"
 
+/** Audio and video files the player can queue (streaming from other locations isn't supported yet). */
 fun isQueueable(entry: FileEntry): Boolean =
     !entry.isDirectory && (entry.kind == FileKind.AUDIO || entry.kind == FileKind.VIDEO) &&
         (entry.path.scheme == VfsPath.SCHEME_FILE || RemotePaths.isRemote(entry.path))

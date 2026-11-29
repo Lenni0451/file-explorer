@@ -65,8 +65,10 @@ import java.util.zip.ZipOutputStream
 class HttpFileServer(private val access: ServerAccess, private val port: Int, private val web: WebOptions = WebOptions()) {
     private var server: EmbeddedServer<*, *>? = null
 
-    /** Starts listening on all interfaces and returns the port (useful when [port] is 0). */
-    /** Throws (e.g. a [java.net.BindException] when the port is taken) if the server can't listen. */
+    /**
+     * Starts listening on all interfaces and returns the port (useful when [port] is 0). Throws (e.g. a
+     * [java.net.BindException] when the port is taken) if the server can't listen.
+     */
     fun start(): Int {
         // Ktor reports a taken port only on a background coroutine (and its startup may then never finish),
         // so check it here first.
@@ -456,7 +458,7 @@ internal fun jsonString(value: String): String = buildString {
             c == '\n' -> append("\\n")
             c == '\r' -> append("\\r")
             c == '\t' -> append("\\t")
-            c < ' ' || c == ' ' || c == ' ' -> append("\\u%04x".format(c.code))
+            c < ' ' || c == '\u2028' || c == '\u2029' -> append("\\u%04x".format(c.code))
             else -> append(c)
         }
     }
