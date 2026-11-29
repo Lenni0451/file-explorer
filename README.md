@@ -90,15 +90,8 @@ grows with it, pre-releases included: `1.2.0-alpha1 < 1.2.0-beta1 < 1.2.0-rc1 < 
 (`build-logic/convention/src/main/kotlin/AppVersion.kt`). Other suffixes are refused.
 
 Releases must be signed with a key of your own: Android installs an update only with the same key, so the workflow
-refuses to publish without one. Create it once, keep a backup (without it, no update can ever be published again),
-and add these repository secrets (Settings → Secrets and variables → Actions):
-
-```sh
-keytool -genkeypair -keystore release.jks -alias fileexplorer -keyalg RSA -keysize 4096 -validity 10000
-base64 -w0 release.jks         # RELEASE_KEYSTORE_BASE64
-```
-
-`RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` are what you entered in `keytool`.
+refuses to publish without one. [RELEASING.md](RELEASING.md) explains how to set the key up, how to publish, and what
+a fork needs to change to release its own version.
 
 ## Testing
 
