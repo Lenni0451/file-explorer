@@ -182,7 +182,7 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
         orElevated({
             val from = path.toFile()
             val to = target.toFile()
-            if (!from.exists()) throw VfsException.NotFound(path)
+            if (!from.exists()) throw missing(path)
             // A different spelling may alias the source on case-insensitive storage, but not a distinct entry.
             if (Files.exists(to.toPath(), LinkOption.NOFOLLOW_LINKS) && !sameRenameEntry(from, to)) {
                 throw VfsException.AlreadyExists(target)
@@ -197,7 +197,7 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
         orElevated({
             val from = source.toFile()
             val to = target.toFile()
-            if (!from.exists()) throw VfsException.NotFound(source)
+            if (!from.exists()) throw missing(source)
             if (Files.exists(to.toPath(), LinkOption.NOFOLLOW_LINKS)) throw VfsException.AlreadyExists(target)
             if (!from.renameTo(to)) {
                 if (from.parentFile?.canWrite() == false || to.parentFile?.canWrite() == false) throw VfsException.AccessDenied(source)
@@ -210,7 +210,7 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
         elevatedFor(path)?.let { return@io it.delete(path.path) }
         orElevated({
             val file = path.toFile()
-            if (!file.exists() && !isBrokenSymlink(file)) throw VfsException.NotFound(path)
+            if (!file.exists() && !isBrokenSymlink(file)) throw missing(path)
             if (!deleteRecursively(file)) throw failure(path, "Could not delete")
         }) { it.delete(path.path) }
     }
@@ -245,6 +245,10 @@ class LocalFileSystem @Inject constructor(private val elevated: ElevatedAccess) 
     }
 
     /** Does not follow symlinks into other directories, so deleting a link never deletes its target's content. */
+    /** Not visible isn't the same as not there: in a folder the app can't look into, more rights may find it. */
+    private fun missing(path: VfsPath): VfsException =
+        if (path.toFile().parentFile?.canRead() == false) VfsException.AccessDenied(path) else VfsException.NotFound(path)
+
     private fun deleteRecursively(file: File): Boolean {
         if (file.isDirectory && !Files.isSymbolicLink(file.toPath())) {
             file.listFiles()?.forEach { if (!deleteRecursively(it)) return false }

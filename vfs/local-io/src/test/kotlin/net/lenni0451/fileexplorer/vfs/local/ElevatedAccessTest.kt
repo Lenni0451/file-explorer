@@ -74,6 +74,31 @@ class ElevatedAccessTest {
     }
 
     @Test
+    fun filesInAFolderTheAppCannotLookIntoAreChangedWithElevatedAccess() = runBlocking {
+        val folder = java.nio.file.Files.createTempDirectory("hidden").toFile()
+        val file = java.io.File(folder, "a.txt").apply { writeText("abc") }
+        try {
+            // As root this takes nothing away, and there is nothing to test.
+            org.junit.Assume.assumeTrue(folder.setReadable(false, false) && folder.setExecutable(false, false) && !folder.canRead())
+            val fake = FakeElevated()
+            val fs = LocalFileSystem { fake }
+            val path = VfsPath.local(file.path)
+            fs.rename(path, "b.txt")
+            fs.move(path, path.sibling("c.txt"))
+            fs.delete(path)
+            assertThat(fake.calls).containsExactly(
+                "rename ${file.path} -> ${folder.path}/b.txt",
+                "rename ${file.path} -> ${folder.path}/c.txt",
+                "delete ${file.path}",
+            ).inOrder()
+        } finally {
+            folder.setReadable(true)
+            folder.setExecutable(true)
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test
     fun withoutElevatedAccessRestrictedFoldersStayLocal() = runBlocking {
         val fs = LocalFileSystem(ElevatedAccess.NONE)
         // On the build machine the path doesn't exist; what matters is that nothing else was asked.
