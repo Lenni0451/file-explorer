@@ -9,6 +9,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.Path
 
 class RenameEntriesTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -31,6 +32,25 @@ class RenameEntriesTest {
         Files.createLink(target.toPath(), source.toPath())
         assertThat(sameRenameEntry(source, target)).isFalse()
         assertThat(sameRenameEntry(source, source)).isTrue()
+    }
+
+    @Test
+    fun caseAliasWithDifferentInodesIsTheSameRenameEntry() {
+        val source = tmp.newFile("a").apply { writeText("source") }
+        val aliasMetadata = tmp.newFile("alias-metadata")
+        // Model sdcardfs: lookup of A succeeds, but stat returns a different inode from a.
+        val target = object : File(tmp.root, "A") {
+            override fun exists(): Boolean = true
+            override fun toPath(): Path = aliasMetadata.toPath()
+        }
+        assertThat(Files.isSameFile(source.toPath(), target.toPath())).isFalse()
+        assertThat(sameRenameEntry(source, target)).isTrue()
+    }
+
+    @Test
+    fun missingCaseVariantIsNotAnExistingAlias() {
+        val source = tmp.newFile("a")
+        assertThat(sameRenameEntry(source, File(tmp.root, "A"))).isFalse()
     }
 
     @Test

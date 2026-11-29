@@ -1,7 +1,6 @@
 package net.lenni0451.fileexplorer.vfs.local
 
 import java.io.File
-import java.nio.file.Files
 import java.util.UUID
 
 /**
@@ -12,8 +11,10 @@ fun sameRenameEntry(source: File, target: File): Boolean {
     if (source == target) return true
     if (source.parentFile != target.parentFile || !source.name.equals(target.name, ignoreCase = true)) return false
     return runCatching {
-        Files.isSameFile(source.toPath(), target.toPath()) &&
-            source.parentFile?.list()?.none { it == target.name } == true
+        // Android 8's sdcardfs gives case aliases different inodes, so isSameFile rejects the same entry.
+        // A successful lookup without a separately listed name identifies an alias on this directory.
+        val names = source.parentFile?.list() ?: return false
+        target.exists() && source.name in names && target.name !in names
     }.getOrDefault(false)
 }
 
