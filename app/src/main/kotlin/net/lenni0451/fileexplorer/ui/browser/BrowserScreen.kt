@@ -964,7 +964,7 @@ private fun ErrorState(
         CenterMessage(text, icon = Icons.Outlined.Lock) {
             FilledTonalButton(onClick = { onEnterPassword(error) }) { Text(stringResource(R.string.archive_enter_password)) }
         }
-    } else if (error is BrowserError.AccessDenied && error.restrictedByAndroid && onSetUpElevatedAccess != null) {
+    } else if (error is BrowserError.AccessDenied && error.local && onSetUpElevatedAccess != null) {
         CenterMessage(text, icon = Icons.Outlined.FolderOff) {
             FilledTonalButton(onClick = onSetUpElevatedAccess) { Text(stringResource(R.string.elevated_set_up)) }
         }

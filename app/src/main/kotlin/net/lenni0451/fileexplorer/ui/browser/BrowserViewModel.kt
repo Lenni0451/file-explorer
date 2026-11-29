@@ -84,7 +84,8 @@ sealed interface BrowserError {
 
     /** The folder was on a USB drive or SD card that isn't mounted (anymore). */
     data object VolumeRemoved : BrowserError
-    data class AccessDenied(val restrictedByAndroid: Boolean) : BrowserError
+    /** [local]: a folder on the device, which Shizuku or root may open. */
+    data class AccessDenied(val restrictedByAndroid: Boolean, val local: Boolean) : BrowserError
 
     /** An encrypted archive; [archive] is the archive file. */
     data class PasswordRequired(val archive: VfsPath, val wrong: Boolean) : BrowserError
@@ -374,7 +375,10 @@ class BrowserViewModel @Inject constructor(
 
     private fun VfsException.toBrowserError(path: VfsPath): BrowserError = when (this) {
         is VfsException.NotFound -> if (isOnRemovedVolume(path)) BrowserError.VolumeRemoved else BrowserError.NotFound
-        is VfsException.AccessDenied -> BrowserError.AccessDenied(restrictedByAndroid = isAndroidRestricted(path))
+        is VfsException.AccessDenied -> BrowserError.AccessDenied(
+            restrictedByAndroid = isAndroidRestricted(path),
+            local = path.scheme == VfsPath.SCHEME_FILE,
+        )
         is VfsException.PasswordRequired -> BrowserError.PasswordRequired(this.path, wrong)
         is VfsException.AuthFailed, is VfsException.Untrusted, is VfsException.Unreachable ->
             BrowserError.Remote(this, RemotePaths.connectionId(path))
