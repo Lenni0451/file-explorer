@@ -140,4 +140,30 @@ class ExternalEditsTest {
         copy.delete()
         assertThat(ExternalEdits.isEdited(copy, baseline)).isFalse()
     }
+
+    @Test
+    fun overwritingReplacesAChangedOrDeletedOriginal(): Unit = runBlocking {
+        val source = tmp.newFile("original").apply { writeText("theirs") }
+        val copy = tmp.newFile("copy").apply { writeText("mine") }
+        val version = ExternalEdits.upload(local, VfsPath.local(source.path), copy, expected = null)
+        assertThat(source.readText()).isEqualTo("mine")
+        assertThat(version).isEqualTo(ExternalEdits.fingerprint(copy))
+        source.delete()
+        ExternalEdits.upload(local, VfsPath.local(source.path), copy, expected = null)
+        assertThat(source.readText()).isEqualTo("mine")
+        assertThat(tmp.root.list()).asList().containsExactly("original", "copy")
+    }
+
+    @Test
+    fun keepingBothNeverReplacesAnExistingFile(): Unit = runBlocking {
+        val source = tmp.newFile("original").apply { writeText("theirs") }
+        tmp.newFile("original 1").writeText("taken")
+        val copy = tmp.newFile("copy").apply { writeText("mine") }
+        val (second, _) = ExternalEdits.saveBeside(local, VfsPath.local(source.path), copy) { "original $it" }
+        assertThat(second.name).isEqualTo("original 2")
+        assertThat(File(tmp.root, "original 2").readText()).isEqualTo("mine")
+        assertThat(File(tmp.root, "original 1").readText()).isEqualTo("taken")
+        assertThat(source.readText()).isEqualTo("theirs")
+        assertThat(tmp.root.list()).asList().containsExactly("original", "original 1", "original 2", "copy")
+    }
 }

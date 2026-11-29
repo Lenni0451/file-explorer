@@ -17,6 +17,8 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.WifiTethering
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -156,6 +158,21 @@ fun SettingsCategoryScreen(
     val cacheUsage by viewModel.cacheUsage.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val close = stringResource(R.string.action_close)
+    val unsavedEdits by viewModel.unsavedEdits.collectAsStateWithLifecycle()
+
+    unsavedEdits?.let { count ->
+        AlertDialog(
+            onDismissRequest = { viewModel.confirmClearCache(null) },
+            title = { Text(stringResource(R.string.settings_cache_unsaved_title)) },
+            text = { Text(pluralStringResource(R.plurals.settings_cache_unsaved, count, count)) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.confirmClearCache(true) }) { Text(stringResource(R.string.settings_cache_unsaved_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.confirmClearCache(false) }) { Text(stringResource(R.string.settings_cache_unsaved_keep)) }
+            },
+        )
+    }
 
     SettingsScaffold(stringResource(category.title), onBack) {
         when (category) {

@@ -56,25 +56,44 @@ object ExternalEdits {
         false
     }
 
-    /** Returns the committed content's fingerprint; failures leave the local edit available for recovery. */
-    suspend fun upload(fs: FileSystem, source: VfsPath, copy: File, expected: String): String = withContext(Dispatchers.IO) {
-        if (!matches(fs, source, expected)) throw ExternalEditConflict()
+    /**
+     * Replaces [source] with [copy], but only while it still holds [expected]; null replaces whatever is there.
+     * Returns the committed content's fingerprint; failures leave the local edit available for recovery.
+     */
+    suspend fun upload(fs: FileSystem, source: VfsPath, copy: File, expected: String?): String = withContext(Dispatchers.IO) {
+        if (expected != null && !matches(fs, source, expected)) throw ExternalEditConflict()
+        send(fs, source, copy, overwrite = true) {
+            // Check again after the potentially long upload; a conflict never replaces the newer original.
+            if (expected != null && !matches(fs, source, expected)) throw ExternalEditConflict()
+        }
+    }
+
+    /**
+     * Uploads [copy] next to [source], under the first free of the [names] (numbered from 1), leaving [source]
+     * as it is. Returns the new file and the fingerprint of its content.
+     */
+    suspend fun saveBeside(fs: FileSystem, source: VfsPath, copy: File, names: (Int) -> String): Pair<VfsPath, String> =
+        withContext(Dispatchers.IO) {
+            val target = generateSequence(1) { it + 1 }.map { source.sibling(names(it)) }.first { fs.stat(it) == null }
+            target to send(fs, target, copy, overwrite = false) {}
+        }
+
+    private suspend fun send(fs: FileSystem, target: VfsPath, copy: File, overwrite: Boolean, beforeCommit: suspend () -> Unit): String {
         // The editor may save again during network IO. Upload one stable snapshot, then handle its next save.
         val snapshot = File.createTempFile(".fe-upload-", ".part", copy.parentFile)
-        val temp = FileReplacement.temporarySibling(source, ".fe-upload")
+        val temp = FileReplacement.temporarySibling(target, ".fe-upload")
         var completed = false
         try {
             copy.inputStream().use { input -> snapshot.outputStream().use { copyBytes(input, it) } }
             val version = fingerprint(snapshot)
             fs.openWrite(temp).use { output -> snapshot.inputStream().use { copyBytes(it, output) } }
             val size = fs.stat(temp)?.size ?: throw VfsException.NotFound(temp)
-            if (size != snapshot.length()) throw VfsException.Io("Incomplete external edit upload: $source")
-            // Check again after the potentially long upload; a conflict never replaces the newer original.
-            if (!matches(fs, source, expected)) throw ExternalEditConflict()
+            if (size != snapshot.length()) throw VfsException.Io("Incomplete external edit upload: $target")
+            beforeCommit()
             currentCoroutineContext().ensureActive()
             completed = true
-            FileReplacement.commit(fs, temp, source, overwrite = true)
-            version
+            FileReplacement.commit(fs, temp, target, overwrite = overwrite)
+            return version
         } finally {
             snapshot.delete()
             if (!completed) withContext(NonCancellable + Dispatchers.IO) { runCatching { fs.delete(temp) } }

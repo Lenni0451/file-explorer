@@ -1092,5 +1092,19 @@
     <string name="hex_not_found">Not found</string>
     <string name="hex_invalid">Enter pairs of hex digits</string>
     <string name="backup_legacy_connections">This older backup has no connection IDs. Its remote bookmarks and folder references will be skipped to avoid opening the wrong server.</string>
-    <string name="external_edit_conflict">The original changed or was deleted. Your edited copy was kept on this device.</string>
+    <string name="external_conflict_title">“%1$s” changed on the server</string>
+    <string name="external_conflict_text">It was changed or deleted there since you opened it, so your edited version has not been uploaded. It is still on this phone.</string>
+    <string name="external_conflict_keep_both">Keep both</string>
+    <string name="external_conflict_overwrite">Replace the server’s file</string>
+    <string name="external_conflict_discard">Discard my changes</string>
+    <string name="external_conflict_later">Decide later</string>
+    <string name="external_edited_name">%1$s (edited)</string>
+    <string name="external_edited_name_numbered">%1$s (edited %2$d)</string>
+    <string name="settings_cache_unsaved_title">Changes not uploaded</string>
+    <plurals name="settings_cache_unsaved">
+        <item quantity="one">%d edited file has changes that never reached the server. Delete it too?</item>
+        <item quantity="other">%d edited files have changes that never reached the server. Delete them too?</item>
+    </plurals>
+    <string name="settings_cache_unsaved_delete">Delete too</string>
+    <string name="settings_cache_unsaved_keep">Keep</string>
 </resources>
