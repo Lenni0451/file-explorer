@@ -71,4 +71,19 @@ class ModuleReplacementTest {
         assertThat(File(target, "system/app/Bloat/.replace").exists()).isTrue()
         assertThat(modules.list()!!.toList()).containsExactly(target.name)
     }
+
+    @Test fun unfinishedModulesAreNeverInTheFolderMagiskLoads() {
+        val modules = File(tmp.root, "modules").apply { mkdirs() }
+        var seen = emptyList<String>()
+        val apk = object : InputStream() {
+            override fun read(): Int {
+                seen = modules.list()!!.toList()
+                return -1
+            }
+        }
+        val module = SystemAppModule.write(modules, "com.example.app", listOf(apk))
+        assertThat(seen).isEmpty()
+        assertThat(modules.list()!!.toList()).containsExactly(module.name)
+        assertThat(tmp.root.list()!!.toList()).containsExactly("modules")
+    }
 }

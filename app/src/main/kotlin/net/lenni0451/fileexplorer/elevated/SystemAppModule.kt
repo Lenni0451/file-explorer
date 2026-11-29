@@ -19,6 +19,9 @@ internal object SystemAppModule {
 
     private const val HIDDEN = "fe_removed_"
 
+    /** Next to the modules folder: on the same file system for renaming, but not loaded by Magisk. */
+    private const val WORK = "fe-module-work"
+
     /** `/system/app/Name/Name.apk` and the like: an app with a folder of its own, on a partition Magisk can overlay. */
     private val SYSTEM_APK = Regex("""/(system(?:/product|/system_ext|/vendor)?|product|system_ext|vendor)/(app|priv-app)/([^/]+)/[^/]+\.apk""")
 
@@ -89,9 +92,13 @@ internal object SystemAppModule {
         }
     }
 
-    /** Builds off to the side; only a complete, readable module may replace the current one. */
+    /**
+     * Builds off to the side; only a complete, readable module may replace the current one. Magisk loads every
+     * folder in [modules], hidden ones too, so unfinished and left-over copies are kept outside of it.
+     */
     private fun stage(modules: File, id: String, build: (File) -> Unit): File {
-        val staging = File(modules, ".fe-module-${UUID.randomUUID()}.tmp")
+        val work = File(modules.absoluteFile.parentFile, WORK)
+        val staging = File(work, "${UUID.randomUUID()}.tmp")
         var complete = false
         try {
             build(staging)
@@ -105,13 +112,15 @@ internal object SystemAppModule {
         } finally {
             // Once commit starts, keep completed recovery content if it cannot be installed.
             if (!complete) staging.deleteRecursively()
+            // Only succeeds once nothing is left to recover.
+            work.delete()
         }
     }
 
     /** Commits a prepared module, restoring the previous one if the final rename fails. */
     internal fun commit(staging: File, target: File, rename: (File, File) -> Boolean = { from, to -> from.renameTo(to) }): File {
-        require(staging != target && staging.parentFile == target.parentFile)
-        val backup = File(target.parentFile, ".fe-module-${UUID.randomUUID()}.backup")
+        require(staging != target)
+        val backup = File(staging.parentFile, "${UUID.randomUUID()}.backup")
         if (target.exists() && !rename(target, backup)) {
             throw IOException("Could not preserve ${target.path}. Completed module remains at ${staging.path}")
         }
