@@ -1038,6 +1038,7 @@
     <string name="editor_saved">Saved</string>
     <string name="editor_save_failed">Couldn\'t save: %1$s</string>
     <string name="editor_load_failed">Couldn\'t open the file: %1$s</string>
+    <string name="editor_read_failed">Couldn\'t read the file: %1$s</string>
     <string name="editor_unmappable">“%1$s” can\'t be stored in %2$s</string>
     <string name="editor_use_utf8">Save as UTF-8</string>
     <string name="editor_read_only">Read only</string>

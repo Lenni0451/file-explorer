@@ -122,6 +122,9 @@ fun TextEditorScreen(
                     resources.getString(R.string.editor_save_failed, message.error.message ?: message.error.javaClass.simpleName),
                 )
                 EditorMessage.NotFound -> snackbar.showSnackbar(resources.getString(R.string.hex_not_found))
+                is EditorMessage.ReadFailed -> snackbar.showSnackbar(
+                    resources.getString(R.string.editor_read_failed, message.error.message ?: message.error.javaClass.simpleName),
+                )
                 is EditorMessage.Unmappable -> {
                     val result = snackbar.showSnackbar(
                         resources.getString(R.string.editor_unmappable, message.character, encodingLabel(resources, message.encoding)),

@@ -73,6 +73,7 @@ sealed interface EditorMessage {
     data object Saved : EditorMessage
     data class SaveFailed(val error: Throwable) : EditorMessage
     data class Unmappable(val encoding: TextEncoding, val character: String) : EditorMessage
+    data class ReadFailed(val error: Throwable) : EditorMessage
     data object NotFound : EditorMessage
 }
 
@@ -231,18 +232,22 @@ class TextEditorViewModel @Inject constructor(
         val pattern = query.toByteArray(largeCharset.charset)
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
-            val source = index.bytes
-            var found = HexFiles.find(source, pattern, if (forward) searchFrom + 1 else searchFrom - 1, forward)
-            if (found < 0) found = HexFiles.find(source, pattern, if (forward) 0 else source.size - 1, forward)
-            if (found < 0) {
-                _messages.tryEmit(EditorMessage.NotFound)
-                return@launch
+            try {
+                val source = index.bytes
+                var found = HexFiles.find(source, pattern, if (forward) searchFrom + 1 else searchFrom - 1, forward)
+                if (found < 0) found = HexFiles.find(source, pattern, if (forward) 0 else source.size - 1, forward)
+                if (found < 0) {
+                    _messages.tryEmit(EditorMessage.NotFound)
+                    return@launch
+                }
+                searchFrom = found
+                val line = index.lineAt(found)
+                // Characters before the match in its line (bytes may be more than one character each).
+                val before = String(source.read(index.lineStart(line), (found - index.lineStart(line)).toInt()), largeCharset.charset).length
+                _scrollToLine.tryEmit(line to (before to before + query.length))
+            } catch (e: VfsException) {
+                _messages.tryEmit(EditorMessage.ReadFailed(e))
             }
-            searchFrom = found
-            val line = index.lineAt(found)
-            // Characters before the match in its line (bytes may be more than one character each).
-            val before = String(source.read(index.lineStart(line), (found - index.lineStart(line)).toInt()), largeCharset.charset).length
-            _scrollToLine.tryEmit(line to (before to before + query.length))
         }
     }
 
