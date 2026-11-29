@@ -16,10 +16,34 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.util.TreeMap
+import java.io.IOException
 import kotlin.random.Random
 
 class TextAndHexFilesTest {
     @get:Rule val tmp = TemporaryFolder()
+
+    @Test
+    fun failedLocalHexSaveDoesNotApplyOnlySomeEdits(): Unit = runBlocking {
+        val original = ByteArray(200_000) { it.toByte() }
+        val file = tmp.newFile("local.bin").apply { writeBytes(original) }
+        val local = LocalFileSystem()
+        val fs = object : FileSystem by local {
+            override suspend fun openRead(path: VfsPath, offset: Long): InputStream {
+                val input = local.openRead(path, offset)
+                return object : FilterInputStream(input) {
+                    private var reads = 0
+                    override fun read(b: ByteArray, off: Int, len: Int): Int {
+                        if (reads++ > 0) throw IOException("read failed")
+                        return super.read(b, off, len)
+                    }
+                }
+            }
+        }
+        assertThat(runCatching { HexFiles.save(fs, VfsPath.local(file.path), TreeMap(mapOf(0L to 99.toByte())), file) }.exceptionOrNull())
+            .isInstanceOf(IOException::class.java)
+        assertThat(file.readBytes()).isEqualTo(original)
+        assertThat(tmp.root.list()).asList().containsExactly("local.bin")
+    }
 
     @Test
     fun streamedHexSaveDoesNotBlockItsCallingDispatcher() {

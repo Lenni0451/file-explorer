@@ -8,16 +8,132 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+import java.io.OutputStream
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.UUID
 import java.util.WeakHashMap
 
-/** Commits completed sibling files without deleting the previous content before the replacement succeeds. */
+/** Writes and commits replacement content without discarding the previous file before success. */
 object FileReplacement {
     private val locks = WeakHashMap<FileSystem, Mutex>()
 
     /** A unique hidden sibling name, without creating it. [suffix] identifies the kind of staging file. */
     fun temporarySibling(target: VfsPath, suffix: String): VfsPath =
         target.sibling(".fe-${UUID.randomUUID()}$suffix")
+
+    /**
+     * Writes one complete file. [writer] may close its stream (e.g. an archive encoder); only this primitive
+     * closes the underlying stream, after validation. Partial writes are discarded; failed commits preserve
+     * completed recovery content unless [discardIfNew] applies. [expectedSize] also catches short input reads.
+     *
+     * [beforeCommit] runs under the replacement lock before any original is changed. [localFile], when writable,
+     * enables a synced atomic local replacement. Content URIs cannot be renamed and must be written directly.
+     */
+    suspend fun write(
+        fs: FileSystem,
+        target: VfsPath,
+        overwrite: Boolean,
+        expectedSize: Long? = null,
+        tempSuffix: String = ".fe-part",
+        discardIfNew: Boolean = false,
+        localFile: File? = null,
+        beforeCommit: suspend () -> Unit = {},
+        writer: suspend (OutputStream) -> Unit,
+    ): Unit = withContext(Dispatchers.IO) {
+        require(expectedSize == null || expectedSize >= 0) { "Negative expected size" }
+        require(localFile == null || target == VfsPath.local(localFile.absolutePath)) { "Local replacement must name the target" }
+        if (target.scheme == "content" || Capability.WRITE_ON_CLOSE in fs.capabilities) {
+            lockFor(fs).withLock {
+                val existing = fs.stat(target)
+                if (existing != null && (!overwrite || existing.isDirectory)) throw VfsException.AlreadyExists(target)
+                val output = fs.openWrite(target)
+                try {
+                    val counted = writeContent(output, expectedSize, writer)
+                    beforeCommit()
+                    currentCoroutineContext().ensureActive()
+                    // Closing WRITE_ON_CLOSE publishes the file, just like the staged rename below.
+                    withContext(NonCancellable) { output.close() }
+                    verifySize(fs, target, counted)
+                } catch (failure: Throwable) {
+                    withContext(NonCancellable) {
+                        runCatching { (output as? DiscardableStream)?.discard() }.onFailure(failure::addSuppressed)
+                        runCatching { output.close() }.onFailure(failure::addSuppressed)
+                    }
+                    throw failure
+                }
+            }
+            return@withContext
+        }
+
+        val atomicFile = localFile?.takeIf { it.parentFile?.canWrite() == true }
+        val localTemp = atomicFile?.let { File.createTempFile(".fe-", tempSuffix, it.parentFile) }
+        val temp = localTemp?.let { VfsPath.local(it.absolutePath) } ?: temporarySibling(target, tempSuffix)
+        var committing = false
+        try {
+            val count = if (localTemp != null) {
+                FileOutputStream(localTemp).use { output ->
+                    writeContent(output, expectedSize, writer).also { output.fd.sync() }
+                }
+            } else {
+                fs.openWrite(temp).use { writeContent(it, expectedSize, writer) }
+            }
+            verifySize(fs, temp, count)
+            if (atomicFile?.isFile == true) {
+                // Atomic replacement creates a new inode; keep permissions such as a script's execute bit.
+                // Emulated/removable storage may not support POSIX attributes.
+                runCatching { Files.getPosixFilePermissions(atomicFile.toPath()) }.onSuccess { permissions ->
+                    runCatching { Files.setPosixFilePermissions(File(temp.path).toPath(), permissions) }
+                }
+            }
+            commitPrepared(fs, temp, target, overwrite, discardIfNew, replaceDirectory = false, localFile = atomicFile) {
+                beforeCommit()
+                currentCoroutineContext().ensureActive()
+                committing = true
+            }
+        } finally {
+            if (!committing) withContext(NonCancellable) {
+                runCatching { if (localTemp != null) localTemp.delete() else fs.delete(temp) }
+            }
+        }
+    }
+
+    private suspend fun verifySize(fs: FileSystem, path: VfsPath, expected: Long) {
+        val actual = fs.stat(path)?.size ?: throw VfsException.NotFound(path)
+        if (actual >= 0 && actual != expected) throw VfsException.Io("Size mismatch after writing $path: expected $expected, found $actual")
+    }
+
+    /** Encoder close/flush must not publish a WRITE_ON_CLOSE file before validation or hide later failures. */
+    private suspend fun writeContent(output: OutputStream, expectedSize: Long?, writer: suspend (OutputStream) -> Unit): Long {
+        val context = currentCoroutineContext()
+        val counted = object : OutputStream() {
+            var count = 0L
+            override fun write(value: Int) {
+                context.ensureActive()
+                output.write(value)
+                count++
+            }
+            override fun write(bytes: ByteArray, offset: Int, length: Int) {
+                context.ensureActive()
+                output.write(bytes, offset, length)
+                count += length
+            }
+            override fun flush() = output.flush()
+            override fun close() = flush()
+        }
+        writer(counted)
+        currentCoroutineContext().ensureActive()
+        counted.flush()
+        if (expectedSize != null && counted.count != expectedSize) {
+            throw VfsException.Io("Size mismatch: expected $expectedSize, wrote ${counted.count}")
+        }
+        return counted.count
+    }
+
+    private fun lockFor(fs: FileSystem): Mutex = synchronized(locks) { locks.getOrPut(fs) { Mutex() } }
 
     /**
      * Takes ownership of the completed [temp] file and renames it to [target]. The old file is moved aside and
@@ -30,15 +146,34 @@ object FileReplacement {
      * With [discardIfNew] the content still exists elsewhere (the file being copied, the client uploading). If
      * there is no previous file to protect then, a failed commit removes [temp] instead of leaving it behind.
      */
-    suspend fun commit(fs: FileSystem, temp: VfsPath, target: VfsPath, overwrite: Boolean, discardIfNew: Boolean = false, replaceDirectory: Boolean = false) {
+    suspend fun commit(fs: FileSystem, temp: VfsPath, target: VfsPath, overwrite: Boolean, discardIfNew: Boolean = false, replaceDirectory: Boolean = false) =
+        commitPrepared(fs, temp, target, overwrite, discardIfNew, replaceDirectory, localFile = null) {}
+
+    private suspend fun commitPrepared(
+        fs: FileSystem,
+        temp: VfsPath,
+        target: VfsPath,
+        overwrite: Boolean,
+        discardIfNew: Boolean,
+        replaceDirectory: Boolean,
+        localFile: File?,
+        beforeCommit: suspend () -> Unit,
+    ) {
         require(temp != target && temp.parent == target.parent) { "Replacement needs a distinct sibling file" }
-        val lock = synchronized(locks) { locks.getOrPut(fs) { Mutex() } }
+        val lock = lockFor(fs)
         try {
             lock.withLock {
+                beforeCommit()
                 currentCoroutineContext().ensureActive()
                 // A cancelled remote rename may still finish on its server. Keep the transaction together,
                 // including rollback, rather than abandoning it halfway and releasing the commit lock.
-                withContext(NonCancellable + Dispatchers.IO) { commitLocked(fs, temp, target, overwrite, discardIfNew, replaceDirectory) }
+                withContext(NonCancellable + Dispatchers.IO) {
+                    if (localFile == null) {
+                        commitLocked(fs, temp, target, overwrite, discardIfNew, replaceDirectory)
+                    } else {
+                        commitLocal(fs, temp, target, overwrite, discardIfNew, localFile)
+                    }
+                }
             }
         } catch (e: CancellationException) {
             withContext(NonCancellable + Dispatchers.IO) { runCatching { fs.delete(temp) } }
@@ -46,7 +181,34 @@ object FileReplacement {
         }
     }
 
-    private suspend fun commitLocked(fs: FileSystem, temp: VfsPath, target: VfsPath, overwrite: Boolean, discardIfNew: Boolean, replaceDirectory: Boolean) {
+    private suspend fun commitLocal(fs: FileSystem, temp: VfsPath, target: VfsPath, overwrite: Boolean, discardIfNew: Boolean, file: File) {
+        try {
+            val existing = fs.stat(target)
+            if (existing != null && (!overwrite || existing.isDirectory)) {
+                if (discardIfNew) runCatching { fs.delete(temp) }
+                throw VfsException.AlreadyExists(target)
+            }
+            try {
+                Files.move(File(temp.path).toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            } catch (_: AtomicMoveNotSupportedException) {
+                commitLocked(fs, temp, target, overwrite, discardIfNew)
+            }
+            // Shared storage carries the replaced file's modification time over to the new one.
+            file.setLastModified(System.currentTimeMillis())
+        } catch (failure: Exception) {
+            if (failure is CancellationException) throw failure
+            throw VfsException.Io("Could not save ${file.name}. Recovery paths: $file, $temp. ${failure.message.orEmpty()}", failure)
+        }
+    }
+
+    private suspend fun commitLocked(
+        fs: FileSystem,
+        temp: VfsPath,
+        target: VfsPath,
+        overwrite: Boolean,
+        discardIfNew: Boolean,
+        replaceDirectory: Boolean = false,
+    ) {
         val existing = try {
             fs.stat(target)
         } catch (e: Exception) {

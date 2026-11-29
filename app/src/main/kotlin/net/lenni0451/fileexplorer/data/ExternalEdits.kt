@@ -1,7 +1,6 @@
 package net.lenni0451.fileexplorer.data
 
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -86,22 +85,15 @@ object ExternalEdits {
     private suspend fun send(fs: FileSystem, target: VfsPath, copy: File, overwrite: Boolean, beforeCommit: suspend () -> Unit): String {
         // The editor may save again during network IO. Upload one stable snapshot, then handle its next save.
         val snapshot = File.createTempFile(".fe-upload-", ".part", copy.parentFile)
-        val temp = FileReplacement.temporarySibling(target, ".fe-upload")
-        var completed = false
         try {
             copy.inputStream().use { input -> snapshot.outputStream().use { copyBytes(input, it) } }
             val version = fingerprint(snapshot)
-            fs.openWrite(temp).use { output -> snapshot.inputStream().use { copyBytes(it, output) } }
-            val size = fs.stat(temp)?.size ?: throw VfsException.NotFound(temp)
-            if (size != snapshot.length()) throw VfsException.Io("Incomplete external edit upload: $target")
-            beforeCommit()
-            currentCoroutineContext().ensureActive()
-            completed = true
-            FileReplacement.commit(fs, temp, target, overwrite = overwrite)
+            FileReplacement.write(
+                fs, target, overwrite, expectedSize = snapshot.length(), tempSuffix = ".fe-upload", beforeCommit = beforeCommit,
+            ) { output -> snapshot.inputStream().use { copyBytes(it, output) } }
             return version
         } finally {
             snapshot.delete()
-            if (!completed) withContext(NonCancellable + Dispatchers.IO) { runCatching { fs.delete(temp) } }
         }
     }
 

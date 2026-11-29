@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Test
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.concurrent.ConcurrentHashMap
@@ -200,6 +201,126 @@ class FileReplacementTest {
         assertThat(first.name).startsWith(".")
         assertThat(first.name).endsWith(".part")
         assertThat(first).isNotEqualTo(second)
+    }
+
+    @Test
+    fun sharedWriteValidatesAndCommitsWithoutExposingPartialContent(): Unit = runBlocking {
+        val fs = MemoryFileSystem().apply { files[target] = "old" }
+        FileReplacement.write(fs, target, overwrite = true, expectedSize = 3) { output ->
+            output.write("new".toByteArray())
+            output.close()
+            assertThat(fs.files[target]).isEqualTo("old")
+        }
+        assertThat(fs.files).containsExactly(target, "new")
+    }
+
+    @Test
+    fun sharedWriteCleansPartialFailedOrShortWrites(): Unit = runBlocking {
+        for (fail in listOf(false, true)) {
+            val fs = MemoryFileSystem().apply { files[target] = "old" }
+            val failure = runCatching {
+                FileReplacement.write(fs, target, overwrite = true, expectedSize = 10) { output ->
+                    output.write("part".toByteArray())
+                    if (fail) throw IOException("disconnected")
+                }
+            }.exceptionOrNull()
+            assertThat(failure).isNotNull()
+            assertThat(fs.files).containsExactly(target, "old")
+        }
+    }
+
+    @Test
+    fun sharedWriteRejectsIncorrectStoredSize(): Unit = runBlocking {
+        val base = MemoryFileSystem().apply { files[target] = "old" }
+        val fs = object : FileSystem by base {
+            override suspend fun stat(path: VfsPath): FileEntry? = base.stat(path)?.let {
+                if (path.name.endsWith(".fe-part")) it.copy(size = 1) else it
+            }
+        }
+        val failure = runCatching { FileReplacement.write(fs, target, overwrite = true) { it.write("new".toByteArray()) } }.exceptionOrNull()
+        assertThat(failure).isInstanceOf(VfsException.Io::class.java)
+        assertThat(base.files).containsExactly(target, "old")
+    }
+
+    @Test
+    fun sharedWriteChecksConflictsBeforeTakingOwnershipOfCompletedContent(): Unit = runBlocking {
+        val fs = MemoryFileSystem().apply { files[target] = "old" }
+        val failure = runCatching {
+            FileReplacement.write(fs, target, overwrite = true, beforeCommit = { throw IOException("conflict") }) {
+                it.write("new".toByteArray())
+            }
+        }.exceptionOrNull()
+        assertThat(failure).isInstanceOf(IOException::class.java)
+        assertThat(fs.files).containsExactly(target, "old")
+    }
+
+    @Test
+    fun sharedWriteKeepsCompletedContentWhenTheCommitFails(): Unit = runBlocking {
+        val fs = MemoryFileSystem().apply { files[target] = "old" }
+        fs.beforeRename = { from, to ->
+            if (from.name.endsWith(".fe-part") && to == target) throw VfsException.Io("rename refused")
+        }
+        val failure = runCatching { FileReplacement.write(fs, target, overwrite = true) { it.write("new".toByteArray()) } }.exceptionOrNull()
+        assertThat(failure).isInstanceOf(VfsException.Io::class.java)
+        assertThat(fs.files[target]).isEqualTo("old")
+        assertThat(fs.files.values).containsExactly("old", "new")
+    }
+
+    @Test
+    fun sharedWriteDiscardsDeferredOutputEvenIfTheEncoderClosedThenFailed(): Unit = runBlocking {
+        for (fail in listOf(false, true)) {
+            val base = MemoryFileSystem().apply { files[target] = "old" }
+            val fs = deferred(base)
+            val failure = runCatching {
+                FileReplacement.write(fs, target, overwrite = true, expectedSize = if (fail) 3 else 10) { output ->
+                    output.write("new".toByteArray())
+                    output.close()
+                    assertThat(base.files[target]).isEqualTo("old")
+                    if (fail) throw IOException("encoder failed after close")
+                }
+            }.exceptionOrNull()
+            assertThat(failure).isNotNull()
+            assertThat(base.files).containsExactly(target, "old")
+        }
+    }
+
+    @Test
+    fun sharedWritePublishesDeferredOutputOnlyAfterValidation(): Unit = runBlocking {
+        val base = MemoryFileSystem().apply { files[target] = "old" }
+        FileReplacement.write(deferred(base), target, overwrite = true, beforeCommit = {
+            assertThat(base.files[target]).isEqualTo("old")
+        }) { output -> output.write("new".toByteArray()); output.close() }
+        assertThat(base.files).containsExactly(target, "new")
+    }
+
+    @Test
+    fun sharedWriteCancellationRemovesOnlyItsStagingFile(): Unit = runBlocking {
+        val fs = MemoryFileSystem().apply { files[target] = "old" }
+        val started = CompletableDeferred<Unit>()
+        val task = async {
+            FileReplacement.write(fs, target, overwrite = true) { output ->
+                output.write("partial".toByteArray())
+                started.complete(Unit)
+                CompletableDeferred<Unit>().await()
+            }
+        }
+        withTimeout(5000) { started.await() }
+        task.cancelAndJoin()
+        assertThat(fs.files).containsExactly(target, "old")
+    }
+
+    private fun deferred(base: MemoryFileSystem): FileSystem = object : FileSystem by base {
+        override val capabilities = setOf(Capability.WRITE_ON_CLOSE)
+        override suspend fun openWrite(path: VfsPath, append: Boolean): OutputStream = object : ByteArrayOutputStream(), DiscardableStream {
+            private var discarded = false
+            private var closed = false
+            override fun discard() { discarded = true }
+            override fun close() {
+                if (closed) return
+                closed = true
+                if (!discarded) base.files[path] = toString(Charsets.UTF_8)
+            }
+        }
     }
 
     private fun files() = MemoryFileSystem().apply { files[target] = "old"; files[temp] = "new" }

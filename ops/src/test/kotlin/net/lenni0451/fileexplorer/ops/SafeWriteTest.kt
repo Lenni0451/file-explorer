@@ -8,9 +8,21 @@ import net.lenni0451.fileexplorer.vfs.local.LocalFileSystem
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermission
 
 class SafeWriteTest {
     @get:Rule val tmp = TemporaryFolder()
+
+    @Test
+    fun atomicReplacementPreservesExecutablePermissions(): Unit = runBlocking {
+        val file = tmp.newFile("script.sh").apply { writeText("old") }
+        val permissions = setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE, PosixFilePermission.OWNER_EXECUTE)
+        Files.setPosixFilePermissions(file.toPath(), permissions)
+        SafeWrite.replace(LocalFileSystem(), VfsPath.local(file.path), "new".toByteArray(), file)
+        assertThat(file.readText()).isEqualTo("new")
+        assertThat(Files.getPosixFilePermissions(file.toPath())).isEqualTo(permissions)
+    }
 
     @Test
     fun replacesLocalFileAtomically(): Unit = runBlocking {

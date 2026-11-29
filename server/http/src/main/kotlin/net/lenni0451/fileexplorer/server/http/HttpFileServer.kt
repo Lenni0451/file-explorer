@@ -220,18 +220,12 @@ fun Application.fileServer(access: ServerAccess, web: WebOptions = WebOptions())
             if (existing != null && (existing.isDirectory || call.parameters["overwrite"] != "1")) {
                 throw VfsException.AlreadyExists(target)
             }
-            // Written to a temporary name first, so an interrupted upload never leaves a half file under the real one.
-            val temp = FileReplacement.temporarySibling(target, ".upload")
             val body = call.receiveChannel()
-            try {
-                withContext(Dispatchers.IO) {
-                    fs.openWrite(temp).use { out -> body.toInputStream().use { it.copyTo(out, BUFFER) } }
-                }
-            } catch (e: Throwable) {
-                runCatching { fs.delete(temp) }
-                throw e
-            }
-            FileReplacement.commit(fs, temp, target, overwrite = call.parameters["overwrite"] == "1", discardIfNew = true)
+            FileReplacement.write(
+                fs, target, overwrite = call.parameters["overwrite"] == "1",
+                expectedSize = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull()?.takeIf { it >= 0 },
+                tempSuffix = ".upload", discardIfNew = true,
+            ) { output -> body.toInputStream().use { it.copyTo(output, BUFFER) } }
             call.respond(HttpStatusCode.Created)
         }
 

@@ -174,6 +174,33 @@ class HttpFileServerTest {
     }
 
     @Test
+    fun shortStoredUploadPreservesOriginalAndCleansStaging() {
+        val local = LocalFileSystem()
+        val shortWrites = object : FileSystem by local, FileSystemProvider {
+            override val scheme = VfsPath.SCHEME_FILE
+            override fun fileSystemFor(path: VfsPath): FileSystem = this
+            override suspend fun openWrite(path: VfsPath, append: Boolean): OutputStream {
+                val output = local.openWrite(path, append)
+                return object : FilterOutputStream(output) {
+                    override fun write(bytes: ByteArray, offset: Int, length: Int) {
+                        out.write(bytes, offset, minOf(1, length))
+                    }
+                }
+            }
+        }
+        serve(provider = shortWrites) { root ->
+            val target = File(root, "a.txt").apply { writeText("old") }
+            val response = client.put("/api/upload?path=/a.txt&overwrite=1") {
+                header("X-Requested-With", "fe")
+                setBody("new content")
+            }
+            assertThat(response.status).isEqualTo(HttpStatusCode.InternalServerError)
+            assertThat(target.readText()).isEqualTo("old")
+            assertThat(root.listFiles()).asList().containsExactly(target)
+        }
+    }
+
+    @Test
     fun failedUploadCommitRestoresOriginalAndKeepsCompletedUpload() {
         val local = LocalFileSystem()
         val failing = object : FileSystem by local, FileSystemProvider {

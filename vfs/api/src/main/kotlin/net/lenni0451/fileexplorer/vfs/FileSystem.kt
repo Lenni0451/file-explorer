@@ -24,6 +24,7 @@ enum class Capability {
     /**
      * A file written with [FileSystem.openWrite] only appears once its stream is closed: copies go to their real
      * name directly (renaming a temporary file afterwards would be the expensive step, e.g. inside a zip).
+     * Output streams implement [DiscardableStream] so a failed write can be abandoned before closing.
      */
     WRITE_ON_CLOSE,
 

@@ -3,7 +3,6 @@ package net.lenni0451.fileexplorer.ops
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import net.lenni0451.fileexplorer.vfs.Capability
-import net.lenni0451.fileexplorer.vfs.DiscardableStream
 import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileReplacement
 import net.lenni0451.fileexplorer.vfs.FileSystem
@@ -328,13 +327,13 @@ internal object Operations {
         target: VfsPath,
         overwrite: Boolean,
     ) {
-        if (Capability.WRITE_ON_CLOSE in dstFs.capabilities) return copyDirect(ctx, srcFs, dstFs, entry, target)
-        val temp = FileReplacement.temporarySibling(target, TEMP_SUFFIX)
         var written = 0L
-        var complete = false
         try {
-            srcFs.openRead(entry.path).use { input ->
-                dstFs.openWrite(temp).use { output ->
+            FileReplacement.write(
+                dstFs, target, overwrite, expectedSize = entry.size.takeIf { it >= 0 },
+                tempSuffix = TEMP_SUFFIX, discardIfNew = true,
+            ) { output ->
+                srcFs.openRead(entry.path).use { input ->
                     val buffer = ByteArray(BUFFER_SIZE)
                     while (true) {
                         ctx.checkpoint()
@@ -346,53 +345,9 @@ internal object Operations {
                     }
                 }
             }
-            if (entry.size >= 0 && written != entry.size) {
-                throw VfsException.Io("Size mismatch for ${entry.name}: expected ${entry.size}, wrote $written")
-            }
-            val tempSize = dstFs.stat(temp)?.size ?: -1
-            if (tempSize >= 0 && tempSize != written) throw VfsException.Io("Size mismatch after writing ${entry.name}")
-            complete = true
-            FileReplacement.commit(dstFs, temp, target, overwrite, discardIfNew = true)
-        } catch (e: Throwable) {
-            withContext(NonCancellable) {
-                if (!complete) runCatching { dstFs.delete(temp) }
-                ctx.addBytes(-written)
-            }
-            throw e
-        }
-    }
-
-    /**
-     * Copies straight to [target] on a file system where a written file only appears once complete (a zip):
-     * a failed copy is discarded instead of committed, so there is nothing to clean up.
-     */
-    private suspend fun copyDirect(ctx: JobContext, srcFs: FileSystem, dstFs: FileSystem, entry: FileEntry, target: VfsPath) {
-        var written = 0L
-        try {
-            srcFs.openRead(entry.path).use { input ->
-                dstFs.openWrite(target).use { output ->
-                    try {
-                        val buffer = ByteArray(BUFFER_SIZE)
-                        while (true) {
-                            ctx.checkpoint()
-                            val read = input.read(buffer)
-                            if (read < 0) break
-                            output.write(buffer, 0, read)
-                            written += read
-                            ctx.addBytes(read.toLong())
-                        }
-                        if (entry.size >= 0 && written != entry.size) {
-                            throw VfsException.Io("Size mismatch for ${entry.name}: expected ${entry.size}, wrote $written")
-                        }
-                    } catch (e: Throwable) {
-                        (output as? DiscardableStream)?.discard()
-                        throw e
-                    }
-                }
-            }
-        } catch (e: Throwable) {
+        } catch (failure: Throwable) {
             withContext(NonCancellable) { ctx.addBytes(-written) }
-            throw e
+            throw failure
         }
     }
 
@@ -651,11 +606,9 @@ internal object Operations {
             }
         }
 
-        val temp = FileReplacement.temporarySibling(target, TEMP_SUFFIX)
         var scratch: File? = null
-        var complete = false
         try {
-            dstFs.openWrite(temp).use { out ->
+            FileReplacement.write(dstFs, target, overwrite, tempSuffix = TEMP_SUFFIX, discardIfNew = true) { out ->
                 val writer = ArchiveWriter.create(request.format, request.level, request.password, out) {
                     File.createTempFile("compress", request.format.extension).also { scratch = it }
                 }
@@ -665,10 +618,7 @@ internal object Operations {
                 }
                 writer.spooled?.let { file -> copyWithCheckpoints(ctx, file, out) }
             }
-            complete = true
-            FileReplacement.commit(dstFs, temp, target, overwrite, discardIfNew = true)
         } catch (e: Throwable) {
-            if (!complete) withContext(NonCancellable) { runCatching { dstFs.delete(temp) } }
             if (e is IOException) {
                 ctx.error(target, e.message ?: "Could not write the archive")
                 return

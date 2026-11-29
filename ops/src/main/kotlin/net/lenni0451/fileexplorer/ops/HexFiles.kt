@@ -1,7 +1,5 @@
 package net.lenni0451.fileexplorer.ops
 
-import net.lenni0451.fileexplorer.vfs.DiscardableStream
-import net.lenni0451.fileexplorer.vfs.Capability
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -14,7 +12,6 @@ import net.lenni0451.fileexplorer.vfs.VfsPath
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
-import java.io.RandomAccessFile
 import java.util.SortedMap
 import kotlin.coroutines.coroutineContext
 
@@ -159,49 +156,26 @@ object HexFiles {
     }
 
     /**
-     * Writes [edits] into the file at [path]. A local file ([localFile]) is changed in place; anything else is
-     * written to a temporary file next to it that then replaces the original.
+     * Streams [edits] into a replacement for [path]. Local files use the same atomic replacement as text saves;
+     * cancellation or a failed write cannot leave half of the edits in the original.
      */
     suspend fun save(fs: FileSystem, path: VfsPath, edits: SortedMap<Long, Byte>, localFile: File?) = withContext(Dispatchers.IO) {
         if (edits.isEmpty()) return@withContext
-        if (localFile != null && localFile.canWrite()) {
-            RandomAccessFile(localFile, "rw").use { raf ->
-                for ((offset, value) in edits) {
-                    raf.seek(offset)
-                    raf.write(value.toInt())
-                }
-            }
-            return@withContext
-        }
-        // In a zip the new content only replaces the old once complete: written in place (renaming is the slow part).
-        val temp = if (Capability.WRITE_ON_CLOSE in fs.capabilities) path else FileReplacement.temporarySibling(path, ".fe-hex")
-        try {
+        val size = fs.stat(path)?.size?.takeIf { it >= 0 }
+        FileReplacement.write(fs, path, overwrite = true, expectedSize = size, tempSuffix = ".fe-hex", localFile = localFile) { output ->
             fs.openRead(path).use { input ->
-                fs.openWrite(temp).use { output ->
-                    try {
-                        val buffer = ByteArray(CHUNK)
-                        var position = 0L
-                        while (true) {
-                            coroutineContext.ensureActive()
-                            val read = input.read(buffer)
-                            if (read < 0) break
-                            for ((at, value) in edits.subMap(position, position + read)) buffer[(at - position).toInt()] = value
-                            output.write(buffer, 0, read)
-                            position += read
-                        }
-                    } catch (e: Throwable) {
-                        // Written in place (zip): dropped instead of replacing the file with half of it.
-                        (output as? DiscardableStream)?.discard()
-                        throw e
-                    }
+                val buffer = ByteArray(CHUNK)
+                var position = 0L
+                while (true) {
+                    coroutineContext.ensureActive()
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    for ((at, value) in edits.subMap(position, position + read)) buffer[(at - position).toInt()] = value
+                    output.write(buffer, 0, read)
+                    position += read
                 }
             }
-        } catch (e: Exception) {
-            if (temp != path) runCatching { fs.delete(temp) }
-            throw e
         }
-        if (temp == path) return@withContext
-        FileReplacement.commit(fs, temp, path, overwrite = true)
     }
 }
 
