@@ -47,6 +47,9 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
         val idle = ConcurrentLinkedDeque<Pair<FTPClient, Long>>()
         val permits = Semaphore(MAX_CLIENTS)
         @Volatile var features: Features? = null
+
+        /** No longer used: clients still borrowed are closed when they come back. */
+        @Volatile var retired = false
     }
 
     private class Features(val mlst: Boolean, val mlsd: Boolean)
@@ -60,12 +63,21 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
     override fun createFileSystem(id: Long): FileSystem = FtpFileSystem(id)
 
     override fun invalidate(id: Long) {
-        pools.remove(id)?.idle?.forEach { disconnect(it.first) }
+        pools.remove(id)?.let(::retire)
+    }
+
+    private fun retire(pool: Pool) {
+        pool.retired = true
+        drain(pool)
+    }
+
+    private fun drain(pool: Pool) {
+        while (true) disconnect((pool.idle.pollFirst() ?: return).first)
     }
 
     override suspend fun startPath(connection: RemoteConnection): VfsPath {
         if (connection.pathSegments.isNotEmpty()) return pathOf(connection, connection.pathSegments.joinToString("/", "/"))
-        val pwd = remoteIo { withClient(connection) { it.printWorkingDirectory() } }
+        val pwd = remoteIo { withClient(connection) { client, _ -> client.printWorkingDirectory() } }
         return pathOf(connection, pwd ?: "/")
     }
 
@@ -89,12 +101,13 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
     }
 
     private fun pool(connection: RemoteConnection): Pool {
-        val current = pools[connection.id]
-        if (current != null && current.connection == connection) return current
-        val fresh = Pool(connection)
-        pools[connection.id] = fresh
-        current?.idle?.forEach { disconnect(it.first) }
-        return fresh
+        var outdated: Pool? = null
+        // Atomic: two callers creating a pool each would allow twice the logins the server is meant to see.
+        val pool = pools.compute(connection.id) { _, current ->
+            if (current?.connection == connection) current else Pool(connection).also { outdated = current }
+        }!!
+        outdated?.let(::retire)
+        return pool
     }
 
     private class Borrowed(val client: FTPClient, val pool: Pool, val provider: FtpFileSystemProvider) {
@@ -104,7 +117,13 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
         fun giveBack(reusable: Boolean) {
             if (done) return
             done = true
-            if (reusable && client.isConnected) pool.idle.push(client to System.currentTimeMillis()) else provider.disconnect(client)
+            if (reusable && client.isConnected && !pool.retired) {
+                pool.idle.push(client to System.currentTimeMillis())
+                // Retired just now: nobody else would close it.
+                if (pool.retired) provider.drain(pool)
+            } else {
+                provider.disconnect(client)
+            }
             pool.permits.release()
         }
     }
@@ -131,12 +150,12 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
         }
     }
 
-    private suspend fun <T> withClient(connection: RemoteConnection, block: (FTPClient) -> T): T {
+    private suspend fun <T> withClient(connection: RemoteConnection, block: (FTPClient, Features) -> T): T {
         repeat(2) { attempt ->
             val borrowed = borrow(connection)
             var reusable = false
             try {
-                return block(borrowed.client).also { reusable = true }
+                return block(borrowed.client, borrowed.pool.features ?: Features(mlst = false, mlsd = false)).also { reusable = true }
             } catch (e: VfsException) {
                 reusable = true
                 throw e
@@ -225,8 +244,7 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
         override val capabilities = setOf(Capability.WRITE, Capability.SEEKABLE_READ, Capability.MOVE_WITHIN)
 
         private suspend fun <T> withFtp(path: VfsPath, block: (FTPClient, Features) -> T): T = remoteIo {
-            val connection = connection(id, path)
-            withClient(connection) { block(it, pools[id]?.features ?: Features(mlst = false, mlsd = false)) }
+            withClient(connection(id, path), block)
         }
 
         override suspend fun list(dir: VfsPath): List<FileEntry> = withFtp(dir) { ftp, features -> listWith(ftp, features, dir) }
