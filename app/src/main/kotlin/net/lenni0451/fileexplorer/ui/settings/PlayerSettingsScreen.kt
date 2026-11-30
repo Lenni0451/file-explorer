@@ -186,6 +186,14 @@ fun PlayerSettingsScreen(onBack: () -> Unit, viewModel: PlayerSettingsViewModel 
                         onCheckedChange = { viewModel.update { setAutoPip(it) } },
                     )
                 }
+                item {
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.settings_player_pip_sound_only),
+                        summary = stringResource(R.string.settings_player_pip_sound_only_summary),
+                        checked = settings.pipSoundOnly,
+                        onCheckedChange = { viewModel.update { setPipSoundOnly(it) } },
+                    )
+                }
             }
             item {
                 SettingsRadioItem(

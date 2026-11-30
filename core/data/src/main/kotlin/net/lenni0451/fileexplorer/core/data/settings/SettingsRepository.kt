@@ -339,6 +339,7 @@ class SettingsRepository @Inject constructor(
             queueScope = p[Keys.QUEUE_SCOPE].toEnum(d.queueScope),
             resume = p[Keys.RESUME].toEnum(d.resume),
             autoPip = p[Keys.AUTO_PIP] ?: d.autoPip,
+            pipSoundOnly = p[Keys.PIP_SOUND_ONLY] ?: d.pipSoundOnly,
             backgroundVideo = p[Keys.BACKGROUND_VIDEO] ?: d.backgroundVideo,
             videoBackAction = p[Keys.VIDEO_BACK_ACTION].toEnum(d.videoBackAction),
             openPlayerForAudio = p[Keys.OPEN_PLAYER_FOR_AUDIO] ?: d.openPlayerForAudio,
@@ -357,6 +358,7 @@ class SettingsRepository @Inject constructor(
     suspend fun setQueueScope(value: QueueScope) = dataStore.edit { it[Keys.QUEUE_SCOPE] = value.name }
     suspend fun setResumeMode(value: ResumeMode) = dataStore.edit { it[Keys.RESUME] = value.name }
     suspend fun setAutoPip(value: Boolean) = dataStore.edit { it[Keys.AUTO_PIP] = value }
+    suspend fun setPipSoundOnly(value: Boolean) = dataStore.edit { it[Keys.PIP_SOUND_ONLY] = value }
     suspend fun setBackgroundVideo(value: Boolean) = dataStore.edit { it[Keys.BACKGROUND_VIDEO] = value }
     suspend fun setVideoBackAction(value: VideoBackAction) = dataStore.edit { it[Keys.VIDEO_BACK_ACTION] = value.name }
     suspend fun setOpenPlayerForAudio(value: Boolean) = dataStore.edit { it[Keys.OPEN_PLAYER_FOR_AUDIO] = value }
@@ -504,6 +506,7 @@ class SettingsRepository @Inject constructor(
         val QUEUE_SCOPE = stringPreferencesKey("player.queue_scope")
         val RESUME = stringPreferencesKey("player.resume")
         val AUTO_PIP = booleanPreferencesKey("player.auto_pip")
+        val PIP_SOUND_ONLY = booleanPreferencesKey("player.pip_sound_only")
         val BACKGROUND_VIDEO = booleanPreferencesKey("player.background_video")
         val VIDEO_BACK_ACTION = stringPreferencesKey("player.video_back_action")
         val OPEN_PLAYER_FOR_AUDIO = booleanPreferencesKey("player.open_for_audio")

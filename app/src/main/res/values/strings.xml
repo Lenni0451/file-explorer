@@ -719,6 +719,7 @@
     <string name="player_track_stereo">Stereo</string>
     <string name="player_track_number">Track %1$d</string>
     <string name="player_popup">Popup player</string>
+    <string name="player_sound_only">Sound only</string>
     <string name="player_mode">Play mode: %1$s</string>
     <string name="player_mode_choose">Choose play mode</string>
     <string name="player_shuffle_on">Shuffle is on</string>
@@ -825,6 +826,8 @@
     <string name="settings_player_background_video_summary">Keep the sound playing with the screen off or the app in the background</string>
     <string name="settings_player_auto_pip">Popup when leaving the app</string>
     <string name="settings_player_auto_pip_summary">A playing video continues in a small window when you go home</string>
+    <string name="settings_player_pip_sound_only">Sound only button in the popup</string>
+    <string name="settings_player_pip_sound_only_summary">Closes the popup and keeps playing the sound</string>
     <string name="settings_player_back_action">Back button in the video player</string>
     <string name="settings_player_back_stop">Stop the video</string>
     <string name="settings_player_back_popup">Continue in a popup</string>

@@ -1,11 +1,17 @@
 package net.lenni0451.fileexplorer.ui.player
 
 import android.app.ActivityManager
+import android.app.PendingIntent
 import android.app.PictureInPictureParams
+import android.app.RemoteAction
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import android.util.Rational
@@ -18,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
@@ -26,6 +33,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import net.lenni0451.fileexplorer.core.data.settings.ThemeMode
 import net.lenni0451.fileexplorer.core.model.VideoBackAction
 import net.lenni0451.fileexplorer.MainActivity
+import net.lenni0451.fileexplorer.R
 import net.lenni0451.fileexplorer.core.ui.theme.FileExplorerTheme
 import net.lenni0451.fileexplorer.player.MediaItems
 import net.lenni0451.fileexplorer.ui.openwith.OpenWithHost
@@ -50,8 +58,30 @@ class PlayerActivity : ComponentActivity() {
      */
     private var wasInPip = false
 
+    /** The buttons of the Picture-in-Picture window. */
+    private val pipActionReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val player = viewModel.controller.value ?: return
+            when (intent.getStringExtra(EXTRA_PIP_ACTION)) {
+                PIP_PLAY -> player.play()
+                PIP_PAUSE -> player.pause()
+                PIP_NEXT -> player.seekToNextMediaItem()
+                PIP_PREVIOUS -> player.seekToPreviousMediaItem()
+                PIP_SOUND_ONLY -> {
+                    // Closing the window would otherwise count as stopping the player.
+                    leavingAsAudio = true
+                    setVideoDisabled(true)
+                    finish()
+                }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ContextCompat.registerReceiver(
+            this, pipActionReceiver, IntentFilter(ACTION_PIP), ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -137,12 +167,57 @@ class PlayerActivity : ComponentActivity() {
             builder.setAspectRatio(Rational((ratio * 1000).toInt(), 1000))
         }
         videoBounds?.let(builder::setSourceRectHint)
+        builder.setActions(pipActions())
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val auto = viewModel.playerSettings.value?.autoPip == true && currentIsVideo() && player?.isPlaying == true
             builder.setAutoEnterEnabled(auto)
             builder.setSeamlessResizeEnabled(true)
         }
         return builder.build()
+    }
+
+    /**
+     * Empty unless the sound-only button is on: custom buttons replace the ones the system derives from the media
+     * session, so play/pause and, as far as there is room, next and previous come along.
+     */
+    private fun pipActions(): List<RemoteAction> {
+        val player = viewModel.controller.value ?: return emptyList()
+        if (viewModel.playerSettings.value?.pipSoundOnly != true || !currentIsVideo()) return emptyList()
+        val playing = player.isPlaying
+        val playPause = if (playing) {
+            pipAction(PIP_PAUSE, R.drawable.ic_pip_pause, R.string.player_pause)
+        } else {
+            pipAction(PIP_PLAY, R.drawable.ic_pip_play, R.string.player_play)
+        }
+        val soundOnly = pipAction(PIP_SOUND_ONLY, R.drawable.ic_pip_sound_only, R.string.player_sound_only)
+        var room = maxNumPictureInPictureActions - 2
+        val next = if (room > 0 && player.hasNextMediaItem()) {
+            room--
+            pipAction(PIP_NEXT, R.drawable.ic_pip_next, R.string.player_next)
+        } else {
+            null
+        }
+        val previous = if (room > 0 && player.hasPreviousMediaItem()) {
+            pipAction(PIP_PREVIOUS, R.drawable.ic_pip_previous, R.string.player_previous)
+        } else {
+            null
+        }
+        return listOfNotNull(previous, playPause, next, soundOnly)
+    }
+
+    private fun pipAction(action: String, icon: Int, title: Int): RemoteAction {
+        val intent = Intent(ACTION_PIP).setPackage(packageName).putExtra(EXTRA_PIP_ACTION, action)
+        // One request code per action, or the system would treat the intents as one and keep the first extra.
+        val pending = PendingIntent.getBroadcast(
+            this, action.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val label = getString(title)
+        return RemoteAction(Icon.createWithResource(this, icon), label, label, pending)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        unregisterReceiver(pipActionReceiver)
     }
 
     private fun updatePipParams() {
@@ -165,7 +240,7 @@ class PlayerActivity : ComponentActivity() {
         inPip = isInPictureInPictureMode
         if (isInPictureInPictureMode) wasInPip = true
         // Leaving PiP without coming back to full screen means the window was closed: stop like a closed player.
-        if (!isInPictureInPictureMode && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+        if (!isInPictureInPictureMode && !leavingAsAudio && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
             viewModel.controller.value?.pause()
             finish()
         }
@@ -202,3 +277,11 @@ class PlayerActivity : ComponentActivity() {
         player.trackSelectionParameters = params.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, disabled).build()
     }
 }
+
+private const val ACTION_PIP = "net.lenni0451.fileexplorer.action.PIP"
+private const val EXTRA_PIP_ACTION = "pip_action"
+private const val PIP_PLAY = "play"
+private const val PIP_PAUSE = "pause"
+private const val PIP_NEXT = "next"
+private const val PIP_PREVIOUS = "previous"
+private const val PIP_SOUND_ONLY = "sound_only"

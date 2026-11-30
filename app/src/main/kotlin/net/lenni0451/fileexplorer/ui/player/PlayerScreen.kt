@@ -152,7 +152,9 @@ fun PlayerScreen(
 
     BackHandler(enabled = !inPip, onBack = onBack)
     LaunchedEffect(state.count) { if (state.count == 0) onQueueEmpty() }
-    LaunchedEffect(state.isPlaying, state.videoSize, isVideo, settings.autoPip) { onStateChanged() }
+    LaunchedEffect(
+        state.isPlaying, state.videoSize, isVideo, state.hasNext, state.hasPrevious, settings.autoPip, settings.pipSoundOnly,
+    ) { onStateChanged() }
     LaunchedEffect(controlsVisible, state.isPlaying, interaction, isVideo, sheet, menuOpen) {
         if (isVideo && controlsVisible && state.isPlaying && sheet == null && !menuOpen) {
             delay(CONTROLS_TIMEOUT_MS)

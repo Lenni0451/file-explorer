@@ -71,6 +71,11 @@ data class PlayerSettings(
     val resume: ResumeMode = ResumeMode.VIDEOS,
     /** Leaving the app (Home, recents) during a video switches to Picture-in-Picture. */
     val autoPip: Boolean = true,
+    /**
+     * The Picture-in-Picture window shows a button that closes it and keeps playing the sound only. Custom buttons
+     * replace the ones the system derives from the media session, so the window then brings its own play/pause.
+     */
+    val pipSoundOnly: Boolean = true,
     /** Video keeps playing (sound only) with the screen off or the app in the background. */
     val backgroundVideo: Boolean = true,
     val videoBackAction: VideoBackAction = VideoBackAction.STOP,
