@@ -1,5 +1,7 @@
 package net.lenni0451.fileexplorer.vfs.ftp
 
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
 import net.lenni0451.fileexplorer.core.model.FtpSecurity
 import net.lenni0451.fileexplorer.core.model.RemoteConnection
@@ -10,6 +12,7 @@ import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileSystem
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
+import net.lenni0451.fileexplorer.vfs.abortOnCancel
 import net.lenni0451.fileexplorer.vfs.remote.ConnectionSource
 import net.lenni0451.fileexplorer.vfs.remote.RemoteFileSystemProvider
 import net.lenni0451.fileexplorer.vfs.remote.remoteIo
@@ -33,6 +36,7 @@ import java.security.cert.X509Certificate
 import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedDeque
+import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
@@ -128,18 +132,22 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
         }
     }
 
-    private suspend fun borrow(connection: RemoteConnection): Borrowed {
+    /** [inUse] learns each client this talks to, so that a stuck NOOP or login can be aborted too. */
+    private suspend fun borrow(connection: RemoteConnection, inUse: AtomicReference<FTPClient?>? = null): Borrowed {
         val pool = pool(connection)
         pool.permits.acquire()
         try {
             while (true) {
                 val (client, _) = pool.idle.pollFirst() ?: break
+                inUse?.set(client)
                 // Drop clients the server has closed meanwhile (idle timeout on its side).
                 // Exactly NOOP's own reply: anything else means replies are out of step with commands.
                 if (runCatching { client.sendNoOp() && client.replyCode == 200 }.getOrDefault(false)) return Borrowed(client, pool, this)
                 disconnect(client)
+                // Aborted because the caller gave up: don't go on logging in.
+                currentCoroutineContext().ensureActive()
             }
-            val client = connect(connection)
+            val client = connect(connection) { inUse?.set(it) }
             if (pool.features == null) {
                 pool.features = Features(mlst = client.hasFeature("MLST"), mlsd = client.hasFeature("MLSD"))
             }
@@ -150,16 +158,40 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
         }
     }
 
-    private suspend fun <T> withClient(connection: RemoteConnection, block: (FTPClient, Features) -> T): T {
+    /**
+     * [abortOnCancel]: if the caller gives up and the server doesn't answer within [ABORT_GRACE_MILLIS], disconnect
+     * the client in use. Blocking socket reads ignore cancellation, so an abandoned listing would otherwise keep one
+     * of the few pooled clients until the server answers. Only for listings: reads keep their connection on purpose
+     * (see the class comment).
+     */
+    private suspend fun <T> withClient(
+        connection: RemoteConnection,
+        abortOnCancel: Boolean = false,
+        block: (FTPClient, Features) -> T,
+    ): T {
+        if (!abortOnCancel) return withClient(connection, inUse = null, block)
+        val inUse = AtomicReference<FTPClient?>()
+        return abortOnCancel(ABORT_GRACE_MILLIS, abort = { inUse.get()?.disconnect() }) { withClient(connection, inUse, block) }
+    }
+
+    private suspend fun <T> withClient(
+        connection: RemoteConnection,
+        inUse: AtomicReference<FTPClient?>?,
+        block: (FTPClient, Features) -> T,
+    ): T {
         repeat(2) { attempt ->
-            val borrowed = borrow(connection)
+            val borrowed = borrow(connection, inUse)
             var reusable = false
             try {
-                return block(borrowed.client, borrowed.pool.features ?: Features(mlst = false, mlsd = false)).also { reusable = true }
+                val result = block(borrowed.client, borrowed.pool.features ?: Features(mlst = false, mlsd = false))
+                reusable = true
+                return result
             } catch (e: VfsException) {
                 reusable = true
                 throw e
             } catch (e: IOException) {
+                // Aborted because the caller gave up: no retry.
+                currentCoroutineContext().ensureActive()
                 // A stale control connection: try once more on a fresh one.
                 if (attempt == 1 || borrowed.client.isConnected) throw e.toVfsException()
             } finally {
@@ -169,7 +201,8 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
         error("unreachable")
     }
 
-    internal fun connect(connection: RemoteConnection): FTPClient {
+    /** [onClient] gets the client before it connects, to be able to abort the connect. */
+    internal fun connect(connection: RemoteConnection, onClient: (FTPClient) -> Unit = {}): FTPClient {
         var presented: String? = null
         val client = when (connection.ftpSecurity) {
             FtpSecurity.NONE -> FTPClient()
@@ -184,6 +217,7 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
         client.setDataTimeout(Duration.ofSeconds(60))
         client.bufferSize = 1 shl 20
         client.listHiddenFiles = true
+        onClient(client)
         try {
             try {
                 client.connect(connection.host, connection.effectivePort)
@@ -243,11 +277,11 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
     private inner class FtpFileSystem(private val id: Long) : FileSystem {
         override val capabilities = setOf(Capability.WRITE, Capability.SEEKABLE_READ, Capability.MOVE_WITHIN)
 
-        private suspend fun <T> withFtp(path: VfsPath, block: (FTPClient, Features) -> T): T = remoteIo {
-            withClient(connection(id, path), block)
-        }
+        private suspend fun <T> withFtp(path: VfsPath, abortOnCancel: Boolean = false, block: (FTPClient, Features) -> T): T =
+            remoteIo { withClient(connection(id, path), abortOnCancel, block) }
 
-        override suspend fun list(dir: VfsPath): List<FileEntry> = withFtp(dir) { ftp, features -> listWith(ftp, features, dir) }
+        override suspend fun list(dir: VfsPath): List<FileEntry> =
+            withFtp(dir, abortOnCancel = true) { ftp, features -> listWith(ftp, features, dir) }
 
         private fun listWith(ftp: FTPClient, features: Features, dir: VfsPath): List<FileEntry> {
             val files = if (features.mlsd) {
@@ -440,6 +474,9 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
 
     companion object {
         private const val MAX_CLIENTS = 3
+
+        /** How long a listing nobody waits for anymore may still finish before its client is disconnected. */
+        private const val ABORT_GRACE_MILLIS = 2_000L
         private const val CUT_TRANSFER_REPLY_MILLIS = 3_000
         private const val IDLE_MILLIS = 60_000L
 

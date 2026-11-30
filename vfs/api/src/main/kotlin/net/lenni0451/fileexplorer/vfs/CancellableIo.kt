@@ -1,15 +1,23 @@
 package net.lenni0451.fileexplorer.vfs
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 private val detached = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -52,6 +60,48 @@ suspend fun <T> cancellableIo(
     }
 }
 
+/**
+ * Runs the blocking [block] and calls [abort] from another thread if the caller is cancelled and [block] still
+ * hasn't returned [graceMillis] later, e.g. closing the socket [block] waits on, so that it fails instead of
+ * holding its resources until the other side answers. The grace keeps what was about to finish anyway (and
+ * whatever is costly to set up again, like a login) from being torn down. [abort] is never called once [block]
+ * has returned. Use it inside [cancellableIo], so the caller itself never waits for any of this.
+ */
+suspend fun <T> abortOnCancel(graceMillis: Long, abort: () -> Unit, block: suspend () -> T): T {
+    val finished = AtomicBoolean(false)
+    var result: Result<T>? = null
+    try {
+        coroutineScope {
+            // Undispatched, so it is waiting before the block starts and can't miss an early cancellation.
+            val watcher = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    awaitCancellation()
+                } finally {
+                    if (!finished.get()) {
+                        withContext(NonCancellable) {
+                            withTimeoutOrNull(graceMillis) { while (!finished.get()) delay(ABORT_POLL_MILLIS) }
+                        }
+                        if (!finished.get()) runCatching(abort)
+                    }
+                }
+            }
+            try {
+                result = runCatching { block() }
+            } finally {
+                finished.set(true)
+                watcher.cancel()
+            }
+        }
+    } catch (e: CancellationException) {
+        // A cancelled scope throws even though the block finished: what it produced (or threw) still counts, so
+        // the caller can tell a clean finish (a connection fit for reuse) from an aborted one.
+        result?.let { return it.getOrThrow() }
+        throw e
+    }
+    return result!!.getOrThrow()
+}
+
+private const val ABORT_POLL_MILLIS = 20L
 private const val RUNNING = 0
 private const val DELIVERED = 1
 private const val ABANDONED = 2

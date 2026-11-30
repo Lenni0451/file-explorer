@@ -5,6 +5,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -99,5 +100,49 @@ class CancellableIoTest {
         delay(100)
         caller.cancel()
         assertThat(withTimeout(1000) { stopped.await() }).isInstanceOf(CancellationException::class.java)
+    }
+
+    @Test
+    fun abortOnCancelUnblocksTheBlockWhenTheCallerGivesUp() = runBlocking {
+        val release = CountDownLatch(1)
+        val aborted = AtomicBoolean()
+        val started = CountDownLatch(1)
+        val caller = launch(Dispatchers.IO) {
+            abortOnCancel(graceMillis = 100, abort = { aborted.set(true); release.countDown() }) {
+                started.countDown()
+                // Stands in for a socket read that only ends when the socket is closed.
+                release.await(10, TimeUnit.SECONDS)
+            }
+        }
+        assertThat(started.await(5, TimeUnit.SECONDS)).isTrue()
+        withTimeout(5000) { caller.cancelAndJoin() }
+        assertThat(aborted.get()).isTrue()
+    }
+
+    @Test
+    fun abortOnCancelLetsABlockFinishWithinTheGrace() = runBlocking {
+        val aborted = AtomicBoolean()
+        val started = CountDownLatch(1)
+        val caller = launch(Dispatchers.IO) {
+            abortOnCancel(graceMillis = 5_000, abort = { aborted.set(true) }) {
+                started.countDown()
+                // Ignores cancellation like a blocking call, but finishes on its own soon.
+                Thread.sleep(300)
+            }
+        }
+        assertThat(started.await(5, TimeUnit.SECONDS)).isTrue()
+        withTimeout(5000) { caller.cancelAndJoin() }
+        assertThat(aborted.get()).isFalse()
+    }
+
+    @Test
+    fun abortOnCancelLeavesAFinishedBlockAlone() = runBlocking {
+        val aborted = AtomicBoolean()
+        repeat(100) {
+            val result = abortOnCancel(graceMillis = 0, abort = { aborted.set(true) }) { 42 }
+            assertThat(result).isEqualTo(42)
+        }
+        delay(100)
+        assertThat(aborted.get()).isFalse()
     }
 }
