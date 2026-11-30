@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.WifiTethering
 import androidx.compose.material3.TextButton
@@ -51,6 +52,7 @@ import net.lenni0451.fileexplorer.R
 import net.lenni0451.fileexplorer.core.data.settings.ThemeMode
 import net.lenni0451.fileexplorer.core.model.TimingSettings
 import net.lenni0451.fileexplorer.core.model.Timing
+import net.lenni0451.fileexplorer.core.model.ThumbnailType
 import net.lenni0451.fileexplorer.core.model.BackBehavior
 import net.lenni0451.fileexplorer.core.model.CompressFormat
 import net.lenni0451.fileexplorer.core.model.CompressLevel
@@ -71,6 +73,7 @@ import net.lenni0451.fileexplorer.core.ui.theme.supportsDynamicColor
 enum class SettingsCategory(@StringRes val title: Int, @StringRes val summary: Int, val icon: ImageVector) {
     APPEARANCE(R.string.settings_section_appearance, R.string.settings_appearance_summary, Icons.Outlined.Palette),
     BROWSER(R.string.settings_section_browser, R.string.settings_browser_summary, Icons.Outlined.Folder),
+    THUMBNAILS(R.string.settings_section_thumbnails, R.string.settings_thumbnails_summary, Icons.Outlined.PhotoLibrary),
     OPERATIONS(R.string.settings_section_operations, R.string.settings_operations_summary, Icons.Outlined.ContentCopy),
     OPENING(R.string.settings_section_opening, R.string.settings_opening_summary, Icons.AutoMirrored.Outlined.OpenInNew),
     CACHE(R.string.settings_section_cache, R.string.settings_cache_summary, Icons.Outlined.Cached),
@@ -91,6 +94,7 @@ fun SettingsScreen(
     SettingsScaffold(stringResource(R.string.settings_title), onBack) {
         item { CategoryItem(SettingsCategory.APPEARANCE, onOpenCategory) }
         item { CategoryItem(SettingsCategory.BROWSER, onOpenCategory) }
+        item { CategoryItem(SettingsCategory.THUMBNAILS, onOpenCategory) }
         item { CategoryItem(SettingsCategory.OPERATIONS, onOpenCategory) }
         item { CategoryItem(SettingsCategory.OPENING, onOpenCategory) }
         item { CategoryItem(SettingsCategory.CACHE, onOpenCategory) }
@@ -282,14 +286,6 @@ fun SettingsCategoryScreen(
                 }
                 item {
                     SettingsSwitchItem(
-                        title = stringResource(R.string.settings_viewer_network_thumbnails),
-                        summary = stringResource(R.string.settings_viewer_network_thumbnails_summary),
-                        checked = viewers.networkThumbnails,
-                        onCheckedChange = viewModel::setNetworkThumbnails,
-                    )
-                }
-                item {
-                    SettingsSwitchItem(
                         title = stringResource(R.string.settings_network_folder_counts),
                         summary = stringResource(R.string.settings_network_folder_counts_summary),
                         checked = viewers.networkFolderCounts,
@@ -327,6 +323,43 @@ fun SettingsCategoryScreen(
                         summary = stringResource(R.string.settings_two_panes_summary),
                         checked = twoPanes,
                         onCheckedChange = viewModel::setTwoPanes,
+                    )
+                }
+            }
+
+            SettingsCategory.THUMBNAILS -> {
+                item {
+                    SettingsClickItem(
+                        title = stringResource(R.string.settings_thumbnails_show),
+                        summary = stringResource(R.string.settings_thumbnails_show_summary),
+                        onClick = onOpenDefaultViewOptions,
+                    )
+                }
+                item { SettingsSectionHeader(stringResource(R.string.settings_section_thumbnail_types)) }
+                val thumbnailTypes = listOf(
+                    Triple(ThumbnailType.IMAGE, R.string.settings_thumbnails_images, R.string.settings_thumbnails_images_summary),
+                    Triple(ThumbnailType.VIDEO, R.string.settings_thumbnails_videos, R.string.settings_thumbnails_videos_summary),
+                    Triple(ThumbnailType.AUDIO, R.string.settings_thumbnails_audio, R.string.settings_thumbnails_audio_summary),
+                    Triple(ThumbnailType.PDF, R.string.settings_thumbnails_pdf, R.string.settings_thumbnails_pdf_summary),
+                    Triple(ThumbnailType.DOCUMENT, R.string.settings_thumbnails_documents, R.string.settings_thumbnails_documents_summary),
+                    Triple(ThumbnailType.APK, R.string.settings_thumbnails_apk, R.string.settings_thumbnails_apk_summary),
+                )
+                thumbnailTypes.forEach { (type, title, summary) ->
+                    item(key = "thumbnails:" + type.name) {
+                        SettingsSwitchItem(
+                            title = stringResource(title),
+                            summary = stringResource(summary),
+                            checked = type !in viewers.thumbnailsOff,
+                            onCheckedChange = { viewModel.setThumbnails(type, it) },
+                        )
+                    }
+                }
+                item {
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.settings_viewer_network_thumbnails),
+                        summary = stringResource(R.string.settings_viewer_network_thumbnails_summary),
+                        checked = viewers.networkThumbnails,
+                        onCheckedChange = viewModel::setNetworkThumbnails,
                     )
                 }
             }

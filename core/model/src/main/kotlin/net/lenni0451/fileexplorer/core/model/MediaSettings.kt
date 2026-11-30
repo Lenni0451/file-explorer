@@ -1,5 +1,26 @@
 package net.lenni0451.fileexplorer.core.model
 
+/** The kinds of files that can show a thumbnail instead of their icon; each can be turned off. */
+enum class ThumbnailType {
+    /** Photos and pictures (SVG included). */
+    IMAGE,
+
+    /** A frame of a video. */
+    VIDEO,
+
+    /** The cover embedded in a song, or the album's cover picture in its folder. */
+    AUDIO,
+
+    /** The first page of a PDF. */
+    PDF,
+
+    /** E-book covers and the previews office documents carry. */
+    DOCUMENT,
+
+    /** The icon of the app in an APK file. */
+    APK,
+}
+
 /** Which files the app opens itself instead of handing them to other apps. */
 data class ViewerSettings(
     val builtInImageViewer: Boolean = true,
@@ -15,6 +36,8 @@ data class ViewerSettings(
      */
     val networkFolderCounts: Boolean = false,
     val networkFolderCountMillis: Long = 1_000,
+    /** Kinds of files shown with their icon instead of a thumbnail. Stored as the ones turned off, so new kinds start on. */
+    val thumbnailsOff: Set<ThumbnailType> = emptySet(),
     /** Tapping a text file opens the built-in text editor instead of the "Open with" chooser. */
     val builtInTextEditor: Boolean = true,
     /** Tapping a PDF opens the built-in viewer instead of the "Open with" chooser. */

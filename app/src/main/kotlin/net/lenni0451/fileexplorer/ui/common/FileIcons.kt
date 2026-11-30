@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import coil3.compose.SubcomposeAsyncImage
+import net.lenni0451.fileexplorer.core.model.ThumbnailType
 import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileKind
 import net.lenni0451.fileexplorer.vfs.VfsPath
@@ -78,8 +79,30 @@ fun FileKind.tint(): Color = when (this) {
 val LocalThumbnailGeneration = compositionLocalOf { 0 }
 
 /**
- * Icon for a file, or its thumbnail for images/videos when [thumbnails] is enabled. Thumbnails fall
- * back to the icon while loading and on errors.
+ * What to load as [entry]'s thumbnail (read from [source]), or null for its icon: images from anywhere, the
+ * other kinds only from local files (they need a seekable file, and on a network share each one would mean
+ * downloading the whole file). Each kind can be turned off in the settings ([ThumbnailTypes]).
+ */
+private fun thumbnailModel(entry: FileEntry, source: VfsPath, off: Set<ThumbnailType>): Any? {
+    val local = source.scheme == VfsPath.SCHEME_FILE
+    fun on(type: ThumbnailType) = type !in off
+    return when (entry.kind) {
+        FileKind.IMAGE -> if (on(ThumbnailType.IMAGE)) imageModel(source) else null
+        FileKind.VIDEO -> if (local && on(ThumbnailType.VIDEO)) imageModel(source) else null
+        FileKind.AUDIO -> if (local && on(ThumbnailType.AUDIO)) AudioCover(source.toFile()) else null
+        FileKind.PDF -> if (local && on(ThumbnailType.PDF)) PdfPage(source.toFile()) else null
+        FileKind.APK -> if (local && source.extension == "apk" && on(ThumbnailType.APK)) ApkIcon(source.toFile()) else null
+        else -> if (local && source.extension.lowercase() in DocumentCovers.extensions && on(ThumbnailType.DOCUMENT)) {
+            DocumentCover(source.toFile())
+        } else {
+            null
+        }
+    }
+}
+
+/**
+ * Icon for a file, or its thumbnail (photo, video frame, song cover, first PDF page, document preview, app icon)
+ * when [thumbnails] is enabled. Thumbnails fall back to the icon while loading and on errors.
  */
 @Composable
 fun FileThumbnail(
@@ -91,19 +114,16 @@ fun FileThumbnail(
     source: VfsPath = entry.path,
 ) {
     val kind = entry.kind
-    // Video frames need a seekable local file; images load from anywhere.
-    val local = source.scheme == VfsPath.SCHEME_FILE
-    val isApk = kind == FileKind.APK && source.extension == "apk"
-    val canThumb = thumbnails && (kind == FileKind.IMAGE || ((kind == FileKind.VIDEO || isApk) && local))
+    val model = if (thumbnails) thumbnailModel(entry, source, ThumbnailTypes.off) else null
     val shape = RoundedCornerShape(size / 8)
     // Only pictures need clipping (a graphics layer); icons just draw a rounded background.
-    Box(modifier.size(size).then(if (canThumb) Modifier.clip(shape) else Modifier), contentAlignment = Alignment.Center) {
-        if (canThumb) key(LocalThumbnailGeneration.current) {
+    Box(modifier.size(size).then(if (model != null) Modifier.clip(shape) else Modifier), contentAlignment = Alignment.Center) {
+        if (model != null) key(LocalThumbnailGeneration.current) {
             SubcomposeAsyncImage(
-                model = if (isApk) ApkIcon(source.toFile()) else imageModel(source),
+                model = model,
                 contentDescription = null,
                 // App icons keep their shape; pictures fill the tile.
-                contentScale = if (isApk) ContentScale.Fit else ContentScale.Crop,
+                contentScale = if (model is ApkIcon) ContentScale.Fit else ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
                 loading = { KindIcon(kind, size, shape) },
                 error = { KindIcon(kind, size, shape) },

@@ -41,6 +41,7 @@ import java.security.SecureRandom
 import net.lenni0451.fileexplorer.core.model.ResumeMode
 import net.lenni0451.fileexplorer.core.model.VideoBackAction
 import net.lenni0451.fileexplorer.core.model.EditorSettings
+import net.lenni0451.fileexplorer.core.model.ThumbnailType
 import net.lenni0451.fileexplorer.core.model.ViewerSettings
 import net.lenni0451.fileexplorer.core.model.ProgressDisplay
 import net.lenni0451.fileexplorer.core.model.SortBy
@@ -292,12 +293,19 @@ class SettingsRepository @Inject constructor(
             builtInTextEditor = p[Keys.BUILT_IN_TEXT] ?: d.builtInTextEditor,
             builtInPdfViewer = p[Keys.BUILT_IN_PDF] ?: d.builtInPdfViewer,
             pdfRememberPosition = p[Keys.PDF_REMEMBER_POSITION] ?: d.pdfRememberPosition,
+            thumbnailsOff = p[Keys.THUMBNAILS_OFF].orEmpty().mapNotNullTo(HashSet()) { name ->
+                ThumbnailType.entries.firstOrNull { it.name == name }
+            },
         )
     }.distinctUntilChanged()
 
     suspend fun setBuiltInTextEditor(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_TEXT] = value }
     suspend fun setBuiltInPdfViewer(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_PDF] = value }
     suspend fun setPdfRememberPosition(value: Boolean) = dataStore.edit { it[Keys.PDF_REMEMBER_POSITION] = value }
+    suspend fun setThumbnails(type: ThumbnailType, enabled: Boolean) = dataStore.edit {
+        val off = it[Keys.THUMBNAILS_OFF].orEmpty()
+        it[Keys.THUMBNAILS_OFF] = if (enabled) off - type.name else off + type.name
+    }
 
     // --- Text editor ---
 
@@ -507,6 +515,7 @@ class SettingsRepository @Inject constructor(
         val BUILT_IN_TEXT = booleanPreferencesKey("viewer.text")
         val BUILT_IN_PDF = booleanPreferencesKey("viewer.pdf")
         val PDF_REMEMBER_POSITION = booleanPreferencesKey("viewer.pdf_remember_position")
+        val THUMBNAILS_OFF = stringSetPreferencesKey("viewer.thumbnails_off")
         val EDITOR_WORD_WRAP = booleanPreferencesKey("editor.word_wrap")
         val EDITOR_LINE_NUMBERS = booleanPreferencesKey("editor.line_numbers")
         val EDITOR_FONT_SIZE = intPreferencesKey("editor.font_size")

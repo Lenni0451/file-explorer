@@ -14,6 +14,7 @@ import net.lenni0451.fileexplorer.core.data.settings.SettingsRepository
 import net.lenni0451.fileexplorer.core.data.settings.ThemeMode
 import net.lenni0451.fileexplorer.core.data.settings.ViewOptionsRepository
 import net.lenni0451.fileexplorer.core.data.db.OpenWithDefaultEntity
+import net.lenni0451.fileexplorer.core.model.ThumbnailType
 import net.lenni0451.fileexplorer.core.model.BackBehavior
 import net.lenni0451.fileexplorer.core.model.CompressFormat
 import net.lenni0451.fileexplorer.core.model.CompressLevel
@@ -108,6 +109,7 @@ class SettingsViewModel @Inject constructor(
     fun setNetworkThumbnails(value: Boolean) = viewModelScope.launch { settings.setNetworkThumbnails(value) }
     fun setNetworkFolderCounts(value: Boolean) = viewModelScope.launch { settings.setNetworkFolderCounts(value) }
     fun setNetworkFolderCountMillis(value: Long) = viewModelScope.launch { settings.setNetworkFolderCountMillis(value) }
+    fun setThumbnails(type: ThumbnailType, enabled: Boolean) = viewModelScope.launch { settings.setThumbnails(type, enabled) }
 
     val appearance: StateFlow<AppearanceSettings> = settings.appearance
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppearanceSettings())

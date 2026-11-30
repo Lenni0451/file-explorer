@@ -25,6 +25,15 @@ import net.lenni0451.fileexplorer.core.ui.theme.DisplayFormat
 import net.lenni0451.fileexplorer.di.ApplicationScope
 import net.lenni0451.fileexplorer.elevated.ElevatedAccessManager
 import javax.inject.Inject
+import coil3.svg.SvgDecoder
+import net.lenni0451.fileexplorer.ui.common.AudioCover
+import net.lenni0451.fileexplorer.ui.common.AudioCoverFetcher
+import net.lenni0451.fileexplorer.ui.common.DocumentCover
+import net.lenni0451.fileexplorer.ui.common.DocumentCoverFetcher
+import net.lenni0451.fileexplorer.ui.common.FileModelKeyer
+import net.lenni0451.fileexplorer.ui.common.PdfPage
+import net.lenni0451.fileexplorer.ui.common.PdfPageFetcher
+import net.lenni0451.fileexplorer.ui.common.ThumbnailTypes
 
 @HiltAndroidApp
 class FileExplorerApp : Application(), SingletonImageLoader.Factory {
@@ -48,6 +57,7 @@ class FileExplorerApp : Application(), SingletonImageLoader.Factory {
                 RemoteTimings.idleMillis = it[Timing.NETWORK_IDLE]
             }
         }
+        scope.launch { settings.viewers.collect { ThumbnailTypes.off = it.thumbnailsOff } }
         elevated.start()
         trashCleaner.start()
         cacheCleaner.start()
@@ -63,6 +73,13 @@ class FileExplorerApp : Application(), SingletonImageLoader.Factory {
                 add(ApkIconFetcher.IconKeyer())
                 add(AppIconFetcher.Factory(this@FileExplorerApp))
                 add(AppIconFetcher.IconKeyer())
+                add(SvgDecoder.Factory())
+                add(AudioCoverFetcher.Factory())
+                add(FileModelKeyer<AudioCover>("audio") { it.file })
+                add(PdfPageFetcher.Factory())
+                add(FileModelKeyer<PdfPage>("pdf") { it.file })
+                add(DocumentCoverFetcher.Factory())
+                add(FileModelKeyer<DocumentCover>("doc") { it.file })
             }
             .crossfade(true)
             .build()
