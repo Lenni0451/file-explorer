@@ -13,19 +13,23 @@ No ads. No tracking. No account. Free and open source.
 
 </div>
 
-<!--
-  SCREENSHOTS: to be taken on a real phone (see docs/screenshots/README.md for the list).
-  Once the files are in docs/screenshots/, replace this comment with:
-
+<!-- Light or dark screenshots, following the viewer's theme. How they are taken: docs/screenshots/README.md -->
 <div align="center">
-  <img src="docs/screenshots/home.png" width="200" alt="Home screen">
-  <img src="docs/screenshots/browser.png" width="200" alt="Browsing a folder">
-  <img src="docs/screenshots/network.png" width="200" alt="Network shares">
-  <img src="docs/screenshots/player.png" width="200" alt="Video player">
+  <a href="docs/screenshots/light/home.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/home.webp"><img src="docs/screenshots/light/home.webp" width="200" alt="Home screen"></picture></a>
+  <a href="docs/screenshots/light/browser.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/browser.webp"><img src="docs/screenshots/light/browser.webp" width="200" alt="Photos in the grid view"></picture></a>
+  <a href="docs/screenshots/light/files.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/files.webp"><img src="docs/screenshots/light/files.webp" width="200" alt="Previews of documents, videos and apps"></picture></a>
+  <a href="docs/screenshots/light/player.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/player.webp"><img src="docs/screenshots/light/player.webp" width="200" alt="Video player"></picture></a>
 </div>
--->
 
-> 📷 **Screenshots coming soon.**
+<details>
+<summary>More screenshots</summary>
+<br>
+<div align="center">
+  <a href="docs/screenshots/light/network.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/network.webp"><img src="docs/screenshots/light/network.webp" width="200" alt="A folder on a network share"></picture></a>
+  <a href="docs/screenshots/light/music.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/music.webp"><img src="docs/screenshots/light/music.webp" width="200" alt="Music player"></picture></a>
+  <a href="docs/screenshots/light/settings.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dark/settings.webp"><img src="docs/screenshots/light/settings.webp" width="200" alt="Settings"></picture></a>
+</div>
+</details>
 
 ## Download
 
@@ -56,6 +60,7 @@ can check it for you, and keep File Explorer up to date straight from this page.
 ### 📁 Find your way around
 - Browse your phone, SD cards and USB drives, in a list or a grid, sorted the way you like (also per folder)
 - A home screen you arrange yourself: favourite folders, photos, music, videos, downloads, documents, apps and more
+- Previews of photos, videos, album covers, PDFs, e-books and office documents
 - Search by file name or for text inside files
 - Two folders side by side on tablets, foldables and phones turned sideways
 - Bookmarks, and a recycle bin, so a deleted file isn't gone right away
@@ -70,6 +75,7 @@ can check it for you, and keep File Explorer up to date straight from this page.
 - Connect to your PC, NAS or server over **SMB** (Windows shares), **FTP**, **SFTP** and **WebDAV**
 - Finds servers in your home network for you
 - Watch videos and listen to music straight from the share, without downloading first
+- Previews and item counts for folders on shares, if you like
 - **PC access:** open your phone's files in a web browser on your computer, or with any FTP program
 
 ### 🖼️ Open everything right in the app
@@ -87,7 +93,8 @@ can check it for you, and keep File Explorer up to date straight from this page.
 
 ### ⚙️ Make it yours
 - Light, dark or pure black theme, and your wallpaper's colours on Android 12 and newer
-- Lots of settings, and a backup of settings, connections and bookmarks to take to a new phone
+- Lots of settings, with a search to find the one you need, and a backup of settings, connections and bookmarks
+  to take to a new phone
 
 ## Permissions
 
