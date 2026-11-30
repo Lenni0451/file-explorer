@@ -4,6 +4,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +20,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
@@ -55,17 +62,28 @@ fun Modifier.settingsHighlight(title: String): Modifier {
     val requester = remember { BringIntoViewRequester() }
     val glow = remember { Animatable(0f) }
     val color = MaterialTheme.colorScheme.primary
+    // Lazy lists also compose items ahead of the screen (prefetch) without placing them; such an item can't be
+    // brought into view yet, so it only counts as found once placed.
+    var size by remember { mutableStateOf<IntSize?>(null) }
+    // Pages are drawn edge to edge: the list reaches under the navigation bar, and "in view" means inside the
+    // list. Asking for room below the item keeps it clear of the bar.
+    val density = LocalDensity.current
+    val below = WindowInsets.safeDrawing.getBottom(density) + with(density) { MARGIN.roundToPx() }
+    val above = with(density) { MARGIN.roundToPx() }
     LaunchedEffect(Unit) {
+        snapshotFlow { size }.first { it != null }
         highlight.located = true
         // Let the item be laid out before scrolling to it.
         delay(FRAME_MILLIS)
-        requester.bringIntoView()
+        val placed = size ?: IntSize.Zero
+        requester.bringIntoView(Rect(0f, -above.toFloat(), placed.width.toFloat(), (placed.height + below).toFloat()))
         glow.animateTo(1f, tween(GLOW_IN_MILLIS))
         delay(GLOW_HOLD_MILLIS)
         glow.animateTo(0f, tween(GLOW_OUT_MILLIS))
         highlight.done = true
     }
     return this
+        .onPlaced { size = it.size }
         .bringIntoViewRequester(requester)
         .drawBehind { drawRect(color.copy(alpha = GLOW_ALPHA * glow.value)) }
 }
@@ -87,6 +105,7 @@ fun SettingsHighlightScroller(state: ScrollableState, viewportHeight: () -> Int)
 }
 
 private const val FRAME_MILLIS = 32L
+private val MARGIN = 16.dp
 private const val PAGE_FRACTION = 0.8f
 private const val GLOW_ALPHA = 0.18f
 private const val GLOW_IN_MILLIS = 250
