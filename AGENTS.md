@@ -1,7 +1,8 @@
 # AGENTS.md
 
-Guidance for coding agents (and people) working on this repository. The [README](README.md) has the feature list,
-build commands and module overview; this file is about how to work on the code.
+Guidance for coding agents (and people) working on this repository. The [README](README.md) describes the app for
+its users; [DEVELOPMENT.md](DEVELOPMENT.md) has the build commands, tests and module overview; this file is about how
+to work on the code.
 
 ## Principles
 
