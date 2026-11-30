@@ -108,6 +108,10 @@ device except in a backup protected by a backup password.
 - Under a folder the app can't enter, `File.exists()` is false for everything; and SELinux can let the app see that
   something exists but not stat it (`/data/adb`). Both mean "access denied", not "not found" or "a file", or
   `LocalFileSystem` never asks Shizuku or root.
+- Without Shizuku or root, other apps' `Android/data`/`obb` are reached through `HiddenAndroidRoute`: an invisible
+  character in front of `Android` hides the path from Android's check while the file system still finds the folder.
+  It's a gap Google can close with any system update, so it's probed per volume and silently unused once it fails
+  (the usual "Android restricts access" message shows). Only `LocalFileSystem` uses it; nothing in the UI mentions it.
 - libsu calls `onServiceDisconnected` also when the app unbinds on purpose, right inside `RootService.unbind`:
   a handler that reconnects must ignore that (`ElevatedAccessManager` uses one connection object per binding).
 - Magisk loads modules only once its app has finished the "additional setup" after rooting (binaries in

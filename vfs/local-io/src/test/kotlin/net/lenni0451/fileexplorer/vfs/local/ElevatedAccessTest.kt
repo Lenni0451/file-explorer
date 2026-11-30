@@ -121,8 +121,9 @@ class ElevatedAccessTest {
     @Test
     fun withoutElevatedAccessRestrictedFoldersStayLocal() = runBlocking {
         val fs = LocalFileSystem(ElevatedAccess.NONE)
-        // On the build machine the path doesn't exist; what matters is that nothing else was asked.
+        // On the build machine the path doesn't exist and the hidden route doesn't work: Android's refusal, as on a
+        // phone without Shizuku or root, not "not found".
         val result = runCatching { fs.list(data) }
-        assertThat(result.exceptionOrNull()).isInstanceOf(VfsException.NotFound::class.java)
+        assertThat(result.exceptionOrNull()).isInstanceOf(VfsException.AccessDenied::class.java)
     }
 }
