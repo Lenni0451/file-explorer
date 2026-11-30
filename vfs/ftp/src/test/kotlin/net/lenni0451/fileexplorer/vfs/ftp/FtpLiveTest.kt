@@ -2,7 +2,6 @@ package net.lenni0451.fileexplorer.vfs.ftp
 
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
 import net.lenni0451.fileexplorer.core.model.RemoteConnection
 import net.lenni0451.fileexplorer.core.model.RemoteProtocol
 import net.lenni0451.fileexplorer.vfs.VfsPath
@@ -80,30 +79,6 @@ class FtpLiveTest {
             assertThat(fs.stat(path)?.size).isEqualTo(200_000_000L)
         } finally {
             provider.invalidate(1)
-        }
-    }
-
-    @Test
-    fun cancelledListingsLeaveThePoolUsable(): Unit = runBlocking {
-        val host = System.getenv("FE_FTP_HOST")
-        assumeTrue(host != null)
-        val data = File("../../tools/test-servers/data")
-        assumeTrue(data.isDirectory)
-        // Big enough that a listing is still running when it is given up (pure-ftpd lists at most 10000).
-        val folder = File(data, "fe-many").apply { mkdirs() }
-        repeat(5_000) { File(folder, "file-$it.txt").createNewFile() }
-        val connection = RemoteConnection(id = 1, protocol = RemoteProtocol.FTP, host = host!!, port = 21, username = "test", password = "test")
-        val provider = FtpFileSystemProvider { connection }
-        try {
-            val fs = provider.fileSystemFor(VfsPath.of("ftp", "1", "/"))
-            val dir = VfsPath.of("ftp", "1", "/fe-many")
-            assertThat(fs.list(dir)).hasSize(5_000)
-            // More cancelled listings than the pool has clients: each one has to give its client up.
-            repeat(4) { assertThat(withTimeoutOrNull(30) { fs.list(dir) }).isNull() }
-            assertThat(fs.list(dir)).hasSize(5_000)
-        } finally {
-            provider.invalidate(1)
-            folder.deleteRecursively()
         }
     }
 }

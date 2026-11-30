@@ -2,6 +2,8 @@ package net.lenni0451.fileexplorer.vfs.ftp
 
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import net.lenni0451.fileexplorer.core.model.RemoteConnection
 import net.lenni0451.fileexplorer.core.model.RemoteProtocol
 import net.lenni0451.fileexplorer.vfs.FileSystem
@@ -26,6 +28,9 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.net.ServerSocket
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 class FtpFileSystemTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -37,6 +42,10 @@ class FtpFileSystemTest {
     private lateinit var provider: FtpFileSystemProvider
     private lateinit var fs: FileSystem
     private val siteCommands = mutableListOf<String>()
+
+    /** While set, the server doesn't answer listings until [release]: a server that hangs mid-listing. */
+    private val stallListings = AtomicBoolean(false)
+    private val release = CountDownLatch(1)
 
     @Before
     fun setUp() {
@@ -57,6 +66,11 @@ class FtpFileSystemTest {
                 session.write(DefaultFtpReply(200, "Done"))
                 return FtpletResult.SKIP
             }
+        }, "stall" to object : DefaultFtplet() {
+            override fun beforeCommand(session: FtpSession, request: FtpRequest): FtpletResult {
+                if (stallListings.get() && request.command in setOf("MLSD", "LIST", "NLST")) release.await(60, TimeUnit.SECONDS)
+                return FtpletResult.DEFAULT
+            }
         })
         server = factory.createServer().apply { start() }
         connection = RemoteConnection(id = 1, protocol = RemoteProtocol.FTP, host = "127.0.0.1", port = port, username = "test", password = "secret")
@@ -66,11 +80,24 @@ class FtpFileSystemTest {
 
     @After
     fun tearDown() {
+        release.countDown()
         provider.invalidate(1)
         server.stop()
     }
 
     private fun path(p: String) = VfsPath.of("ftp", "1", p)
+
+    @Test
+    fun cancelledListingsLeaveThePoolUsable(): Unit = runBlocking {
+        File(home, "dir").mkdirs()
+        assertThat(fs.list(path("/dir"))).isEmpty()
+        stallListings.set(true)
+        // More given-up listings than the pool has clients, all stuck on the server.
+        repeat(4) { assertThat(withTimeoutOrNull(300) { fs.list(path("/dir")) }).isNull() }
+        stallListings.set(false)
+        // Each one gives its client up after the grace; otherwise the pool would stay taken until the server answers.
+        assertThat(withTimeout(15_000) { fs.list(path("/dir")) }).isEmpty()
+    }
 
     @Test
     fun browseReadWrite() = runBlocking {
