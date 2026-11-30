@@ -433,6 +433,7 @@ fun SettingsCategoryScreen(
                     Triple(ThumbnailType.PDF, R.string.settings_thumbnails_pdf, R.string.settings_thumbnails_pdf_summary),
                     Triple(ThumbnailType.DOCUMENT, R.string.settings_thumbnails_documents, R.string.settings_thumbnails_documents_summary),
                     Triple(ThumbnailType.APK, R.string.settings_thumbnails_apk, R.string.settings_thumbnails_apk_summary),
+                    Triple(ThumbnailType.APP_FOLDER, R.string.settings_thumbnails_app_folders, R.string.settings_thumbnails_app_folders_summary),
                 )
                 thumbnailTypes.forEach { (type, title, summary) ->
                     item(key = "thumbnails:" + type.name) {

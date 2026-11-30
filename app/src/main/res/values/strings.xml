@@ -971,6 +971,8 @@
     <string name="settings_thumbnails_documents_summary">The cover of an EPUB, or the preview an office document carries</string>
     <string name="settings_thumbnails_apk">App files (APK)</string>
     <string name="settings_thumbnails_apk_summary">The icon of the app</string>
+    <string name="settings_thumbnails_app_folders">App folders</string>
+    <string name="settings_thumbnails_app_folders_summary">The icon of the app a folder in Android/data or /data/data belongs to</string>
     <string name="settings_viewer_network_thumbnails">Previews on network shares</string>
     <string name="settings_viewer_network_thumbnails_summary">Image thumbnails download each image; turn off for slow connections</string>
     <string name="settings_network_folder_counts">Item counts on network shares</string>

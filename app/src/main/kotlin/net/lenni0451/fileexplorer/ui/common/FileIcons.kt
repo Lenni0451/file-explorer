@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
+import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
 import net.lenni0451.fileexplorer.core.model.ThumbnailType
 import net.lenni0451.fileexplorer.vfs.FileEntry
@@ -87,6 +88,7 @@ private fun thumbnailModel(entry: FileEntry, source: VfsPath, off: Set<Thumbnail
     val local = source.scheme == VfsPath.SCHEME_FILE
     fun on(type: ThumbnailType) = type !in off
     return when (entry.kind) {
+        FileKind.FOLDER -> if (on(ThumbnailType.APP_FOLDER)) appFolderPackage(source)?.let { AppIcon(it, updated = 0) } else null
         FileKind.IMAGE -> if (on(ThumbnailType.IMAGE)) imageModel(source) else null
         FileKind.VIDEO -> if (local && on(ThumbnailType.VIDEO)) imageModel(source) else null
         FileKind.AUDIO -> if (local && on(ThumbnailType.AUDIO)) AudioCover(source.toFile()) else null
@@ -101,7 +103,8 @@ private fun thumbnailModel(entry: FileEntry, source: VfsPath, off: Set<Thumbnail
 }
 
 /**
- * Icon for a file, or its thumbnail (photo, video frame, song cover, first PDF page, document preview, app icon)
+ * Icon for a file, or its thumbnail (photo, video frame, song cover, first PDF page, document preview, app icon,
+ * the icon of the app an app folder belongs to)
  * when [thumbnails] is enabled. Thumbnails fall back to the icon while loading and on errors.
  */
 @Composable
@@ -117,6 +120,10 @@ fun FileThumbnail(
     val model = if (thumbnails) thumbnailModel(entry, source, ThumbnailTypes.off) else null
     val shape = RoundedCornerShape(size / 8)
     // Only pictures need clipping (a graphics layer); icons just draw a rounded background.
+    if (model is AppIcon) {
+        AppFolderIcon(model, entry.isSymlink, size, shape, modifier)
+        return
+    }
     Box(modifier.size(size).then(if (model != null) Modifier.clip(shape) else Modifier), contentAlignment = Alignment.Center) {
         if (model != null) key(LocalThumbnailGeneration.current) {
             SubcomposeAsyncImage(
@@ -132,6 +139,26 @@ fun FileThumbnail(
             KindIcon(kind, size, shape)
         }
         if (entry.isSymlink) LinkBadge(size, Modifier.align(Alignment.BottomStart))
+    }
+}
+
+/**
+ * An app's own folder: still a folder, with the app's icon as a badge in the corner, so a list of them doesn't
+ * look like a list of apps. No badge while loading or for apps that aren't installed.
+ */
+@Composable
+private fun AppFolderIcon(icon: AppIcon, isSymlink: Boolean, size: Dp, shape: Shape, modifier: Modifier) {
+    Box(modifier.size(size)) {
+        KindIcon(FileKind.FOLDER, size, shape)
+        AsyncImage(
+            model = icon,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .size(size * 0.5f),
+        )
+        if (isSymlink) LinkBadge(size, Modifier.align(Alignment.BottomStart))
     }
 }
 

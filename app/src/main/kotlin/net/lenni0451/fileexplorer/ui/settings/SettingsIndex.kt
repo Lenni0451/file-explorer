@@ -113,6 +113,7 @@ object SettingsIndex {
         add(SettingsEntry(R.string.settings_thumbnails_pdf, thumbnails, R.string.settings_thumbnails_pdf_summary, section))
         add(SettingsEntry(R.string.settings_thumbnails_documents, thumbnails, R.string.settings_thumbnails_documents_summary, section))
         add(SettingsEntry(R.string.settings_thumbnails_apk, thumbnails, R.string.settings_thumbnails_apk_summary, section))
+        add(SettingsEntry(R.string.settings_thumbnails_app_folders, thumbnails, R.string.settings_thumbnails_app_folders_summary, section))
         add(SettingsEntry(R.string.settings_viewer_network_thumbnails, thumbnails, R.string.settings_viewer_network_thumbnails_summary, section))
 
         // Operations

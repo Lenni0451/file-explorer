@@ -19,6 +19,9 @@ enum class ThumbnailType {
 
     /** The icon of the app in an APK file. */
     APK,
+
+    /** The icon of the app a folder belongs to (`Android/data/<package>`, `/data/data/<package>`, ...). */
+    APP_FOLDER,
 }
 
 /** Which files the app opens itself instead of handing them to other apps. */
