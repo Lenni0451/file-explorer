@@ -105,10 +105,11 @@ class PlayerController @Inject constructor(
         }.ifEmpty { listOf(entry) }
         val start = queue.indexOfFirst { it.path == entry.path }
         val items = (if (start >= 0) queue else listOf(entry)).map { MediaItems.from(it, visible, if (it == entry) video else null, if (it == entry) name else null) }
-        val controller = controller()
-        controller.setMediaItems(items, start.coerceAtLeast(0), C.TIME_UNSET)
-        controller.prepare()
-        controller.play()
+        onMain { controller ->
+            controller.setMediaItems(items, start.coerceAtLeast(0), C.TIME_UNSET)
+            controller.prepare()
+            controller.play()
+        }
         if ((video ?: (entry.kind == FileKind.VIDEO)) || prefs.openPlayerForAudio) openPlayer()
     }
 
@@ -119,15 +120,22 @@ class PlayerController @Inject constructor(
     suspend fun enqueue(entries: List<FileEntry>, siblings: List<FileEntry>, next: Boolean) {
         val items = entries.map { MediaItems.from(it, siblings) }
         if (items.isEmpty()) return
-        val controller = controller()
-        if (controller.mediaItemCount == 0) {
-            controller.setMediaItems(items)
-            controller.prepare()
-            controller.play()
-            return
+        onMain { controller ->
+            if (controller.mediaItemCount == 0) {
+                controller.setMediaItems(items)
+                controller.prepare()
+                controller.play()
+            } else {
+                controller.addMediaItems(if (next) controller.currentMediaItemIndex + 1 else controller.mediaItemCount, items)
+            }
         }
-        controller.addMediaItems(if (next) controller.currentMediaItemIndex + 1 else controller.mediaItemCount, items)
     }
+
+    /**
+     * Runs [block] with the controller on the main thread, which MediaController insists on: callers may come from
+     * any thread (the "Open with" chooser calls in from a background one).
+     */
+    private suspend fun <T> onMain(block: (MediaController) -> T): T = withContext(Dispatchers.Main.immediate) { block(controller()) }
 
     fun openPlayer() {
         context.startActivity(Intent(context, PlayerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
