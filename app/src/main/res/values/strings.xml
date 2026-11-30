@@ -472,7 +472,7 @@
     <string name="settings_cache_max_size">Maximum cache size</string>
     <string name="settings_opening_summary">Viewers, archives and the app chooser</string>
     <string name="settings_appearance_summary">Theme, colors, size units and language</string>
-    <string name="settings_browser_summary">View options, previews and the back button</string>
+    <string name="settings_browser_summary">View options, item counts and the back button</string>
     <string name="settings_operations_summary">Recycle bin, existing files and progress</string>
     <string name="settings_server_summary">FTP and web server for your computer</string>
     <string name="settings_section_view">View</string>
