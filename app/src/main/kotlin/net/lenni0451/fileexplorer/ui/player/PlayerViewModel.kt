@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import net.lenni0451.fileexplorer.core.data.settings.AppearanceSettings
 import net.lenni0451.fileexplorer.core.data.settings.SettingsRepository
+import net.lenni0451.fileexplorer.core.model.PlayMode
 import net.lenni0451.fileexplorer.core.model.PlayerSettings
 import net.lenni0451.fileexplorer.player.MediaItems
 import net.lenni0451.fileexplorer.player.PlayerController
@@ -41,6 +42,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun cyclePlayMode() = edit { settings.setPlayMode(it.playMode.next()) }
+    fun setPlayMode(mode: PlayMode) = edit { settings.setPlayMode(mode) }
     fun toggleShuffle() = edit { settings.setShuffle(!it.shuffle) }
     fun setSpeed(speed: Float) = edit { settings.setSpeed(speed) }
 

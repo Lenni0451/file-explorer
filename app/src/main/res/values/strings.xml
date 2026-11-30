@@ -720,6 +720,7 @@
     <string name="player_track_number">Track %1$d</string>
     <string name="player_popup">Popup player</string>
     <string name="player_mode">Play mode: %1$s</string>
+    <string name="player_mode_choose">Choose play mode</string>
     <string name="player_shuffle_on">Shuffle is on</string>
     <string name="player_shuffle_off">Shuffle is off</string>
     <string name="player_speed">Playback speed</string>

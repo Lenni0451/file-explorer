@@ -75,6 +75,7 @@ class PlayerActivity : ComponentActivity() {
                     onBack = ::onPlayerBack,
                     onEnterPip = ::enterPip,
                     onCyclePlayMode = viewModel::cyclePlayMode,
+                    onSetPlayMode = viewModel::setPlayMode,
                     onToggleShuffle = viewModel::toggleShuffle,
                     onSpeed = viewModel::setSpeed,
                     onSleepTimer = viewModel::startSleepTimer,

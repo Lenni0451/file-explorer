@@ -15,6 +15,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -51,6 +53,7 @@ import androidx.compose.material.icons.filled.Replay5
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LooksOne
 import androidx.compose.material.icons.outlined.MoreVert
@@ -66,6 +69,7 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -94,6 +98,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -125,6 +130,7 @@ fun PlayerScreen(
     onBack: () -> Unit,
     onEnterPip: () -> Boolean,
     onCyclePlayMode: () -> Unit,
+    onSetPlayMode: (PlayMode) -> Unit,
     onToggleShuffle: () -> Unit,
     onSpeed: (Float) -> Unit,
     onSleepTimer: (Int) -> Unit,
@@ -196,6 +202,7 @@ fun PlayerScreen(
                 onBack = onBack,
                 onSheet = { sheet = it },
                 onCyclePlayMode = { onCyclePlayMode(); hint = modeLabels.getValue(settings.playMode.next()) },
+                onSetPlayMode = onSetPlayMode,
                 onToggleShuffle = onToggleShuffle,
                 onOpenWith = onOpenWith,
                 onSeekBy = ::seekBy,
@@ -212,6 +219,7 @@ fun PlayerScreen(
                     onSheet = { sheet = it },
                     onEnterPip = { onEnterPip() },
                     onCyclePlayMode = { onCyclePlayMode(); hint = modeLabels.getValue(settings.playMode.next()); interaction++ },
+                    onSetPlayMode = { onSetPlayMode(it); interaction++ },
                     onToggleShuffle = { onToggleShuffle(); interaction++ },
                     onOpenWith = onOpenWith,
                     onSeekBy = { seekBy(it); interaction++ },
@@ -422,6 +430,7 @@ private fun VideoControls(
     onSheet: (PlayerSheet) -> Unit,
     onEnterPip: () -> Unit,
     onCyclePlayMode: () -> Unit,
+    onSetPlayMode: (PlayMode) -> Unit,
     onToggleShuffle: () -> Unit,
     onOpenWith: () -> Unit,
     onSeekBy: (Long) -> Unit,
@@ -443,7 +452,10 @@ private fun VideoControls(
                 Transport(state, player, stepMs, onSeekBy, Modifier.fillMaxWidth())
                 Spacer(Modifier.weight(1f))
                 SeekBar(state, player, onInteraction, Modifier.padding(horizontal = 16.dp))
-                SecondaryRow(state, settings, sleepActive, onSheet, onCyclePlayMode, onToggleShuffle, Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                SecondaryRow(
+                    state, settings, sleepActive, onSheet, onCyclePlayMode, onSetPlayMode, onToggleShuffle,
+                    Modifier.padding(horizontal = 8.dp, vertical = 4.dp), onMenuOpen,
+                )
             }
         }
     }
@@ -461,6 +473,7 @@ private fun AudioLayout(
     onBack: () -> Unit,
     onSheet: (PlayerSheet) -> Unit,
     onCyclePlayMode: () -> Unit,
+    onSetPlayMode: (PlayMode) -> Unit,
     onToggleShuffle: () -> Unit,
     onOpenWith: () -> Unit,
     onSeekBy: (Long) -> Unit,
@@ -493,7 +506,10 @@ private fun AudioLayout(
                         Spacer(Modifier.height(16.dp))
                         SeekBar(state, player, onInteraction = {}, Modifier.padding(horizontal = 24.dp))
                         Transport(state, player, stepMs, onSeekBy, Modifier.fillMaxWidth())
-                        SecondaryRow(state, settings, sleepActive, onSheet, onCyclePlayMode, onToggleShuffle, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                        SecondaryRow(
+                            state, settings, sleepActive, onSheet, onCyclePlayMode, onSetPlayMode, onToggleShuffle,
+                            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
                     }
                 }
                 if (landscape) {
@@ -665,20 +681,21 @@ private fun SecondaryRow(
     sleepActive: Boolean,
     onSheet: (PlayerSheet) -> Unit,
     onCyclePlayMode: () -> Unit,
+    onSetPlayMode: (PlayMode) -> Unit,
     onToggleShuffle: () -> Unit,
     modifier: Modifier,
+    onMenuOpen: (Boolean) -> Unit = {},
 ) {
     val active = MaterialTheme.colorScheme.primary
     val inactive = LocalContentColor.current
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        val labels = playModeLabels()
-        IconButton(onClick = onCyclePlayMode) {
-            Icon(
-                settings.playMode.icon(),
-                contentDescription = stringResource(R.string.player_mode, labels.getValue(settings.playMode)),
-                tint = if (settings.playMode == PlayMode.PLAY_QUEUE) inactive else active,
-            )
-        }
+        PlayModeButton(
+            mode = settings.playMode,
+            tint = if (settings.playMode == PlayMode.PLAY_QUEUE) inactive else active,
+            onCycle = onCyclePlayMode,
+            onSelect = onSetPlayMode,
+            onMenuOpen = onMenuOpen,
+        )
         IconButton(onClick = onToggleShuffle) {
             Icon(
                 Icons.Outlined.Shuffle,
@@ -719,6 +736,54 @@ private fun playbackErrorText(error: PlaybackException): Int = when (error.error
     PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
     -> R.string.player_error_network
     else -> R.string.player_error_other
+}
+
+/**
+ * Tapping steps to the next play mode; long-pressing lists all of them with their names, since the icons alone
+ * are hard to tell apart. (IconButton has no long press, hence the hand-made button.)
+ */
+@Composable
+private fun PlayModeButton(
+    mode: PlayMode,
+    tint: Color,
+    onCycle: () -> Unit,
+    onSelect: (PlayMode) -> Unit,
+    onMenuOpen: (Boolean) -> Unit,
+) {
+    val labels = playModeLabels()
+    var menu by remember { mutableStateOf(false) }
+    LaunchedEffect(menu) { onMenuOpen(menu) }
+    Box {
+        Box(
+            Modifier
+                .minimumInteractiveComponentSize()
+                .size(40.dp)
+                .clip(CircleShape)
+                .combinedClickable(
+                    role = Role.Button,
+                    onLongClickLabel = stringResource(R.string.player_mode_choose),
+                    onLongClick = { menu = true },
+                    onClick = onCycle,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(mode.icon(), contentDescription = stringResource(R.string.player_mode, labels.getValue(mode)), tint = tint)
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            PlayMode.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(labels.getValue(option)) },
+                    leadingIcon = { Icon(option.icon(), contentDescription = null) },
+                    trailingIcon = if (option == mode) {
+                        { Icon(Icons.Outlined.Check, contentDescription = null) }
+                    } else {
+                        null
+                    },
+                    onClick = { menu = false; onSelect(option) },
+                )
+            }
+        }
+    }
 }
 
 @Composable
