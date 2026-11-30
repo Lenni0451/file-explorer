@@ -809,6 +809,7 @@
     <string name="settings_player_queue">Queue</string>
     <string name="settings_player_queue_same">Files of the same type in the folder</string>
     <string name="settings_player_queue_all">All audio and video in the folder</string>
+    <string name="settings_player_queue_none">Only the opened file</string>
     <string name="settings_player_resume">Continue where you left off</string>
     <string name="settings_player_resume_off">Never</string>
     <string name="settings_player_resume_videos">Videos</string>

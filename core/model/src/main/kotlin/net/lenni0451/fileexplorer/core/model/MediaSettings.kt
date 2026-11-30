@@ -48,6 +48,9 @@ enum class QueueScope {
     /** Audio queues the folder's audio files, video its videos. */
     SAME_TYPE,
     ALL_MEDIA,
+
+    /** Only the opened file; more can still be added by hand. */
+    NONE,
 }
 
 enum class ResumeMode { OFF, VIDEOS, ALL }

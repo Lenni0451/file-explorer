@@ -101,6 +101,7 @@ class PlayerController @Inject constructor(
             !it.isDirectory && when (prefs.queueScope) {
                 QueueScope.SAME_TYPE -> it.kind == entry.kind
                 QueueScope.ALL_MEDIA -> it.kind == FileKind.AUDIO || it.kind == FileKind.VIDEO
+                QueueScope.NONE -> it.path == entry.path
             }
         }.ifEmpty { listOf(entry) }
         val start = queue.indexOfFirst { it.path == entry.path }

@@ -123,6 +123,7 @@ fun PlayerSettingsScreen(onBack: () -> Unit, viewModel: PlayerSettingsViewModel 
                     options = listOf(
                         QueueScope.SAME_TYPE to stringResource(R.string.settings_player_queue_same),
                         QueueScope.ALL_MEDIA to stringResource(R.string.settings_player_queue_all),
+                        QueueScope.NONE to stringResource(R.string.settings_player_queue_none),
                     ),
                     selected = settings.queueScope,
                     onSelect = { viewModel.update { setQueueScope(it) } },
