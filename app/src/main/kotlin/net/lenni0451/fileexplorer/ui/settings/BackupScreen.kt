@@ -62,6 +62,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
+import androidx.compose.foundation.lazy.rememberLazyListState
+import net.lenni0451.fileexplorer.core.ui.components.SettingsHighlightScroller
 
 sealed interface BackupMessage {
     data object Saved : BackupMessage
@@ -190,7 +192,9 @@ fun BackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = hiltViewModel(
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        LazyColumn(contentPadding = padding) {
+        val listState = rememberLazyListState()
+        SettingsHighlightScroller(listState) { listState.layoutInfo.viewportSize.height }
+        LazyColumn(state = listState, contentPadding = padding) {
             item {
                 Text(
                     stringResource(R.string.backup_intro),

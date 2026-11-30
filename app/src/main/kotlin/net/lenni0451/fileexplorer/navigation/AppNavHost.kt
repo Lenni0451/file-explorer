@@ -44,6 +44,10 @@ import net.lenni0451.fileexplorer.ui.storage.StorageToolsScreen
 import net.lenni0451.fileexplorer.ui.settings.FolderOverridesScreen
 import net.lenni0451.fileexplorer.ui.settings.PlayerSettingsScreen
 import net.lenni0451.fileexplorer.ui.settings.SettingsScreen
+import androidx.compose.runtime.CompositionLocalProvider
+import net.lenni0451.fileexplorer.core.ui.components.LocalSettingsHighlight
+import net.lenni0451.fileexplorer.core.ui.components.rememberSettingsHighlight
+import net.lenni0451.fileexplorer.ui.settings.SettingsPage
 
 @Serializable
 data object HomeRoute
@@ -79,18 +83,20 @@ data class StorageToolRoute(val tool: String, val root: String)
 @Serializable
 data object DefaultAppsRoute
 
-@Serializable
-data object PlayerSettingsRoute
+// [highlight] on settings pages: the title of the setting to scroll to and light up (from the settings search).
 
 @Serializable
-data object ElevatedAccessRoute
+data class PlayerSettingsRoute(val highlight: String? = null)
 
 @Serializable
-data object BackupRoute
+data class ElevatedAccessRoute(val highlight: String? = null)
+
+@Serializable
+data class BackupRoute(val highlight: String? = null)
 
 /** [category] is a SettingsCategory name. */
 @Serializable
-data class SettingsCategoryRoute(val category: String)
+data class SettingsCategoryRoute(val category: String, val highlight: String? = null)
 
 /** [id] 0 creates a new connection, preset to [protocol] (a RemoteProtocol name). */
 @Serializable
@@ -98,7 +104,7 @@ data class ConnectionEditRoute(val id: Long = 0, val protocol: String? = null)
 
 /** [share] (a VfsPath string) becomes the shared folder when set. */
 @Serializable
-data class ServerRoute(val share: String? = null)
+data class ServerRoute(val share: String? = null, val highlight: String? = null)
 
 /** [container] is the folder (or library category) to page through, [path] the image shown first. */
 @Serializable
@@ -206,10 +212,14 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
             )
         }
         composable<ElevatedAccessRoute> { entry ->
-            ElevatedAccessScreen(onBack = { navController.back(entry) })
+            SettingsHighlightProvider(entry.toRoute<ElevatedAccessRoute>().highlight) {
+                ElevatedAccessScreen(onBack = { navController.back(entry) })
+            }
         }
         composable<ServerRoute> { entry ->
-            ServerScreen(onBack = { navController.back(entry) })
+            SettingsHighlightProvider(entry.toRoute<ServerRoute>().highlight) {
+                ServerScreen(onBack = { navController.back(entry) })
+            }
         }
         composable<ConnectionEditRoute> { entry ->
             ConnectionEditScreen(onDone = { navController.back(entry) })
@@ -221,7 +231,7 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
                     onSearch = { navController.navigate(SearchRoute(it.toString())) },
                     onEditConnection = { navController.navigate(ConnectionEditRoute(it)) },
                     onShareOnNetwork = { navController.navigate(ServerRoute(share = it.toString())) },
-                    onSetUpElevatedAccess = { navController.navigate(ElevatedAccessRoute) },
+                    onSetUpElevatedAccess = { navController.navigate(ElevatedAccessRoute()) },
                     onStorageTools = { navController.navigate(StorageToolsRoute(it.toString())) },
                     pane = pane,
                     viewModel = viewModel,
@@ -232,24 +242,39 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
             SettingsScreen(
                 onBack = { navController.back(entry) },
                 onOpenCategory = { navController.navigate(SettingsCategoryRoute(it.name)) },
-                onOpenPlayerSettings = { navController.navigate(PlayerSettingsRoute) },
+                onOpenPlayerSettings = { navController.navigate(PlayerSettingsRoute()) },
                 onOpenServer = { navController.navigate(ServerRoute()) },
-                onOpenElevatedAccess = { navController.navigate(ElevatedAccessRoute) },
-                onOpenBackup = { navController.navigate(BackupRoute) },
+                onOpenElevatedAccess = { navController.navigate(ElevatedAccessRoute()) },
+                onOpenBackup = { navController.navigate(BackupRoute()) },
+                onOpenSearchResult = { page, highlight ->
+                    navController.navigate(
+                        when (page) {
+                            is SettingsPage.Category -> SettingsCategoryRoute(page.category.name, highlight)
+                            SettingsPage.Player -> PlayerSettingsRoute(highlight)
+                            SettingsPage.Server -> ServerRoute(highlight = highlight)
+                            SettingsPage.ElevatedAccess -> ElevatedAccessRoute(highlight)
+                            SettingsPage.Backup -> BackupRoute(highlight)
+                        },
+                    )
+                },
             )
         }
         composable<BackupRoute> { entry ->
-            BackupScreen(onBack = { navController.back(entry) })
+            SettingsHighlightProvider(entry.toRoute<BackupRoute>().highlight) {
+                BackupScreen(onBack = { navController.back(entry) })
+            }
         }
         composable<SettingsCategoryRoute> { entry ->
             val route = entry.toRoute<SettingsCategoryRoute>()
-            SettingsCategoryScreen(
-                category = SettingsCategory.valueOf(route.category),
-                onBack = { navController.back(entry) },
-                onOpenFolderOverrides = { navController.navigate(FolderOverridesRoute) },
-                onOpenDefaultViewOptions = { navController.navigate(DefaultViewOptionsRoute) },
-                onOpenDefaultApps = { navController.navigate(DefaultAppsRoute) },
-            )
+            SettingsHighlightProvider(route.highlight) {
+                SettingsCategoryScreen(
+                    category = SettingsCategory.valueOf(route.category),
+                    onBack = { navController.back(entry) },
+                    onOpenFolderOverrides = { navController.navigate(FolderOverridesRoute) },
+                    onOpenDefaultViewOptions = { navController.navigate(DefaultViewOptionsRoute) },
+                    onOpenDefaultApps = { navController.navigate(DefaultAppsRoute) },
+                )
+            }
         }
         composable<FolderOverridesRoute> { entry ->
             FolderOverridesScreen(
@@ -285,7 +310,9 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
             DefaultAppsScreen(onBack = { navController.back(entry) })
         }
         composable<PlayerSettingsRoute> { entry ->
-            PlayerSettingsScreen(onBack = { navController.back(entry) })
+            SettingsHighlightProvider(entry.toRoute<PlayerSettingsRoute>().highlight) {
+                PlayerSettingsScreen(onBack = { navController.back(entry) })
+            }
         }
         composable<ImageViewerRoute> { entry ->
             ImageViewerScreen(onBack = { navController.back(entry) })
@@ -326,4 +353,10 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
             )
         }
     }
+}
+
+/** Lets the settings page in [content] scroll to and light up the setting titled [highlight]. */
+@Composable
+private fun SettingsHighlightProvider(highlight: String?, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalSettingsHighlight provides rememberSettingsHighlight(highlight), content = content)
 }

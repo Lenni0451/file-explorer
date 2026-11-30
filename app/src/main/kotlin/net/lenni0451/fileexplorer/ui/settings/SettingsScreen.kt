@@ -68,6 +68,30 @@ import net.lenni0451.fileexplorer.core.ui.components.SettingsRadioItem
 import net.lenni0451.fileexplorer.core.ui.components.SettingsSectionHeader
 import net.lenni0451.fileexplorer.core.ui.components.SettingsSwitchItem
 import net.lenni0451.fileexplorer.core.ui.theme.supportsDynamicColor
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
+import net.lenni0451.fileexplorer.core.ui.components.SettingsHighlightScroller
+import net.lenni0451.fileexplorer.core.ui.components.settingsHighlight
 
 /** The settings pages that live on [SettingsCategoryScreen]; the others have screens of their own. */
 enum class SettingsCategory(@StringRes val title: Int, @StringRes val summary: Int, val icon: ImageVector) {
@@ -90,8 +114,70 @@ fun SettingsScreen(
     onOpenServer: () -> Unit,
     onOpenElevatedAccess: () -> Unit,
     onOpenBackup: () -> Unit,
+    onOpenSearchResult: (page: SettingsPage, highlight: String?) -> Unit,
 ) {
-    SettingsScaffold(stringResource(R.string.settings_title), onBack) {
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val closeSearch = {
+        searching = false
+        query = ""
+    }
+    BackHandler(enabled = searching, onBack = closeSearch)
+    val resources = LocalResources.current
+    val items = remember(resources) {
+        SettingsIndex.entries.map { entry ->
+            val page = resources.getString(entry.page.title)
+            SettingsSearchItem(
+                entry = entry,
+                title = resources.getString(entry.title),
+                summary = entry.summary?.let(resources::getString),
+                location = entry.section?.let { resources.getString(R.string.settings_search_location, page, resources.getString(it)) } ?: page,
+                keywords = entry.keywords.map(resources::getString),
+            )
+        }
+    }
+    val results = remember(items, query) { SettingsSearch.search(items, query) }
+
+    if (searching) {
+        SettingsSearchScaffold(query = query, onQueryChange = { query = it }, onClose = closeSearch) {
+            if (query.isNotBlank() && results.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.settings_search_none),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
+            }
+            items(results, key = { it.entry.page.toString() + "/" + it.title }) { result ->
+                ListItem(
+                    headlineContent = { Text(result.title) },
+                    supportingContent = {
+                        Column {
+                            result.summary?.let { Text(it) }
+                            Text(result.location, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        }
+                    },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.clickable {
+                        onOpenSearchResult(result.entry.page, result.entry.target?.let(resources::getString))
+                    },
+                )
+            }
+        }
+        return
+    }
+
+    SettingsScaffold(
+        stringResource(R.string.settings_title),
+        onBack,
+        actions = {
+            IconButton(onClick = { searching = true }) {
+                Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.settings_search))
+            }
+        },
+    ) {
         item { CategoryItem(SettingsCategory.APPEARANCE, onOpenCategory) }
         item { CategoryItem(SettingsCategory.BROWSER, onOpenCategory) }
         item { CategoryItem(SettingsCategory.THUMBNAILS, onOpenCategory) }
@@ -595,6 +681,7 @@ fun SettingsCategoryScreen(
                             }
                         },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        modifier = Modifier.settingsHighlight(stringResource(R.string.settings_cache_usage)),
                     )
                 }
                 item { SettingsSectionHeader(stringResource(R.string.settings_section_cache_cleanup)) }
@@ -646,8 +733,15 @@ private fun LazyListScope.timingItem(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsScaffold(title: String, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
+private fun SettingsScaffold(
+    title: String,
+    onBack: () -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
+    content: LazyListScope.() -> Unit,
+) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val listState = rememberLazyListState()
+    SettingsHighlightScroller(listState) { listState.layoutInfo.viewportSize.height }
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -658,7 +752,61 @@ private fun SettingsScaffold(title: String, onBack: () -> Unit, content: LazyLis
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
+                actions = actions,
                 scrollBehavior = scrollBehavior,
+            )
+        },
+    ) { padding ->
+        LazyColumn(state = listState, contentPadding = padding, content = content)
+    }
+}
+
+/** The settings page while searching: the search field in the top bar, the results below. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsSearchScaffold(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClose: () -> Unit,
+    content: LazyListScope.() -> Unit,
+) {
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                navigationIcon = {
+                    IconButton(onClick = onClose) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    }
+                },
+                title = {
+                    TextField(
+                        value = query,
+                        onValueChange = onQueryChange,
+                        placeholder = { Text(stringResource(R.string.settings_search_hint)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+                        trailingIcon = {
+                            if (query.isNotEmpty()) {
+                                IconButton(onClick = { onQueryChange("") }) {
+                                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.action_cancel))
+                                }
+                            }
+                        },
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(focus),
+                    )
+                },
             )
         },
     ) { padding ->

@@ -33,7 +33,7 @@ fun SettingsSectionHeader(title: String, modifier: Modifier = Modifier) {
         text = title,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
+        modifier = modifier.settingsHighlight(title).padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
     )
 }
 
@@ -51,7 +51,7 @@ fun SettingsSwitchItem(
         supportingContent = summary?.let { { Text(it) } },
         trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = modifier.toggleable(
+        modifier = modifier.settingsHighlight(title).toggleable(
             value = checked,
             enabled = enabled,
             role = Role.Switch,
@@ -73,7 +73,7 @@ fun SettingsClickItem(
         supportingContent = summary?.let { { Text(it) } },
         leadingContent = icon?.let { { Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.primary) } },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.settingsHighlight(title).clickable(onClick = onClick),
     )
 }
 
@@ -94,6 +94,7 @@ fun <T> SettingsRadioItem(
         supportingContent = { Text(options.firstOrNull { it.first == selected }?.second.orEmpty()) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier
+            .settingsHighlight(title)
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .clickable(enabled = enabled) { open = true },
     )

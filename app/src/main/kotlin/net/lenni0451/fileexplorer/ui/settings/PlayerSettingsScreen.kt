@@ -45,6 +45,8 @@ import net.lenni0451.fileexplorer.core.ui.components.SettingsSectionHeader
 import net.lenni0451.fileexplorer.core.ui.components.SettingsSwitchItem
 import net.lenni0451.fileexplorer.ui.player.playModeLabels
 import javax.inject.Inject
+import androidx.compose.foundation.lazy.rememberLazyListState
+import net.lenni0451.fileexplorer.core.ui.components.SettingsHighlightScroller
 
 @HiltViewModel
 class PlayerSettingsViewModel @Inject constructor(
@@ -90,7 +92,9 @@ fun PlayerSettingsScreen(onBack: () -> Unit, viewModel: PlayerSettingsViewModel 
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        LazyColumn(contentPadding = padding) {
+        val listState = rememberLazyListState()
+        SettingsHighlightScroller(listState) { listState.layoutInfo.viewportSize.height }
+        LazyColumn(state = listState, contentPadding = padding) {
             item { SettingsSectionHeader(stringResource(R.string.settings_player_section_playback)) }
             item {
                 val labels = playModeLabels()

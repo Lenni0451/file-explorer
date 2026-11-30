@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import net.lenni0451.fileexplorer.R
+import net.lenni0451.fileexplorer.core.ui.components.settingsHighlight
 import net.lenni0451.fileexplorer.ui.common.formatSize
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -74,6 +75,7 @@ internal fun SizeLimitItem(
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier
+            .settingsHighlight(title)
             .alpha(if (enabled) 1f else 0.38f)
             .clickable(enabled = enabled) { open = true },
     )
