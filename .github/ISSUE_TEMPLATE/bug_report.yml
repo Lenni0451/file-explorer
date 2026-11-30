@@ -1,0 +1,97 @@
+name: Bug report
+description: Something doesn't work the way it should
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this! The more precisely you describe what happened, the faster it can be fixed.
+        Please check the [existing issues](https://github.com/Lenni0451/file-explorer/issues?q=is%3Aissue) first, maybe it's already known.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What went wrong? If there was an error message, please copy it here.
+      placeholder: When I copy a folder to my SD card, the app closes.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be reproduced?
+      description: The steps that lead to the problem, as exactly as you can.
+      placeholder: |
+        1. Open the SD card
+        2. Long-press a folder and choose Copy
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - Phone storage
+        - SD card or USB drive
+        - Network share (SMB, FTP, SFTP or WebDAV)
+        - Archive (zip, 7z, rar, tar)
+        - Copying, moving or deleting
+        - Photo viewer
+        - Video or music player
+        - PDF viewer
+        - Text or hex editor
+        - Apps and APK files
+        - PC access
+        - Settings or backup
+        - Somewhere else
+    validations:
+      required: true
+
+  - type: input
+    id: app-version
+    attributes:
+      label: App version
+      description: "In Android's settings: Apps → File Explorer, at the bottom of the page."
+      placeholder: 1.0.0
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Phone and Android version
+      placeholder: Pixel 8, Android 16
+    validations:
+      required: true
+
+  - type: dropdown
+    id: access
+    attributes:
+      label: Extended access
+      description: Only if it matters, e.g. for problems with Android/data or installing apps.
+      options:
+        - Not used
+        - Shizuku
+        - Root
+    validations:
+      required: false
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, a screen recording, or the type of server you connect to (for example a Synology NAS or a Windows share). You can drag files into this field.
+    validations:
+      required: false

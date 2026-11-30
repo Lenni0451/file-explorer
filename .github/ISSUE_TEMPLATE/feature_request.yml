@@ -1,0 +1,54 @@
+name: Feature request
+description: An idea for something new, or for making something better
+title: "[Idea] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! Please check the [existing issues](https://github.com/Lenni0451/file-explorer/issues?q=is%3Aissue) first, maybe someone suggested it already. Then a 👍 on that one helps too.
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Describe what the app should do.
+      placeholder: A button in the video player that keeps only the sound playing.
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help you?
+      description: What are you trying to do, and what makes it hard today? This often matters more than the exact solution.
+      placeholder: I often listen to music videos and don't need the picture.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of the app is it about?
+      multiple: true
+      options:
+        - Browsing and home screen
+        - Copying, moving or deleting
+        - Network shares
+        - Archives
+        - Viewers and player
+        - Text or hex editor
+        - Apps and APK files
+        - PC access
+        - Settings
+        - Something new
+    validations:
+      required: false
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: How other apps do it, sketches or screenshots. You can drag files into this field.
+    validations:
+      required: false
