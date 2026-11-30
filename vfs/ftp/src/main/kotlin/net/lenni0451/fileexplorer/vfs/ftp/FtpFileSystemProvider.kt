@@ -15,6 +15,7 @@ import net.lenni0451.fileexplorer.vfs.VfsPath
 import net.lenni0451.fileexplorer.vfs.abortOnCancel
 import net.lenni0451.fileexplorer.vfs.remote.ConnectionSource
 import net.lenni0451.fileexplorer.vfs.remote.RemoteFileSystemProvider
+import net.lenni0451.fileexplorer.vfs.remote.RemoteTimings
 import net.lenni0451.fileexplorer.vfs.remote.remoteIo
 import net.lenni0451.fileexplorer.vfs.remote.toVfsException
 import org.apache.commons.net.ftp.FTP
@@ -61,7 +62,7 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
     private val pools = ConcurrentHashMap<Long, Pool>()
 
     init {
-        reaper.scheduleWithFixedDelay(::closeIdle, IDLE_MILLIS, IDLE_MILLIS / 2, java.util.concurrent.TimeUnit.MILLISECONDS)
+        reaper.scheduleWithFixedDelay(::closeIdle, IDLE_CHECK_MILLIS, IDLE_CHECK_MILLIS, java.util.concurrent.TimeUnit.MILLISECONDS)
     }
 
     override fun createFileSystem(id: Long): FileSystem = FtpFileSystem(id)
@@ -100,7 +101,7 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
     private fun closeIdle() {
         val now = System.currentTimeMillis()
         for (pool in pools.values) {
-            pool.idle.removeIf { (client, since) -> (now - since > IDLE_MILLIS).also { if (it) disconnect(client) } }
+            pool.idle.removeIf { (client, since) -> (now - since > RemoteTimings.idleMillis).also { if (it) disconnect(client) } }
         }
     }
 
@@ -212,9 +213,9 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
             }
         }
         client.controlEncoding = connection.ftpEncoding.ifBlank { "UTF-8" }
-        client.connectTimeout = 15_000
-        client.defaultTimeout = 30_000
-        client.setDataTimeout(Duration.ofSeconds(60))
+        client.connectTimeout = RemoteTimings.connectMillis.toInt()
+        client.defaultTimeout = RemoteTimings.responseMillis.toInt()
+        client.setDataTimeout(Duration.ofMillis(RemoteTimings.responseMillis))
         client.bufferSize = 1 shl 20
         client.listHiddenFiles = true
         onClient(client)
@@ -478,7 +479,8 @@ class FtpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
         /** How long a listing nobody waits for anymore may still finish before its client is disconnected. */
         private const val ABORT_GRACE_MILLIS = 2_000L
         private const val CUT_TRANSFER_REPLY_MILLIS = 3_000
-        private const val IDLE_MILLIS = 60_000L
+        /** How often idle clients are looked for; how long they may idle is [RemoteTimings.idleMillis]. */
+        private const val IDLE_CHECK_MILLIS = 5_000L
 
         private val reaper = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
             Thread(r, "ftp-pool-reaper").apply { isDaemon = true }

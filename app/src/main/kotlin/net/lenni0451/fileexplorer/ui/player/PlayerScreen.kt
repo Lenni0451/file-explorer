@@ -140,6 +140,7 @@ fun PlayerScreen(
     onVideoBounds: (Rect) -> Unit,
     onStateChanged: () -> Unit,
     onQueueEmpty: () -> Unit,
+    controlsHideMillis: Long,
 ) {
     val state = rememberPlayerUiState(player)
     val isVideo = state.isVideo
@@ -157,7 +158,7 @@ fun PlayerScreen(
     ) { onStateChanged() }
     LaunchedEffect(controlsVisible, state.isPlaying, interaction, isVideo, sheet, menuOpen) {
         if (isVideo && controlsVisible && state.isPlaying && sheet == null && !menuOpen) {
-            delay(CONTROLS_TIMEOUT_MS)
+            delay(controlsHideMillis)
             controlsVisible = false
         }
     }
@@ -860,5 +861,4 @@ fun formatSpeed(speed: Float): String =
 
 private val SUBTITLE_LIFT = 32.dp
 private val SUBTITLE_LIFT_CONTROLS = 150.dp
-private const val CONTROLS_TIMEOUT_MS = 3_000L
 private const val HINT_MS = 1_200L

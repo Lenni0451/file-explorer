@@ -17,6 +17,7 @@ import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileSystem
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
+import net.lenni0451.fileexplorer.vfs.remote.RemoteTimings
 import net.lenni0451.fileexplorer.vfs.remote.ConnectionSource
 import net.lenni0451.fileexplorer.vfs.remote.RemoteFileSystemProvider
 import net.lenni0451.fileexplorer.vfs.remote.remoteIo
@@ -120,9 +121,9 @@ class WebDavFileSystemProvider(connections: ConnectionSource) : RemoteFileSystem
         val ssl = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), SecureRandom()) }
         val base = baseUrl(connection)
         val builder = OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .writeTimeout(60, TimeUnit.SECONDS)
+            .connectTimeout(RemoteTimings.connectMillis, TimeUnit.MILLISECONDS)
+            .readTimeout(RemoteTimings.responseMillis, TimeUnit.MILLISECONDS)
+            .writeTimeout(RemoteTimings.responseMillis, TimeUnit.MILLISECONDS)
             .sslSocketFactory(ssl.socketFactory, trust)
             // A pinned (self-signed) certificate rarely names the host it is used for.
             .hostnameVerifier { host, session: SSLSession ->

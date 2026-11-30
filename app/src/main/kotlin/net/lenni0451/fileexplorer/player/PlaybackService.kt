@@ -17,6 +17,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import net.lenni0451.fileexplorer.core.model.TimingSettings
+import net.lenni0451.fileexplorer.core.model.Timing
 import net.lenni0451.fileexplorer.vfs.VfsRegistry
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
@@ -57,6 +59,7 @@ class PlaybackService : MediaSessionService() {
     private lateinit var player: ExoPlayer
     private var session: MediaSession? = null
     private var settings = PlayerSettings()
+    private var timings = TimingSettings()
 
     // Last known state of the current item, kept so it can be saved after the player moved on.
     private var trackedItem: MediaItem? = null
@@ -89,6 +92,7 @@ class PlaybackService : MediaSessionService() {
         )
 
         lifecycleScope.launch { settingsRepository.player.collect(::apply) }
+        lifecycleScope.launch { settingsRepository.timings.collect { timings = it } }
         lifecycleScope.launch { sleepTimer.state.collectLatest(::runSleepTimer) }
         lifecycleScope.launch {
             var ticks = 0
@@ -134,7 +138,7 @@ class PlaybackService : MediaSessionService() {
     private suspend fun runSleepTimer(state: SleepTimerState?) {
         updatePauseAtEnd()
         if (state !is SleepTimerState.At) return
-        fadeForSleepTimer(state.endsAt, FADE_MS, setVolume = { player.volume = it }, onElapsed = { player.pause() })
+        fadeForSleepTimer(state.endsAt, timings[Timing.SLEEP_FADE], setVolume = { player.volume = it }, onElapsed = { player.pause() })
         sleepTimer.cancel()
     }
 
@@ -253,7 +257,7 @@ class PlaybackService : MediaSessionService() {
         item ?: return
         val path = item.mediaId
         if (path.isEmpty() || !remembers(item)) return
-        val worthKeeping = duration != C.TIME_UNSET && position > RESUME_MIN_MS && position < duration - RESUME_END_MARGIN_MS
+        val worthKeeping = duration != C.TIME_UNSET && position > timings[Timing.RESUME_MIN] && position < duration - timings[Timing.RESUME_END_MARGIN]
         // Not the service's scope: the last position is saved while the service is being destroyed. Started on
         // the main thread right away, so that saves keep their order.
         applicationScope.launch(Dispatchers.Main.immediate) {
@@ -271,7 +275,7 @@ class PlaybackService : MediaSessionService() {
         lifecycleScope.launch {
             val saved = positions.get(item.mediaId) ?: return@launch
             // Still on that item (the user may have skipped on in the meantime)?
-            if (player.currentMediaItem?.mediaId == item.mediaId && player.currentPosition < RESUME_MIN_MS) {
+            if (player.currentMediaItem?.mediaId == item.mediaId && player.currentPosition < STILL_AT_START_MS) {
                 player.seekTo(saved.positionMs)
             }
         }
@@ -289,9 +293,9 @@ class PlaybackService : MediaSessionService() {
     companion object {
         private const val TICK_MS = 1_000L
         private const val SAVE_EVERY_TICKS = 5
-        private const val FADE_MS = 10_000L
-        private const val RESUME_MIN_MS = 5_000L
-        private const val RESUME_END_MARGIN_MS = 10_000L
+
+        /** Restoring a saved position only makes sense while the item hasn't really started playing yet. */
+        private const val STILL_AT_START_MS = 5_000L
         private const val MAX_POSITIONS = 500
 
         fun playerActivityIntent(context: Context): PendingIntent = PendingIntent.getActivity(

@@ -8,6 +8,7 @@ import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileSystem
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
+import net.lenni0451.fileexplorer.vfs.remote.RemoteTimings
 import net.lenni0451.fileexplorer.vfs.remote.ConnectionSource
 import net.lenni0451.fileexplorer.vfs.remote.RemoteFileSystemProvider
 import net.lenni0451.fileexplorer.vfs.remote.SessionCache
@@ -96,8 +97,8 @@ class SftpFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPr
 
             override fun findExistingAlgorithms(hostname: String, port: Int): List<String> = emptyList()
         })
-        ssh.connectTimeout = 15_000
-        ssh.timeout = 60_000
+        ssh.connectTimeout = RemoteTimings.connectMillis.toInt()
+        ssh.timeout = RemoteTimings.responseMillis.toInt()
         try {
             try {
                 ssh.connect(connection.host, connection.effectivePort)

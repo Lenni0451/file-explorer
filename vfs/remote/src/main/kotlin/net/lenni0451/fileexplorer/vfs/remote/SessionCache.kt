@@ -17,13 +17,13 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * One shared session per connection (for protocols that multiplex, like SMB and SFTP). Broken sessions are
- * reopened, unused ones closed after [idleMillis].
+ * reopened, unused ones closed after [idleMillis] (read at each check, so a changed setting applies right away).
  */
 class SessionCache<S : Any>(
     private val open: suspend (RemoteConnection) -> S,
     private val isAlive: (S) -> Boolean,
     private val close: (S) -> Unit,
-    private val idleMillis: Long = DEFAULT_IDLE_MILLIS,
+    private val idleMillis: () -> Long = { RemoteTimings.idleMillis },
 ) {
     inner class Lease internal constructor(private val holder: Holder<S>) {
         val session: S get() = holder.session
@@ -56,7 +56,7 @@ class SessionCache<S : Any>(
     private val locks = ConcurrentHashMap<Long, Mutex>()
 
     init {
-        reaper.scheduleWithFixedDelay({ closeIdle() }, idleMillis, (idleMillis / 2).coerceAtLeast(1), TimeUnit.MILLISECONDS)
+        reaper.scheduleWithFixedDelay({ closeIdle() }, IDLE_CHECK_MILLIS, IDLE_CHECK_MILLIS, TimeUnit.MILLISECONDS)
     }
 
     suspend fun lease(connection: RemoteConnection): Lease {
@@ -125,12 +125,13 @@ class SessionCache<S : Any>(
 
     /** Removes idle sessions atomically with acquisition; the clock is supplied in tests. */
     internal fun closeIdle(now: Long = System.currentTimeMillis()) {
+        val idle = idleMillis()
         val unused = synchronized(state) {
-            val idle = sessions.values.filter { it.users.get() == 0 && now - it.lastUsed > idleMillis }
-            idle.forEach { sessions.remove(it.connection.id) }
+            val expired = sessions.values.filter { it.users.get() == 0 && now - it.lastUsed > idle }
+            expired.forEach { sessions.remove(it.connection.id) }
             val released = retired.filter { it.users.get() == 0 }
             retired.removeAll(released.toSet())
-            idle + released
+            expired + released
         }
         unused.forEach(::closeHolder)
     }
@@ -140,7 +141,8 @@ class SessionCache<S : Any>(
     }
 
     companion object {
-        const val DEFAULT_IDLE_MILLIS = 120_000L
+        /** How often idle sessions are looked for; how long they may idle is [idleMillis]. */
+        private const val IDLE_CHECK_MILLIS = 5_000L
 
         private val reaper = Executors.newSingleThreadScheduledExecutor { r ->
             Thread(r, "remote-session-reaper").apply { isDaemon = true }

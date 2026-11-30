@@ -30,6 +30,7 @@ import net.lenni0451.fileexplorer.vfs.FileEntry
 import net.lenni0451.fileexplorer.vfs.FileSystem
 import net.lenni0451.fileexplorer.vfs.VfsException
 import net.lenni0451.fileexplorer.vfs.VfsPath
+import net.lenni0451.fileexplorer.vfs.remote.RemoteTimings
 import net.lenni0451.fileexplorer.vfs.remote.ConnectionSource
 import net.lenni0451.fileexplorer.vfs.remote.RemoteFileSystemProvider
 import net.lenni0451.fileexplorer.vfs.remote.SessionCache
@@ -108,8 +109,8 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
             // Android's crippled built-in "BC" provider lacks MD4 (NTLM); smbj talks to Bouncy Castle directly.
             .withSecurityProvider(BCSecurityProvider())
             .withDialects(dialects)
-            .withTimeout(30, TimeUnit.SECONDS)
-            .withSoTimeout(60, TimeUnit.SECONDS)
+            .withTimeout(RemoteTimings.responseMillis, TimeUnit.MILLISECONDS)
+            .withSoTimeout(RemoteTimings.responseMillis, TimeUnit.MILLISECONDS)
             .withDfsEnabled(false)
             .build()
         val client = SMBClient(config)

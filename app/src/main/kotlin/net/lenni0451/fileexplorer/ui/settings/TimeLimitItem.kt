@@ -29,19 +29,18 @@ import java.math.BigDecimal
 /** Typed milliseconds; null unless a whole number within [range]. */
 internal fun parseMillis(text: String, range: LongRange): Long? = text.trim().toLongOrNull()?.takeIf { it in range }
 
-/** "500 ms" below a second, "1.5 s" from there on. */
+/** "500 ms" below a second, "1.5 s" from there on, "2 min" for whole minutes. */
 @Composable
-internal fun formatMillis(millis: Long): String =
-    if (millis < 1000) {
-        stringResource(R.string.unit_milliseconds, millis.toString())
-    } else {
-        stringResource(R.string.unit_seconds_short, secondsText(millis))
-    }
+internal fun formatMillis(millis: Long): String = when {
+    millis < 1000 -> stringResource(R.string.unit_milliseconds, millis.toString())
+    millis >= 60_000 && millis % 60_000 == 0L -> stringResource(R.string.unit_minutes_short, (millis / 60_000).toString())
+    else -> stringResource(R.string.unit_seconds_short, secondsText(millis))
+}
 
 /** Seconds without trailing zeros: 1000 -> "1", 1500 -> "1.5", 1250 -> "1.25". */
 internal fun secondsText(millis: Long): String = BigDecimal(millis).movePointLeft(3).stripTrailingZeros().toPlainString()
 
-/** A time limit setting: a choice of [presets] or any number of milliseconds within [range]. */
+/** A time limit setting: a choice of [presets] or any number of milliseconds within [range]. [summary] explains it. */
 @Composable
 internal fun TimeLimitItem(
     title: String,
@@ -50,11 +49,15 @@ internal fun TimeLimitItem(
     range: LongRange,
     onChange: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    summary: String? = null,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     ListItem(
         headlineContent = { Text(title) },
-        supportingContent = { Text(formatMillis(millis)) },
+        supportingContent = {
+            val value = formatMillis(millis)
+            Text(if (summary == null) value else stringResource(R.string.settings_time_limit_value_summary, value, summary))
+        },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier.clickable { open = true },
     )

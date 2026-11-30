@@ -31,6 +31,7 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import dagger.hilt.android.AndroidEntryPoint
 import net.lenni0451.fileexplorer.core.data.settings.ThemeMode
+import net.lenni0451.fileexplorer.core.model.Timing
 import net.lenni0451.fileexplorer.core.model.VideoBackAction
 import net.lenni0451.fileexplorer.MainActivity
 import net.lenni0451.fileexplorer.R
@@ -91,6 +92,7 @@ class PlayerActivity : ComponentActivity() {
             val controller by viewModel.controller.collectAsStateWithLifecycle()
             val settings by viewModel.playerSettings.collectAsStateWithLifecycle()
             val sleep by viewModel.sleepState.collectAsStateWithLifecycle()
+            val timings by viewModel.timings.collectAsStateWithLifecycle()
             val player = controller ?: return@setContent
             val prefs = settings ?: return@setContent
             // A previous player instance may have left the video track off ("continue as audio").
@@ -115,6 +117,7 @@ class PlayerActivity : ComponentActivity() {
                     onVideoBounds = { videoBounds = it; updatePipParams() },
                     onStateChanged = ::updatePipParams,
                     onQueueEmpty = ::leave,
+                    controlsHideMillis = timings[Timing.PLAYER_CONTROLS_HIDE],
                 )
                 OpenWithHost()
             }

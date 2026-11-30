@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.outlined.Cached
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -48,6 +49,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.lenni0451.fileexplorer.R
 import net.lenni0451.fileexplorer.core.data.settings.ThemeMode
+import net.lenni0451.fileexplorer.core.model.TimingSettings
+import net.lenni0451.fileexplorer.core.model.Timing
 import net.lenni0451.fileexplorer.core.model.BackBehavior
 import net.lenni0451.fileexplorer.core.model.CompressFormat
 import net.lenni0451.fileexplorer.core.model.CompressLevel
@@ -71,6 +74,7 @@ enum class SettingsCategory(@StringRes val title: Int, @StringRes val summary: I
     OPERATIONS(R.string.settings_section_operations, R.string.settings_operations_summary, Icons.Outlined.ContentCopy),
     OPENING(R.string.settings_section_opening, R.string.settings_opening_summary, Icons.AutoMirrored.Outlined.OpenInNew),
     CACHE(R.string.settings_section_cache, R.string.settings_cache_summary, Icons.Outlined.Cached),
+    TIMINGS(R.string.settings_section_timings, R.string.settings_timings_summary, Icons.Outlined.Timer),
 }
 
 /** Top level: one entry per category. */
@@ -90,6 +94,7 @@ fun SettingsScreen(
         item { CategoryItem(SettingsCategory.OPERATIONS, onOpenCategory) }
         item { CategoryItem(SettingsCategory.OPENING, onOpenCategory) }
         item { CategoryItem(SettingsCategory.CACHE, onOpenCategory) }
+        item { CategoryItem(SettingsCategory.TIMINGS, onOpenCategory) }
         item {
             SettingsClickItem(
                 title = stringResource(R.string.settings_player),
@@ -156,6 +161,7 @@ fun SettingsCategoryScreen(
     val display by viewModel.display.collectAsStateWithLifecycle()
     val cache by viewModel.cache.collectAsStateWithLifecycle()
     val cacheUsage by viewModel.cacheUsage.collectAsStateWithLifecycle()
+    val timings by viewModel.timings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val close = stringResource(R.string.action_close)
     val unsavedEdits by viewModel.unsavedEdits.collectAsStateWithLifecycle()
@@ -523,6 +529,20 @@ fun SettingsCategoryScreen(
                 }
             }
 
+            SettingsCategory.TIMINGS -> {
+                item { SettingsSectionHeader(stringResource(R.string.settings_timings_section_network)) }
+                timingItem(Timing.NETWORK_CONNECT, R.string.settings_timing_network_connect, R.string.settings_timing_network_connect_summary, timings, viewModel::setTiming)
+                timingItem(Timing.NETWORK_RESPONSE, R.string.settings_timing_network_response, R.string.settings_timing_network_response_summary, timings, viewModel::setTiming)
+                timingItem(Timing.NETWORK_IDLE, R.string.settings_timing_network_idle, R.string.settings_timing_network_idle_summary, timings, viewModel::setTiming)
+                timingItem(Timing.SCAN_PROBE, R.string.settings_timing_scan_probe, R.string.settings_timing_scan_probe_summary, timings, viewModel::setTiming)
+                timingItem(Timing.SCAN_LISTEN, R.string.settings_timing_scan_listen, R.string.settings_timing_scan_listen_summary, timings, viewModel::setTiming)
+                item { SettingsSectionHeader(stringResource(R.string.settings_timings_section_player)) }
+                timingItem(Timing.PLAYER_CONTROLS_HIDE, R.string.settings_timing_controls_hide, R.string.settings_timing_controls_hide_summary, timings, viewModel::setTiming)
+                timingItem(Timing.SLEEP_FADE, R.string.settings_timing_sleep_fade, R.string.settings_timing_sleep_fade_summary, timings, viewModel::setTiming)
+                timingItem(Timing.RESUME_MIN, R.string.settings_timing_resume_min, R.string.settings_timing_resume_min_summary, timings, viewModel::setTiming)
+                timingItem(Timing.RESUME_END_MARGIN, R.string.settings_timing_resume_end, R.string.settings_timing_resume_end_summary, timings, viewModel::setTiming)
+            }
+
             SettingsCategory.CACHE -> {
                 item {
                     Text(
@@ -569,6 +589,25 @@ fun SettingsCategoryScreen(
                 }
             }
         }
+    }
+}
+
+private fun LazyListScope.timingItem(
+    timing: Timing,
+    @StringRes title: Int,
+    @StringRes summary: Int,
+    timings: TimingSettings,
+    onChange: (Timing, Long) -> Unit,
+) {
+    item(key = timing.name) {
+        TimeLimitItem(
+            title = stringResource(title),
+            summary = stringResource(summary),
+            millis = timings[timing],
+            presets = timing.presets,
+            range = timing.range,
+            onChange = { onChange(timing, it) },
+        )
     }
 }
 

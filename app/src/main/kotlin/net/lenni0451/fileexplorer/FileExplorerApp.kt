@@ -1,5 +1,7 @@
 package net.lenni0451.fileexplorer
 
+import net.lenni0451.fileexplorer.vfs.remote.RemoteTimings
+import net.lenni0451.fileexplorer.core.model.Timing
 import net.lenni0451.fileexplorer.data.CacheCleaner
 import net.lenni0451.fileexplorer.data.TrashCleaner
 import android.app.Application
@@ -39,6 +41,13 @@ class FileExplorerApp : Application(), SingletonImageLoader.Factory {
         OperationService.ensureChannels(this)
         operations.attach()
         scope.launch { settings.display.collect(DisplayFormat::update) }
+        scope.launch {
+            settings.timings.collect {
+                RemoteTimings.connectMillis = it[Timing.NETWORK_CONNECT]
+                RemoteTimings.responseMillis = it[Timing.NETWORK_RESPONSE]
+                RemoteTimings.idleMillis = it[Timing.NETWORK_IDLE]
+            }
+        }
         elevated.start()
         trashCleaner.start()
         cacheCleaner.start()

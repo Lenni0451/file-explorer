@@ -47,6 +47,8 @@ import net.lenni0451.fileexplorer.core.model.SortBy
 import net.lenni0451.fileexplorer.core.model.ViewMode
 import net.lenni0451.fileexplorer.core.model.ViewOptions
 import net.lenni0451.fileexplorer.core.model.ViewSheetTab
+import net.lenni0451.fileexplorer.core.model.Timing
+import net.lenni0451.fileexplorer.core.model.TimingSettings
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -137,6 +139,16 @@ class SettingsRepository @Inject constructor(
         .distinctUntilChanged()
 
     suspend fun setViewSheetTab(value: ViewSheetTab) = dataStore.edit { it[Keys.VIEW_SHEET_TAB] = value.name }
+
+    // --- Timings ---
+
+    val timings: Flow<TimingSettings> = dataStore.data.map { p ->
+        TimingSettings(Timing.entries.mapNotNull { t -> p[timingKey(t)]?.let { t to it } }.toMap())
+    }.distinctUntilChanged()
+
+    suspend fun setTiming(timing: Timing, millis: Long) = dataStore.edit { it[timingKey(timing)] = millis.coerceIn(timing.range) }
+
+    private fun timingKey(timing: Timing) = longPreferencesKey("timing.${timing.name.lowercase()}")
 
     // --- Backup ---
 

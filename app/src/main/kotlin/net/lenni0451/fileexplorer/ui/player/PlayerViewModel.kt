@@ -14,6 +14,7 @@ import net.lenni0451.fileexplorer.core.data.settings.AppearanceSettings
 import net.lenni0451.fileexplorer.core.data.settings.SettingsRepository
 import net.lenni0451.fileexplorer.core.model.PlayMode
 import net.lenni0451.fileexplorer.core.model.PlayerSettings
+import net.lenni0451.fileexplorer.core.model.TimingSettings
 import net.lenni0451.fileexplorer.player.MediaItems
 import net.lenni0451.fileexplorer.player.PlayerController
 import net.lenni0451.fileexplorer.player.SleepTimer
@@ -34,6 +35,7 @@ class PlayerViewModel @Inject constructor(
     val controller: StateFlow<MediaController?> = _controller.asStateFlow()
 
     val playerSettings: StateFlow<PlayerSettings?> = settings.player.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val timings: StateFlow<TimingSettings> = settings.timings.stateIn(viewModelScope, SharingStarted.Eagerly, TimingSettings())
     val appearance: StateFlow<AppearanceSettings?> = settings.appearance.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val sleepState: StateFlow<SleepTimerState?> = sleepTimer.state
 

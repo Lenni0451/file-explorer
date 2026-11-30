@@ -26,6 +26,8 @@ import net.lenni0451.fileexplorer.data.LocalCopies
 import net.lenni0451.fileexplorer.data.OpenWithRepository
 import net.lenni0451.fileexplorer.core.model.CacheSettings
 import net.lenni0451.fileexplorer.core.model.ViewOptions
+import net.lenni0451.fileexplorer.core.model.Timing
+import net.lenni0451.fileexplorer.core.model.TimingSettings
 import net.lenni0451.fileexplorer.core.model.ViewSheetTab
 import net.lenni0451.fileexplorer.core.model.ViewerSettings
 import net.lenni0451.fileexplorer.core.data.settings.DisplaySettings
@@ -44,6 +46,11 @@ class SettingsViewModel @Inject constructor(
 
     fun setSystemViewer(viewer: net.lenni0451.fileexplorer.ui.open.InternalViewer, enabled: Boolean) =
         systemViewers.setEnabled(viewer, enabled)
+
+    val timings: StateFlow<TimingSettings> = settings.timings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TimingSettings())
+
+    fun setTiming(timing: Timing, millis: Long) = viewModelScope.launch { settings.setTiming(timing, millis) }
 
     val cache: StateFlow<CacheSettings> = settings.cache
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CacheSettings())

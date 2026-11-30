@@ -7,6 +7,7 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import androidx.core.content.getSystemService
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,6 +30,8 @@ import java.security.cert.X509Certificate
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocketFactory
 import javax.net.ssl.X509TrustManager
+import net.lenni0451.fileexplorer.core.model.Timing
+import net.lenni0451.fileexplorer.core.data.settings.SettingsRepository
 import net.lenni0451.fileexplorer.core.model.RemoteProtocol
 import net.lenni0451.fileexplorer.vfs.cancellableIo
 import javax.inject.Inject
@@ -57,7 +60,10 @@ data class DiscoveryTarget(val protocol: RemoteProtocol, val ports: List<Int>, v
  * like one, a web server must answer like WebDAV.
  */
 @Singleton
-class ServerDiscovery @Inject constructor(@ApplicationContext private val context: Context) {
+class ServerDiscovery @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val settings: SettingsRepository,
+) {
     /** The servers found so far (sorted, growing); completes when the search is over. */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun discover(target: DiscoveryTarget): Flow<List<FoundServer>> = channelFlow {
@@ -77,10 +83,11 @@ class ServerDiscovery @Inject constructor(@ApplicationContext private val contex
             send(list)
         }
         send(emptyList())
+        val timings = settings.timings.first()
         coroutineScope {
             for ((type, https) in serviceTypes(target)) {
                 launch {
-                    withTimeoutOrNull(MDNS_MILLIS) {
+                    withTimeoutOrNull(timings[Timing.SCAN_LISTEN]) {
                         announced(type) { info ->
                             val address = (info.host as? Inet4Address)?.hostAddress ?: return@announced
                             val path = info.attributes["path"]?.decodeToString()?.trim('/')?.takeIf { it.isNotEmpty() }
@@ -91,7 +98,7 @@ class ServerDiscovery @Inject constructor(@ApplicationContext private val contex
             }
             launch {
                 val names = mutableMapOf<String, kotlinx.coroutines.Deferred<String?>>()
-                sweep(target).forEach { (address, port) ->
+                sweep(target, timings[Timing.SCAN_PROBE].toInt()).forEach { (address, port) ->
                     launch { add(FoundServer(address, null, port, target.https)) }
                     val name = names.getOrPut(address) { async { nameOf(address) } }
                     launch { name.await()?.let { add(FoundServer(address, it, port, target.https)) } }
@@ -111,7 +118,7 @@ class ServerDiscovery @Inject constructor(@ApplicationContext private val contex
     // --- Subnet sweep ---
 
     /** Addresses in the own subnet (at most a /24 around this device) with a server of [target] on one of its ports. */
-    private suspend fun sweep(target: DiscoveryTarget): List<Pair<String, Int>> = withContext(Dispatchers.IO.limitedParallelism(SWEEP_PARALLEL)) {
+    private suspend fun sweep(target: DiscoveryTarget, probeMillis: Int): List<Pair<String, Int>> = withContext(Dispatchers.IO.limitedParallelism(SWEEP_PARALLEL)) {
         val own = ownAddress() ?: return@withContext emptyList()
         val base = own.address.copyOf()
         val ownLast = base[3].toInt() and 0xFF
@@ -120,15 +127,15 @@ class ServerDiscovery @Inject constructor(@ApplicationContext private val contex
                 val bytes = base.copyOf().also { it[3] = last.toByte() }
                 val address = InetAddress.getByAddress(bytes)
                 target.ports.distinct().map { port ->
-                    async { (address.hostAddress!! to port).takeIf { probe(address, port, target) } }
+                    async { (address.hostAddress!! to port).takeIf { probe(address, port, target, probeMillis) } }
                 }
             }.mapNotNull { it.await() }
         }
     }
 
-    private fun probe(address: InetAddress, port: Int, target: DiscoveryTarget): Boolean = runCatching {
+    private fun probe(address: InetAddress, port: Int, target: DiscoveryTarget, probeMillis: Int): Boolean = runCatching {
         Socket().use { socket ->
-            socket.connect(InetSocketAddress(address, port), CONNECT_MILLIS)
+            socket.connect(InetSocketAddress(address, port), probeMillis)
             socket.soTimeout = GREETING_MILLIS
             when (target.protocol) {
                 RemoteProtocol.SMB -> true
@@ -309,12 +316,10 @@ class ServerDiscovery @Inject constructor(@ApplicationContext private val contex
         const val IMPLICIT_FTPS_PORT = 990
         const val NETBIOS_PORT = 137
         const val SWEEP_PARALLEL = 64
-        const val CONNECT_MILLIS = 600
         const val GREETING_MILLIS = 2000
         const val MAX_LINE = 512
         const val MAX_HEADERS = 64
         const val NETBIOS_MILLIS = 800
         const val DNS_MILLIS = 1500L
-        const val MDNS_MILLIS = 5000L
     }
 }
