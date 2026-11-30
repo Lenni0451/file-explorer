@@ -121,10 +121,12 @@ class PlayerController @Inject constructor(
     suspend fun playAll(entries: List<FileEntry>, siblings: List<FileEntry>) {
         if (entries.isEmpty()) return
         val prefs = settings.player.first()
-        val controller = controller()
-        controller.setMediaItems(entries.map { MediaItems.from(it, siblings) }, 0, C.TIME_UNSET)
-        controller.prepare()
-        controller.play()
+        val items = entries.map { MediaItems.from(it, siblings) }
+        onMain { controller ->
+            controller.setMediaItems(items, 0, C.TIME_UNSET)
+            controller.prepare()
+            controller.play()
+        }
         if (entries.first().kind == FileKind.VIDEO || prefs.openPlayerForAudio) openPlayer()
     }
 
