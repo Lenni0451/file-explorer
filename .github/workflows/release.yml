@@ -27,7 +27,7 @@ jobs:
         # A release signed with another key could never be updated by the next one: none at all is better.
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::No RELEASE_KEYSTORE_BASE64 secret: releases must be signed with the project's own key (see RELEASING.md)"
+            echo "::error::No RELEASE_KEYSTORE_BASE64 secret: releases must be signed with the project's own key (see the README)"
             exit 1
           fi
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
