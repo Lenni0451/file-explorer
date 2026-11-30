@@ -1,5 +1,7 @@
 package net.lenni0451.fileexplorer.ui.settings
 
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.annotation.StringRes
 import net.lenni0451.fileexplorer.R
 import java.text.Normalizer
@@ -33,6 +35,7 @@ sealed interface SettingsPage {
  * One searchable setting: shown with [title] and [summary], found also by [keywords] (e.g. its choices), on
  * [page] under [section]. Opening it highlights the item titled [target] (a section header for settings that
  * aren't items of their own); null opens the page without highlighting (the entry stands for the page itself).
+ * Settings only some devices show have the Android version ([minSdk]) or system [feature] they need.
  */
 data class SettingsEntry(
     @StringRes val title: Int,
@@ -41,6 +44,8 @@ data class SettingsEntry(
     @StringRes val section: Int? = null,
     val keywords: List<Int> = emptyList(),
     @StringRes val target: Int? = title,
+    val minSdk: Int = 0,
+    val feature: String? = null,
 )
 
 /**
@@ -59,6 +64,7 @@ object SettingsIndex {
     private val server = SettingsPage.Server
     private val elevated = SettingsPage.ElevatedAccess
     private val backup = SettingsPage.Backup
+    private const val PIP = PackageManager.FEATURE_PICTURE_IN_PICTURE
 
     val entries: List<SettingsEntry> = buildList {
         // The pages themselves.
@@ -76,9 +82,9 @@ object SettingsIndex {
             ),
         )
         add(SettingsEntry(R.string.settings_amoled, appearance, R.string.settings_amoled_summary))
-        add(SettingsEntry(R.string.settings_dynamic_color, appearance, R.string.settings_dynamic_color_summary))
+        add(SettingsEntry(R.string.settings_dynamic_color, appearance, R.string.settings_dynamic_color_summary, minSdk = Build.VERSION_CODES.S))
         add(SettingsEntry(R.string.settings_size_units, appearance))
-        add(SettingsEntry(R.string.settings_language, appearance, R.string.settings_language_summary))
+        add(SettingsEntry(R.string.settings_language, appearance, R.string.settings_language_summary, minSdk = Build.VERSION_CODES.TIRAMISU))
 
         // Browser
         var section = R.string.settings_section_view
@@ -179,8 +185,8 @@ object SettingsIndex {
         section = R.string.settings_player_section_video
         add(SettingsEntry(R.string.settings_player_background_video, player, R.string.settings_player_background_video_summary, section))
         add(SettingsEntry(R.string.settings_player_keep_video_decoding, player, R.string.settings_player_keep_video_decoding_summary, section))
-        add(SettingsEntry(R.string.settings_player_auto_pip, player, R.string.settings_player_auto_pip_summary, section))
-        add(SettingsEntry(R.string.settings_player_pip_sound_only, player, R.string.settings_player_pip_sound_only_summary, section))
+        add(SettingsEntry(R.string.settings_player_auto_pip, player, R.string.settings_player_auto_pip_summary, section, feature = PIP))
+        add(SettingsEntry(R.string.settings_player_pip_sound_only, player, R.string.settings_player_pip_sound_only_summary, section, feature = PIP))
         add(SettingsEntry(R.string.settings_player_back_action, player, section = section))
         add(SettingsEntry(R.string.settings_player_gestures, player, R.string.settings_player_gestures_summary, section))
         add(SettingsEntry(R.string.settings_player_controls_on_open, player, R.string.settings_player_controls_on_open_summary, section))
@@ -216,7 +222,12 @@ object SettingsIndex {
         add(SettingsEntry(R.string.elevated_install_downgrade, elevated, R.string.elevated_install_downgrade_summary, section))
         add(SettingsEntry(R.string.elevated_install_test, elevated, R.string.elevated_install_test_summary, section))
         add(SettingsEntry(R.string.elevated_install_permissions, elevated, R.string.elevated_install_permissions_summary, section))
-        add(SettingsEntry(R.string.elevated_install_old, elevated, R.string.elevated_install_old_summary, section))
+        add(
+            SettingsEntry(
+                R.string.elevated_install_old, elevated, R.string.elevated_install_old_summary, section,
+                minSdk = Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
+            ),
+        )
 
         // Backup
         add(SettingsEntry(R.string.backup_save, backup, R.string.backup_save_summary))

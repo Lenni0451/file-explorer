@@ -124,8 +124,12 @@ fun SettingsScreen(
     }
     BackHandler(enabled = searching, onBack = closeSearch)
     val resources = LocalResources.current
+    val packageManager = LocalContext.current.packageManager
     val items = remember(resources) {
-        SettingsIndex.entries.map { entry ->
+        // Settings this device doesn't show aren't offered either.
+        SettingsIndex.entries.filter { entry ->
+            Build.VERSION.SDK_INT >= entry.minSdk && (entry.feature == null || packageManager.hasSystemFeature(entry.feature))
+        }.map { entry ->
             val page = resources.getString(entry.page.title)
             SettingsSearchItem(
                 entry = entry,
