@@ -824,6 +824,8 @@
     <string name="settings_player_pause_disconnect_summary">Also when a Bluetooth device disconnects</string>
     <string name="settings_player_background_video">Background playback for video</string>
     <string name="settings_player_background_video_summary">Keep the sound playing with the screen off or the app in the background</string>
+    <string name="settings_player_keep_video_decoding">Keep decoding the picture</string>
+    <string name="settings_player_keep_video_decoding_summary">A video playing in the background or as sound only returns without stuttering, but uses more battery</string>
     <string name="settings_player_auto_pip">Popup when leaving the app</string>
     <string name="settings_player_auto_pip_summary">A playing video continues in a small window when you go home</string>
     <string name="settings_player_pip_sound_only">Sound only button in the popup</string>

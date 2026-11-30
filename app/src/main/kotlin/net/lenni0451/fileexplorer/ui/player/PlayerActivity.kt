@@ -269,7 +269,12 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * Turning the video track back on makes the player reload from the current position, which makes the sound
+     * stutter; with "keep decoding the picture" the track stays on and only the decoding costs battery.
+     */
     private fun setVideoDisabled(disabled: Boolean) {
+        if (disabled && viewModel.playerSettings.value?.keepVideoDecoding == true) return
         val player = viewModel.controller.value ?: return
         if (!player.isCommandAvailable(Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS)) return
         val params = player.trackSelectionParameters

@@ -177,6 +177,14 @@ fun PlayerSettingsScreen(onBack: () -> Unit, viewModel: PlayerSettingsViewModel 
                     onCheckedChange = { viewModel.update { setBackgroundVideo(it) } },
                 )
             }
+            item {
+                SettingsSwitchItem(
+                    title = stringResource(R.string.settings_player_keep_video_decoding),
+                    summary = stringResource(R.string.settings_player_keep_video_decoding_summary),
+                    checked = settings.keepVideoDecoding,
+                    onCheckedChange = { viewModel.update { setKeepVideoDecoding(it) } },
+                )
+            }
             if (hasPip) {
                 item {
                     SettingsSwitchItem(

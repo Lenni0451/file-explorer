@@ -78,6 +78,11 @@ data class PlayerSettings(
     val pipSoundOnly: Boolean = true,
     /** Video keeps playing (sound only) with the screen off or the app in the background. */
     val backgroundVideo: Boolean = true,
+    /**
+     * A video playing without being seen keeps decoding its picture instead of turning the video track off.
+     * Coming back then doesn't stutter (turning the track on again reloads), at the cost of battery.
+     */
+    val keepVideoDecoding: Boolean = false,
     val videoBackAction: VideoBackAction = VideoBackAction.STOP,
     /** Opening an audio file also opens the full player (otherwise only the mini player appears). */
     val openPlayerForAudio: Boolean = true,

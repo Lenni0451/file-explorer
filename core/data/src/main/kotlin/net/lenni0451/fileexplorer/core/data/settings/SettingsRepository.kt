@@ -341,6 +341,7 @@ class SettingsRepository @Inject constructor(
             autoPip = p[Keys.AUTO_PIP] ?: d.autoPip,
             pipSoundOnly = p[Keys.PIP_SOUND_ONLY] ?: d.pipSoundOnly,
             backgroundVideo = p[Keys.BACKGROUND_VIDEO] ?: d.backgroundVideo,
+            keepVideoDecoding = p[Keys.KEEP_VIDEO_DECODING] ?: d.keepVideoDecoding,
             videoBackAction = p[Keys.VIDEO_BACK_ACTION].toEnum(d.videoBackAction),
             openPlayerForAudio = p[Keys.OPEN_PLAYER_FOR_AUDIO] ?: d.openPlayerForAudio,
             pauseOnDisconnect = p[Keys.PAUSE_ON_DISCONNECT] ?: d.pauseOnDisconnect,
@@ -360,6 +361,7 @@ class SettingsRepository @Inject constructor(
     suspend fun setAutoPip(value: Boolean) = dataStore.edit { it[Keys.AUTO_PIP] = value }
     suspend fun setPipSoundOnly(value: Boolean) = dataStore.edit { it[Keys.PIP_SOUND_ONLY] = value }
     suspend fun setBackgroundVideo(value: Boolean) = dataStore.edit { it[Keys.BACKGROUND_VIDEO] = value }
+    suspend fun setKeepVideoDecoding(value: Boolean) = dataStore.edit { it[Keys.KEEP_VIDEO_DECODING] = value }
     suspend fun setVideoBackAction(value: VideoBackAction) = dataStore.edit { it[Keys.VIDEO_BACK_ACTION] = value.name }
     suspend fun setOpenPlayerForAudio(value: Boolean) = dataStore.edit { it[Keys.OPEN_PLAYER_FOR_AUDIO] = value }
     suspend fun setPauseOnDisconnect(value: Boolean) = dataStore.edit { it[Keys.PAUSE_ON_DISCONNECT] = value }
@@ -508,6 +510,7 @@ class SettingsRepository @Inject constructor(
         val AUTO_PIP = booleanPreferencesKey("player.auto_pip")
         val PIP_SOUND_ONLY = booleanPreferencesKey("player.pip_sound_only")
         val BACKGROUND_VIDEO = booleanPreferencesKey("player.background_video")
+        val KEEP_VIDEO_DECODING = booleanPreferencesKey("player.keep_video_decoding")
         val VIDEO_BACK_ACTION = stringPreferencesKey("player.video_back_action")
         val OPEN_PLAYER_FOR_AUDIO = booleanPreferencesKey("player.open_for_audio")
         val PAUSE_ON_DISCONNECT = booleanPreferencesKey("player.pause_on_disconnect")
