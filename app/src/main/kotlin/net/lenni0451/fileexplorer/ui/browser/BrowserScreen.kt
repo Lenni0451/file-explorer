@@ -72,6 +72,7 @@ import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.SnackbarDuration
@@ -390,7 +391,9 @@ fun BrowserScreen(
                     more = {
                         SelectionMoreMenu(
                             selected = selected,
+                            canPlay = selected.isNotEmpty() && selected.all(::isQueueable),
                             canQueue = playerActive && selected.isNotEmpty() && selected.all(::isQueueable),
+                            onPlay = viewModel::playSelection,
                             onPlayNext = { viewModel.enqueueSelection(next = true) },
                             onAddToQueue = { viewModel.enqueueSelection(next = false) },
                             canCompress = state.canWrite,
@@ -815,7 +818,9 @@ private fun SelectionActionBar(
 @Composable
 private fun SelectionMoreMenu(
     selected: List<FileEntry>,
+    canPlay: Boolean,
     canQueue: Boolean,
+    onPlay: () -> Unit,
     onPlayNext: () -> Unit,
     onAddToQueue: () -> Unit,
     canCompress: Boolean,
@@ -839,6 +844,7 @@ private fun SelectionMoreMenu(
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             if (onCopyToOther != null) MenuItem(R.string.action_copy_to_other_pane, Icons.Outlined.ContentCopy) { menu = false; onCopyToOther() }
             if (onMoveToOther != null) MenuItem(R.string.action_move_to_other_pane, Icons.Outlined.DriveFileMove) { menu = false; onMoveToOther() }
+            if (canPlay) MenuItem(R.string.action_play, Icons.Outlined.PlayArrow) { menu = false; onPlay() }
             if (canQueue) {
                 MenuItem(R.string.action_play_next, Icons.AutoMirrored.Outlined.PlaylistPlay) { menu = false; onPlayNext() }
                 MenuItem(R.string.action_add_to_queue, Icons.AutoMirrored.Outlined.PlaylistAdd) { menu = false; onAddToQueue() }

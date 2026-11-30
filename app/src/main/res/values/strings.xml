@@ -621,6 +621,7 @@
     <string name="action_compress">Compress</string>
     <string name="action_compress_dots">Compress…</string>
     <string name="action_browse_archive">Browse contents</string>
+    <string name="action_play">Play</string>
     <string name="action_play_next">Play next</string>
     <string name="action_add_to_queue">Add to queue</string>
     <string name="archive_extract_title">Extract archive</string>

@@ -710,6 +710,15 @@ class BrowserViewModel @Inject constructor(
     val playerActive: StateFlow<Boolean> = player.nowPlaying.map { it != null }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    /** Replaces the player queue with the selected audio and video files, in display order, and plays it. */
+    fun playSelection() {
+        val files = uiState.value.selectedEntries.filter { isQueueable(it) }
+        val siblings = listing.value.entries.orEmpty()
+        clearSelection()
+        if (files.isEmpty()) return
+        viewModelScope.launch { player.playAll(files, siblings) }
+    }
+
     /** Adds the selected local audio and video files to the player queue, after the current item or at the end. */
     fun enqueueSelection(next: Boolean) {
         val files = uiState.value.selectedEntries.filter { isQueueable(it) }

@@ -115,6 +115,20 @@ class PlayerController @Inject constructor(
     }
 
     /**
+     * Plays exactly [entries] as the new queue, audio and video mixed. [siblings] is their folder's content, for
+     * sidecar subtitles.
+     */
+    suspend fun playAll(entries: List<FileEntry>, siblings: List<FileEntry>) {
+        if (entries.isEmpty()) return
+        val prefs = settings.player.first()
+        val controller = controller()
+        controller.setMediaItems(entries.map { MediaItems.from(it, siblings) }, 0, C.TIME_UNSET)
+        controller.prepare()
+        controller.play()
+        if (entries.first().kind == FileKind.VIDEO || prefs.openPlayerForAudio) openPlayer()
+    }
+
+    /**
      * Adds [entries] after the current item ([next]) or at the end of the queue. Starts playback if nothing
      * is queued. [siblings] is their folder's content, for sidecar subtitles.
      */
