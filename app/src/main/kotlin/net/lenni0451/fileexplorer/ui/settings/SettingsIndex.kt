@@ -53,6 +53,8 @@ object SettingsIndex {
     private val operations = SettingsPage.Category(SettingsCategory.OPERATIONS)
     private val opening = SettingsPage.Category(SettingsCategory.OPENING)
     private val cache = SettingsPage.Category(SettingsCategory.CACHE)
+    private val thumbnails = SettingsPage.Category(SettingsCategory.THUMBNAILS)
+    private val timings = SettingsPage.Category(SettingsCategory.TIMINGS)
     private val player = SettingsPage.Player
     private val server = SettingsPage.Server
     private val elevated = SettingsPage.ElevatedAccess
@@ -84,10 +86,28 @@ object SettingsIndex {
         add(SettingsEntry(R.string.settings_folder_overrides, browser, section = section))
         add(SettingsEntry(R.string.settings_view_sheet_tab, browser, section = section))
         add(SettingsEntry(R.string.settings_dim_hidden, browser, R.string.settings_dim_hidden_summary, section))
-        add(SettingsEntry(R.string.settings_viewer_network_thumbnails, browser, R.string.settings_viewer_network_thumbnails_summary, section))
+        add(SettingsEntry(R.string.settings_network_folder_counts, browser, R.string.settings_network_folder_counts_summary, section))
+        // Only shown while item counts are on; the search still finds it, leading to the switch above.
+        add(
+            SettingsEntry(
+                R.string.settings_network_folder_count_limit, browser, section = section,
+                target = R.string.settings_network_folder_counts,
+            ),
+        )
         section = R.string.settings_section_navigation
         add(SettingsEntry(R.string.settings_back_behavior, browser, section = section))
         add(SettingsEntry(R.string.settings_two_panes, browser, R.string.settings_two_panes_summary, section))
+
+        // Thumbnails
+        add(SettingsEntry(R.string.settings_thumbnails_show, thumbnails, R.string.settings_thumbnails_show_summary))
+        section = R.string.settings_section_thumbnail_types
+        add(SettingsEntry(R.string.settings_thumbnails_images, thumbnails, R.string.settings_thumbnails_images_summary, section))
+        add(SettingsEntry(R.string.settings_thumbnails_videos, thumbnails, R.string.settings_thumbnails_videos_summary, section))
+        add(SettingsEntry(R.string.settings_thumbnails_audio, thumbnails, R.string.settings_thumbnails_audio_summary, section))
+        add(SettingsEntry(R.string.settings_thumbnails_pdf, thumbnails, R.string.settings_thumbnails_pdf_summary, section))
+        add(SettingsEntry(R.string.settings_thumbnails_documents, thumbnails, R.string.settings_thumbnails_documents_summary, section))
+        add(SettingsEntry(R.string.settings_thumbnails_apk, thumbnails, R.string.settings_thumbnails_apk_summary, section))
+        add(SettingsEntry(R.string.settings_viewer_network_thumbnails, thumbnails, R.string.settings_viewer_network_thumbnails_summary, section))
 
         // Operations
         section = R.string.settings_section_deleting
@@ -128,19 +148,39 @@ object SettingsIndex {
         add(SettingsEntry(R.string.settings_cache_max_age, cache, section = section))
         add(SettingsEntry(R.string.settings_cache_max_size, cache, section = section))
 
+        // Timeouts and delays
+        section = R.string.settings_timings_section_network
+        add(SettingsEntry(R.string.settings_timing_network_connect, timings, R.string.settings_timing_network_connect_summary, section))
+        add(SettingsEntry(R.string.settings_timing_network_response, timings, R.string.settings_timing_network_response_summary, section))
+        add(SettingsEntry(R.string.settings_timing_network_idle, timings, R.string.settings_timing_network_idle_summary, section))
+        add(SettingsEntry(R.string.settings_timing_scan_probe, timings, R.string.settings_timing_scan_probe_summary, section))
+        add(SettingsEntry(R.string.settings_timing_scan_listen, timings, R.string.settings_timing_scan_listen_summary, section))
+        section = R.string.settings_timings_section_player
+        add(SettingsEntry(R.string.settings_timing_controls_hide, timings, R.string.settings_timing_controls_hide_summary, section))
+        add(SettingsEntry(R.string.settings_timing_sleep_fade, timings, R.string.settings_timing_sleep_fade_summary, section))
+        add(SettingsEntry(R.string.settings_timing_resume_min, timings, R.string.settings_timing_resume_min_summary, section))
+        add(SettingsEntry(R.string.settings_timing_resume_end, timings, R.string.settings_timing_resume_end_summary, section))
+
         // Player
         section = R.string.settings_player_section_playback
         add(SettingsEntry(R.string.settings_player_mode, player, section = section))
         add(SettingsEntry(R.string.settings_player_close_finished, player, R.string.settings_player_close_finished_summary, section))
         add(SettingsEntry(R.string.settings_player_shuffle, player, section = section))
-        add(SettingsEntry(R.string.settings_player_queue, player, section = section))
+        add(
+            SettingsEntry(
+                R.string.settings_player_queue, player, section = section,
+                keywords = listOf(R.string.settings_player_queue_same, R.string.settings_player_queue_all, R.string.settings_player_queue_none),
+            ),
+        )
         add(SettingsEntry(R.string.settings_player_resume, player, section = section))
         add(SettingsEntry(R.string.settings_player_seek_step, player, section = section))
         add(SettingsEntry(R.string.settings_player_open_for_audio, player, R.string.settings_player_open_for_audio_summary, section))
         add(SettingsEntry(R.string.settings_player_pause_disconnect, player, R.string.settings_player_pause_disconnect_summary, section))
         section = R.string.settings_player_section_video
         add(SettingsEntry(R.string.settings_player_background_video, player, R.string.settings_player_background_video_summary, section))
+        add(SettingsEntry(R.string.settings_player_keep_video_decoding, player, R.string.settings_player_keep_video_decoding_summary, section))
         add(SettingsEntry(R.string.settings_player_auto_pip, player, R.string.settings_player_auto_pip_summary, section))
+        add(SettingsEntry(R.string.settings_player_pip_sound_only, player, R.string.settings_player_pip_sound_only_summary, section))
         add(SettingsEntry(R.string.settings_player_back_action, player, section = section))
         add(SettingsEntry(R.string.settings_player_gestures, player, R.string.settings_player_gestures_summary, section))
         add(SettingsEntry(R.string.settings_player_controls_on_open, player, R.string.settings_player_controls_on_open_summary, section))

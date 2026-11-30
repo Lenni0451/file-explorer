@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import net.lenni0451.fileexplorer.R
+import net.lenni0451.fileexplorer.core.ui.components.settingsHighlight
 import java.math.BigDecimal
 
 /** Typed milliseconds; null unless a whole number within [range]. */
@@ -59,7 +60,9 @@ internal fun TimeLimitItem(
             Text(if (summary == null) value else stringResource(R.string.settings_time_limit_value_summary, value, summary))
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = modifier.clickable { open = true },
+        modifier = modifier
+            .settingsHighlight(title)
+            .clickable { open = true },
     )
     if (open) {
         TimeLimitDialog(

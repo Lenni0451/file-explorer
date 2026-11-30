@@ -53,8 +53,9 @@ class SettingsSearchTest {
 
     @Test
     fun everySettingOnTheSettingsPagesIsSearchable() {
-        val titled = Regex("""title = stringResource\(R\.string\.(\w+)\)""")
-        val onPages = screens.flatMap { source -> titled.findAll(source).map { it.groupValues[1] }.toList() }.toSet()
+        // Items written out, and the ones built from a list (title right after the enum constant they set).
+        val titled = Regex("""title = stringResource\(R\.string\.(\w+)\)|(?:Triple|timingItem)\(\w+\.\w+, R\.string\.(\w+)""")
+        val onPages = screens.flatMap { source -> titled.findAll(source).map { it.groupValues[1].ifEmpty { it.groupValues[2] } }.toList() }.toSet()
         assertThat(onPages).isNotEmpty()
         val indexed = SettingsIndex.entries.map { names.getValue(it.title) }.toSet()
         assertThat(onPages - indexed).isEmpty()
@@ -65,7 +66,7 @@ class SettingsSearchTest {
         val all = screens.joinToString("\n")
         for (entry in SettingsIndex.entries) {
             val target = entry.target ?: continue
-            assertThat(all).contains("R.string.${names.getValue(target)})")
+            assertThat(all).containsMatch("""R\.string\.${names.getValue(target)}\b""")
         }
     }
 
