@@ -2,6 +2,8 @@ package net.lenni0451.fileexplorer.ui.player
 
 import android.graphics.BitmapFactory
 import androidx.annotation.OptIn
+import androidx.media3.common.PlaybackException
+import androidx.annotation.StringRes
 import android.graphics.Rect
 import android.media.AudioManager
 import android.text.format.DateUtils
@@ -221,7 +223,7 @@ fun PlayerScreen(
 
         state.error?.let { error ->
             ErrorOverlay(
-                message = error.errorCodeName,
+                message = stringResource(playbackErrorText(error)),
                 canSkip = state.hasNext,
                 onSkip = { player.seekToNextMediaItem(); player.prepare(); player.play() },
             )
@@ -698,6 +700,25 @@ private fun SecondaryRow(
             )
         }
     }
+}
+
+/** What went wrong, in words a listener understands (the error codes are for developers). */
+@StringRes
+private fun playbackErrorText(error: PlaybackException): Int = when (error.errorCode) {
+    PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+    PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+    PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+    -> R.string.player_error_unsupported
+    PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+    PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED,
+    PlaybackException.ERROR_CODE_DECODING_FAILED,
+    -> R.string.player_error_damaged
+    PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> R.string.player_error_not_found
+    PlaybackException.ERROR_CODE_IO_NO_PERMISSION -> R.string.player_error_no_permission
+    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+    -> R.string.player_error_network
+    else -> R.string.player_error_other
 }
 
 @Composable

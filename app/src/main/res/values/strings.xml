@@ -736,6 +736,12 @@
     <string name="player_brightness">Brightness</string>
     <string name="player_volume">Volume</string>
     <string name="player_error">Can\'t play this file</string>
+    <string name="player_error_unsupported">This format isn\'t supported by the player</string>
+    <string name="player_error_damaged">The file seems to be damaged</string>
+    <string name="player_error_not_found">The file isn\'t there anymore</string>
+    <string name="player_error_no_permission">The file can\'t be read</string>
+    <string name="player_error_network">The server can\'t be reached</string>
+    <string name="player_error_other">Something went wrong while playing it</string>
     <string name="player_skip">Skip to next</string>
     <string name="player_info">Info</string>
     <string name="media_info_unreadable">The contents of this file can\'t be read</string>
