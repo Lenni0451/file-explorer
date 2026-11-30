@@ -924,6 +924,9 @@
     <string name="remote_upload_failed">Could not save %1$s to the server: %2$s</string>
     <string name="settings_viewer_network_thumbnails">Previews on network shares</string>
     <string name="settings_viewer_network_thumbnails_summary">Image thumbnails download each image; turn off for slow connections</string>
+    <string name="settings_network_folder_counts">Item counts on network shares</string>
+    <string name="settings_network_folder_counts_summary">Lists each folder shown once more to count its items; can take long on slow servers</string>
+    <string name="settings_network_folder_count_limit">Time limit per folder</string>
 
     <!-- Network access (FTP / web server) -->
     <string name="server_title">Access from network</string>

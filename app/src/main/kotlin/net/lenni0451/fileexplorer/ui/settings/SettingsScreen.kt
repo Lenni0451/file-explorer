@@ -282,6 +282,25 @@ fun SettingsCategoryScreen(
                         onCheckedChange = viewModel::setNetworkThumbnails,
                     )
                 }
+                item {
+                    SettingsSwitchItem(
+                        title = stringResource(R.string.settings_network_folder_counts),
+                        summary = stringResource(R.string.settings_network_folder_counts_summary),
+                        checked = viewers.networkFolderCounts,
+                        onCheckedChange = viewModel::setNetworkFolderCounts,
+                    )
+                }
+                if (viewers.networkFolderCounts) {
+                    item {
+                        SettingsRadioItem(
+                            title = stringResource(R.string.settings_network_folder_count_limit),
+                            options = listOf(3, 10, 30, 60).map { it to pluralStringResource(R.plurals.settings_player_seconds, it, it) },
+                            selected = viewers.networkFolderCountSeconds,
+                            onSelect = viewModel::setNetworkFolderCountSeconds,
+                            dismissLabel = close,
+                        )
+                    }
+                }
                 item { SettingsSectionHeader(stringResource(R.string.settings_section_navigation)) }
                 item {
                     SettingsRadioItem(

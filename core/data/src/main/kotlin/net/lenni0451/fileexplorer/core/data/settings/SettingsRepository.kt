@@ -275,6 +275,8 @@ class SettingsRepository @Inject constructor(
             browseArchives = p[Keys.BROWSE_ARCHIVES] ?: d.browseArchives,
             apkAction = p[Keys.APK_ACTION].toEnum(d.apkAction),
             networkThumbnails = p[Keys.NETWORK_THUMBNAILS] ?: d.networkThumbnails,
+            networkFolderCounts = p[Keys.NETWORK_FOLDER_COUNTS] ?: d.networkFolderCounts,
+            networkFolderCountSeconds = p[Keys.NETWORK_FOLDER_COUNT_SECONDS] ?: d.networkFolderCountSeconds,
             builtInTextEditor = p[Keys.BUILT_IN_TEXT] ?: d.builtInTextEditor,
             builtInPdfViewer = p[Keys.BUILT_IN_PDF] ?: d.builtInPdfViewer,
             pdfRememberPosition = p[Keys.PDF_REMEMBER_POSITION] ?: d.pdfRememberPosition,
@@ -326,6 +328,8 @@ class SettingsRepository @Inject constructor(
     suspend fun setAppFilter(value: AppFilter) = dataStore.edit { it[Keys.APPS_FILTER] = value.name }
     suspend fun setAppSaveFolder(value: String) = dataStore.edit { it[Keys.APPS_SAVE_FOLDER] = value }
     suspend fun setNetworkThumbnails(value: Boolean) = dataStore.edit { it[Keys.NETWORK_THUMBNAILS] = value }
+    suspend fun setNetworkFolderCounts(value: Boolean) = dataStore.edit { it[Keys.NETWORK_FOLDER_COUNTS] = value }
+    suspend fun setNetworkFolderCountSeconds(value: Int) = dataStore.edit { it[Keys.NETWORK_FOLDER_COUNT_SECONDS] = value }
 
     // --- Player ---
 
@@ -501,6 +505,8 @@ class SettingsRepository @Inject constructor(
         val APPS_FILTER = stringPreferencesKey("apps.filter")
         val APPS_SAVE_FOLDER = stringPreferencesKey("apps.save_folder")
         val NETWORK_THUMBNAILS = booleanPreferencesKey("viewer.network_thumbnails")
+        val NETWORK_FOLDER_COUNTS = booleanPreferencesKey("viewer.network_folder_counts")
+        val NETWORK_FOLDER_COUNT_SECONDS = intPreferencesKey("viewer.network_folder_count_seconds")
 
         val PLAY_MODE = stringPreferencesKey("player.play_mode")
         val SHUFFLE = booleanPreferencesKey("player.shuffle")

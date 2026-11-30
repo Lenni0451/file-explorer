@@ -337,7 +337,9 @@ class BrowserViewModel @Inject constructor(
                     return@coroutineScope
                 }
             }
-            val entries = registry.fileSystemFor(path).list(path)
+            // Shown from the cache (or still on screen) until now; see withKnownCounts.
+            val previous = listing.value.entries?.takeIf { listing.value.path == path && countsFolders(path) }
+            val entries = registry.fileSystemFor(path).list(path).let { if (previous != null) withKnownCounts(it, previous) else it }
             listingCache[path] = entries
             Listing(path, entries, refreshing = false, error = null)
         } catch (e: VfsException) {
@@ -350,6 +352,47 @@ class BrowserViewModel @Inject constructor(
         // Drop selections of files that vanished.
         val present = result.entries.orEmpty().mapTo(HashSet()) { it.path }
         selection.update { sel -> sel.filterTo(HashSet()) { it in present } }
+        if (result.entries != null && countsFolders(path)) countFolders(path, result.entries)
+    }
+
+    private suspend fun countsFolders(path: VfsPath): Boolean =
+        RemotePaths.isRemote(path) && settings.viewers.first().networkFolderCounts
+
+    /**
+     * Fills in how many items the folders in [entries] hold, which remote listings don't tell, one folder at a
+     * time in the order shown. Runs as part of [load], so opening another folder, going back or refreshing
+     * cancels it; each folder gets a time limit, so one huge or stuck folder doesn't hold up the rest.
+     */
+    private suspend fun countFolders(path: VfsPath, entries: List<FileEntry>) {
+        val viewers = settings.viewers.first()
+        val fs = registry.fileSystemFor(path)
+        val options = optionsSnapshot.value?.resolve(path.toString())?.options
+        val folders = (if (options != null) FileListing.apply(entries, options) else entries).filter { it.isDirectory }
+        val limit = viewers.networkFolderCountSeconds * 1000L
+        for (folder in folders) {
+            val count = withTimeoutOrNull(limit) {
+                try {
+                    fs.list(folder.path).size
+                } catch (_: VfsException) {
+                    null
+                }
+            } ?: continue
+            if (count == folder.childCount) continue
+            listing.update { current ->
+                if (current.path != path) return@update current
+                current.copy(entries = current.entries?.map { if (it.path == folder.path) it.copy(childCount = count) else it })
+            }
+            listing.value.takeIf { it.path == path }?.entries?.let { listingCache[path] = it }
+        }
+    }
+
+    /** Remote folders don't come with item counts: keep the ones counted before until they are counted again. */
+    private fun withKnownCounts(entries: List<FileEntry>, previous: List<FileEntry>): List<FileEntry> {
+        val known = previous.mapNotNull { e -> e.childCount?.let { e.path to it } }.toMap()
+        if (known.isEmpty()) return entries
+        return entries.map { entry ->
+            if (entry.isDirectory && entry.childCount == null) known[entry.path]?.let { entry.copy(childCount = it) } ?: entry else entry
+        }
     }
 
     /** Where the connection of the server root [root] starts; [root] itself if the connection is gone. */
