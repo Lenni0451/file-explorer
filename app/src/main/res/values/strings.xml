@@ -399,6 +399,10 @@
     <string name="settings_size_label">Size</string>
     <string name="unit_mib">MiB</string>
     <string name="unit_gib">GiB</string>
+    <string name="unit_milliseconds">%1$s ms</string>
+    <string name="unit_seconds_short">%1$s s</string>
+    <string name="settings_time_limit_millis">Milliseconds</string>
+    <string name="settings_time_limit_range">From %1$s to %2$s</string>
     <string name="settings_progress_display">When an operation starts</string>
     <string name="settings_progress_minimized">Small indicator, keep browsing</string>
     <string name="settings_progress_panel">Open the operations panel</string>

@@ -292,12 +292,12 @@ fun SettingsCategoryScreen(
                 }
                 if (viewers.networkFolderCounts) {
                     item {
-                        SettingsRadioItem(
+                        TimeLimitItem(
                             title = stringResource(R.string.settings_network_folder_count_limit),
-                            options = listOf(3, 10, 30, 60).map { it to pluralStringResource(R.plurals.settings_player_seconds, it, it) },
-                            selected = viewers.networkFolderCountSeconds,
-                            onSelect = viewModel::setNetworkFolderCountSeconds,
-                            dismissLabel = close,
+                            millis = viewers.networkFolderCountMillis,
+                            presets = listOf(250L, 500L, 1_000L, 2_000L, 5_000L, 10_000L),
+                            range = 100L..600_000L,
+                            onChange = viewModel::setNetworkFolderCountMillis,
                         )
                     }
                 }

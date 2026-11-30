@@ -368,7 +368,7 @@ class BrowserViewModel @Inject constructor(
         val fs = registry.fileSystemFor(path)
         val options = optionsSnapshot.value?.resolve(path.toString())?.options
         val folders = (if (options != null) FileListing.apply(entries, options) else entries).filter { it.isDirectory }
-        val limit = viewers.networkFolderCountSeconds * 1000L
+        val limit = viewers.networkFolderCountMillis
         for (folder in folders) {
             val count = withTimeoutOrNull(limit) {
                 try {

@@ -100,7 +100,7 @@ class SettingsViewModel @Inject constructor(
     fun setApkAction(value: net.lenni0451.fileexplorer.core.model.ApkAction) = viewModelScope.launch { settings.setApkAction(value) }
     fun setNetworkThumbnails(value: Boolean) = viewModelScope.launch { settings.setNetworkThumbnails(value) }
     fun setNetworkFolderCounts(value: Boolean) = viewModelScope.launch { settings.setNetworkFolderCounts(value) }
-    fun setNetworkFolderCountSeconds(value: Int) = viewModelScope.launch { settings.setNetworkFolderCountSeconds(value) }
+    fun setNetworkFolderCountMillis(value: Long) = viewModelScope.launch { settings.setNetworkFolderCountMillis(value) }
 
     val appearance: StateFlow<AppearanceSettings> = settings.appearance
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppearanceSettings())

@@ -11,10 +11,10 @@ data class ViewerSettings(
     val networkThumbnails: Boolean = true,
     /**
      * Folders on network shares show how many items they hold. Each folder shown is listed once more, which can
-     * take long on slow servers, so each count gives up after [networkFolderCountSeconds].
+     * take long on slow servers, so each count gives up after [networkFolderCountMillis].
      */
     val networkFolderCounts: Boolean = false,
-    val networkFolderCountSeconds: Int = 10,
+    val networkFolderCountMillis: Long = 1_000,
     /** Tapping a text file opens the built-in text editor instead of the "Open with" chooser. */
     val builtInTextEditor: Boolean = true,
     /** Tapping a PDF opens the built-in viewer instead of the "Open with" chooser. */
