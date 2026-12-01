@@ -87,7 +87,10 @@ data class JobInfo(
     val filesDone: Int = 0,
     val filesTotal: Int = 0,
     val currentName: String? = null,
+    /** The speed of the last second, as shown. */
     val bytesPerSecond: Long = 0,
+    /** The speed over the last several seconds (see [RateEstimator]), for [etaSeconds]. */
+    val averageBytesPerSecond: Long = 0,
     val createdAt: Long,
     val finishedAt: Long? = null,
     val skipped: Int = 0,
@@ -107,7 +110,7 @@ data class JobInfo(
 
     /** Estimated remaining time in seconds, or null if unknown. */
     val etaSeconds: Long?
-        get() = if (bytesPerSecond > 0 && bytesTotal > bytesDone) (bytesTotal - bytesDone) / bytesPerSecond else null
+        get() = if (averageBytesPerSecond > 0 && bytesTotal > bytesDone) (bytesTotal - bytesDone) / averageBytesPerSecond else null
 }
 
 /** An item in the recycle bin. */

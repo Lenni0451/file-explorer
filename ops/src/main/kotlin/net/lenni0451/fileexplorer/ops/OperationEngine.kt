@@ -252,6 +252,8 @@ internal class JobContext(
     private var speedWindowStart = clock()
     private var speedWindowBytes = 0L
     private var bytesPerSecond = 0L
+    // Kept across pauses and conflict questions (they reset only the window): the speed is the same afterwards.
+    private val averageRate = RateEstimator()
     private val pendingChanges = mutableSetOf<net.lenni0451.fileexplorer.vfs.VfsPath>()
 
     fun setTotals(files: Int, bytes: Long) = update(control.id) {
@@ -354,6 +356,7 @@ internal class JobContext(
         val window = now - speedWindowStart
         if (window >= SPEED_WINDOW_MS) {
             bytesPerSecond = speedWindowBytes * 1000 / window
+            averageRate.add(speedWindowBytes, window)
             speedWindowStart = now
             speedWindowBytes = 0
         }
@@ -361,7 +364,10 @@ internal class JobContext(
         val files = filesDone
         val skip = skipped
         val speed = bytesPerSecond
-        update(control.id) { it.copy(bytesDone = bytes, filesDone = files, skipped = skip, bytesPerSecond = speed) }
+        val average = averageRate.bytesPerSecond.toLong()
+        update(control.id) {
+            it.copy(bytesDone = bytes, filesDone = files, skipped = skip, bytesPerSecond = speed, averageBytesPerSecond = average)
+        }
     }
 
     fun finishProgress() = publish(force = true)
