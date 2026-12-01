@@ -166,7 +166,7 @@ class BrowserViewModel @Inject constructor(
     private val listingCache: FolderListings,
     private val remoteProviders: RemoteProviders,
 ) : ViewModel() {
-    private val startPath = VfsPath.parse(savedStateHandle.toRoute<BrowserRoute>().path)
+    private var startPath = VfsPath.parse(savedStateHandle.toRoute<BrowserRoute>().path)
 
     /**
      * A server's start folder (e.g. the SFTP login folder) is asked for before the browser opens. When the server
@@ -528,6 +528,14 @@ class BrowserViewModel @Inject constructor(
         if (path == current.value) return
         selection.value = emptySet()
         history.update { it + path }
+    }
+
+    /** Starts over at [path] as if the browser had been opened there (the second pane, from its home screen). */
+    fun openRoot(path: VfsPath) {
+        startPath = path
+        startFolderPending = false
+        selection.value = emptySet()
+        history.value = listOf(path)
     }
 
     /** The folder a back press would show, or null if back does something else (e.g. clears the selection). */

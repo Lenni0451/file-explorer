@@ -1,5 +1,8 @@
 package net.lenni0451.fileexplorer.ui.browser
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -14,9 +17,12 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.os.bundleOf
@@ -51,9 +57,16 @@ class BrowserPanesViewModel @Inject constructor(settings: SettingsRepository) : 
 /**
  * The browser of [entry]: one folder, or on wide windows (if the setting allows) two side by side. The first pane
  * is the same browser as in single mode, so turning the device keeps its state; the second has its own.
+ *
+ * The second pane's back arrow (or back at its first folder) shows [home] in that pane instead of leaving the
+ * screen, so it can switch to any other place (a server, a library, ...); a place chosen there opens in the pane.
  */
 @Composable
-fun BrowserPanes(entry: NavBackStackEntry, screen: @Composable (BrowserPane?, BrowserViewModel) -> Unit) {
+fun BrowserPanes(
+    entry: NavBackStackEntry,
+    home: @Composable (onOpenFolder: (VfsPath) -> Unit, onBack: () -> Unit) -> Unit,
+    screen: @Composable (BrowserPane?, BrowserViewModel) -> Unit,
+) {
     val first: BrowserViewModel = hiltViewModel(entry)
     val settings: BrowserPanesViewModel = hiltViewModel(entry)
     val twoPanes by settings.twoPanes.collectAsStateWithLifecycle()
@@ -64,6 +77,8 @@ fun BrowserPanes(entry: NavBackStackEntry, screen: @Composable (BrowserPane?, Br
         }
         val second = secondPane(entry)
         var active by rememberSaveable { mutableIntStateOf(0) }
+        // Not remembered beyond the screen: the pane opens at its last folder, where it is useful right away.
+        var secondHome by rememberSaveable { mutableStateOf(false) }
         val firstState by first.uiState.collectAsStateWithLifecycle()
         val secondState by second.uiState.collectAsStateWithLifecycle()
         Row(Modifier.fillMaxSize()) {
@@ -73,25 +88,45 @@ fun BrowserPanes(entry: NavBackStackEntry, screen: @Composable (BrowserPane?, Br
                     BrowserPane(
                         active = active == 0,
                         onActivate = { active = 0 },
-                        other = secondState.path.takeIf { secondState.canWrite },
-                        showBack = true,
+                        other = secondState.path.takeIf { secondState.canWrite && !secondHome },
+                        onExit = null,
                         showOperations = false,
                     ),
                     first,
                 )
             }
             VerticalDivider()
-            Box(Modifier.weight(1f).fillMaxHeight().consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))) {
-                screen(
-                    BrowserPane(
-                        active = active == 1,
-                        onActivate = { active = 1 },
-                        other = firstState.path.takeIf { firstState.canWrite },
-                        showBack = false,
-                        showOperations = true,
-                    ),
-                    second,
-                )
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
+                    .pointerInput(Unit) {
+                        // Seen before anything inside handles it, and left for them: a touch activates the pane.
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            active = 1
+                        }
+                    },
+            ) {
+                if (secondHome) {
+                    BackHandler(enabled = active == 1) { secondHome = false }
+                    home({ path -> second.openRoot(path); secondHome = false }, { secondHome = false })
+                } else {
+                    // Registered before the browser's own handler, which therefore goes first while it has a
+                    // folder to go back to.
+                    BackHandler(enabled = active == 1) { secondHome = true }
+                    screen(
+                        BrowserPane(
+                            active = active == 1,
+                            onActivate = { active = 1 },
+                            other = firstState.path.takeIf { firstState.canWrite },
+                            onExit = { secondHome = true },
+                            showOperations = true,
+                        ),
+                        second,
+                    )
+                }
             }
         }
     }

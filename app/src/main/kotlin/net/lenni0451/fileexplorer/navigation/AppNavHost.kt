@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.compose.rememberNavController
 import kotlinx.serialization.Serializable
 import net.lenni0451.fileexplorer.ui.browser.BrowserPanes
@@ -225,7 +226,22 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
             ConnectionEditScreen(onDone = { navController.back(entry) })
         }
         composable<BrowserRoute> { entry ->
-            BrowserPanes(entry) { pane, viewModel ->
+            BrowserPanes(
+                entry,
+                home = { onOpenFolder, onBack ->
+                    HomeScreen(
+                        onOpenSettings = { navController.navigate(SettingsRoute) },
+                        onOpenFolder = onOpenFolder,
+                        onOpenTrash = { navController.navigate(TrashRoute) },
+                        onOpenStorageTools = { navController.navigate(StorageToolsRoute()) },
+                        onOpenApps = { navController.navigate(AppsRoute) },
+                        onEditConnection = { navController.navigate(ConnectionEditRoute(it)) },
+                        onOpenServer = { navController.navigate(ServerRoute()) },
+                        onBack = onBack,
+                        viewModel = hiltViewModel(entry),
+                    )
+                },
+            ) { pane, viewModel ->
                 BrowserScreen(
                     onExit = { navController.back(entry) },
                     onSearch = { navController.navigate(SearchRoute(it.toString())) },

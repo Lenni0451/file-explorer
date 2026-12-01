@@ -2,6 +2,7 @@ package net.lenni0451.fileexplorer.ui.home
 
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.RestartAlt
 import net.lenni0451.fileexplorer.core.model.HomeLayout
@@ -112,6 +113,8 @@ fun HomeScreen(
     onEditConnection: ((Long) -> Unit)? = null,
     /** Opens "Access from network"; null hides it. */
     onOpenServer: (() -> Unit)? = null,
+    /** Shows a back arrow (the home screen of the second pane, back to its folder). */
+    onBack: (() -> Unit)? = null,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val connections by viewModel.connections.collectAsStateWithLifecycle()
@@ -160,6 +163,10 @@ fun HomeScreen(
                     if (onClose != null) {
                         IconButton(onClick = onClose) {
                             Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.action_cancel))
+                        }
+                    } else if (onBack != null) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     }
                 },

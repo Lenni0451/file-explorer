@@ -172,8 +172,8 @@ class BrowserPane(
     val active: Boolean,
     val onActivate: () -> Unit,
     val other: VfsPath?,
-    /** The back arrow leaves both panes: only one of them shows it. */
-    val showBack: Boolean,
+    /** Replaces the screen's exit (back arrow, back at the first folder): the second pane goes to its home screen. */
+    val onExit: (() -> Unit)?,
     /** Running operations are shown once, not in both panes. */
     val showOperations: Boolean,
 )
@@ -193,6 +193,7 @@ fun BrowserScreen(
     pane: BrowserPane? = null,
     viewModel: BrowserViewModel = hiltViewModel(),
 ) {
+    val exit = pane?.onExit ?: onExit
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val globalOptions by viewModel.globalViewOptions.collectAsStateWithLifecycle()
     val clipboard by viewModel.clipboardContent.collectAsStateWithLifecycle()
@@ -362,7 +363,7 @@ fun BrowserScreen(
                     isBookmarked = isBookmarked,
                     canWrite = state.canWrite,
                     onExtractAll = viewModel.currentArchive?.let { archive -> { dialog = BrowserDialog.Extract(archive.toString()) } },
-                    onBack = onExit.takeIf { pane?.showBack != false },
+                    onBack = exit,
                     onViewOptions = { showViewSheet = true },
                     onNewFolder = { dialog = BrowserDialog.NewFolder },
                     onNewFile = { dialog = BrowserDialog.NewFile },
@@ -487,7 +488,7 @@ fun BrowserScreen(
                         )
                         folderState == null || entries == null -> DelayedProgress(
                             // Leaving the folder cancels its loading, e.g. a share that waits for its timeout.
-                            onCancel = { if (!viewModel.onBack()) onExit() },
+                            onCancel = { if (!viewModel.onBack()) exit() },
                         )
                         entries.isEmpty() -> CenterMessage(
                             stringResource(if (folderState.entries.isNullOrEmpty()) R.string.browser_empty else R.string.external_no_matching),
