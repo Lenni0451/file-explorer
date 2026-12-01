@@ -1,5 +1,7 @@
 package net.lenni0451.fileexplorer.ui.browser
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.gestures.awaitFirstDown
 
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -926,10 +928,18 @@ private fun PasteBar(content: ClipboardContent, onPaste: () -> Unit, onCancel: (
 
 @Composable
 private fun ActionButton(label: Int, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    TextButton(onClick = onClick, enabled = enabled, modifier = modifier) {
+    // Five of these share the screen width, and some languages have long words for them ("Verschieben",
+    // "Переименовать"): little padding, and a label that gets smaller rather than cut off.
+    TextButton(onClick = onClick, enabled = enabled, modifier = modifier, contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(icon, contentDescription = null)
-            Text(stringResource(label), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            val style = MaterialTheme.typography.labelSmall
+            Text(
+                stringResource(label),
+                style = style,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+            )
         }
     }
 }
