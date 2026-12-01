@@ -33,7 +33,7 @@
   button.danger { color: var(--danger); }
   main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 80px; }
   table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th, td { text-align: start; padding: 8px 10px; border-bottom: 1px solid var(--line); }
   th { font-weight: 600; color: var(--muted); font-size: 13px; cursor: pointer; user-select: none; white-space: nowrap; }
   th.check, td.check { width: 36px; cursor: default; }
   tr:last-child td { border-bottom: none; }
@@ -52,7 +52,7 @@
   #drop { position: fixed; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center;
     background: color-mix(in srgb, var(--accent) 20%, transparent); border: 3px dashed var(--accent); font-size: 20px; }
   #drop.on { display: flex; }
-  #uploads { position: fixed; right: 16px; bottom: 16px; z-index: 4; width: min(360px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 6px; }
+  #uploads { position: fixed; inset-inline-end: 16px; bottom: 16px; z-index: 4; width: min(360px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 6px; }
   .up { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
   .up .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .up progress { width: 100%; height: 6px; }
@@ -126,6 +126,7 @@ const EN = {
   },
 };
 const LANG = TEXTS?.language || "en";
+if (/^(ar|fa|he|iw|ur)\b/i.test(LANG)) document.documentElement.dir = "rtl";
 function fmt(text, args) { return text.replace(/%(\d+)\$[sd]/g, (m, i) => String(args[i - 1] ?? "")); }
 function t(key, ...args) { return fmt(TEXTS?.strings?.[key] ?? EN.strings[key] ?? key, args); }
 function tp(key, n, ...args) {

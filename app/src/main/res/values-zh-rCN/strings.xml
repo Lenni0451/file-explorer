@@ -1,0 +1,1197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">File Explorer</string>
+
+    <!-- Common -->
+    <string name="action_back">返回</string>
+    <string name="action_settings">设置</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_create">创建</string>
+    <string name="action_rename">重命名</string>
+    <string name="action_delete">删除</string>
+    <string name="action_reset">重置</string>
+    <string name="action_refresh">刷新</string>
+    <string name="action_more">更多选项</string>
+    <string name="action_more_short">更多</string>
+
+    <!-- Home -->
+    <string name="home_section_storage">存储</string>
+    <string name="home_section_folders">文件夹</string>
+    <string name="size_bytes">%1$s B</string>
+    <string name="size_kib">%1$s KiB</string>
+    <string name="size_mib">%1$s MiB</string>
+    <string name="size_gib">%1$s GiB</string>
+    <string name="size_tib">%1$s TiB</string>
+    <string name="size_pib">%1$s PiB</string>
+    <string name="home_storage_free">可用 %1$s，共 %2$s</string>
+    <string name="home_storage_with_fs">%1$s · %2$s</string>
+    <string name="home_system_root">系统根目录</string>
+    <string name="home_edit_layout">编辑主页</string>
+    <string name="home_layout_reset_title">重置主页？</string>
+    <string name="home_layout_reset_text">将恢复原始分类并按默认顺序还原所有项目，您自定义的分类将被删除。</string>
+    <string name="home_remove_entry">从主页移除 %1$s</string>
+    <string name="home_add_to">添加到 %1$s</string>
+    <string name="home_add_nothing">所有项目都已在主页上。您移除的项目会显示在这里。</string>
+    <string name="home_new_category">新建分类</string>
+    <string name="home_rename_category">重命名分类</string>
+    <string name="home_delete_category">删除分类</string>
+    <string name="home_move_category">移动分类</string>
+    <string name="home_category_name">名称</string>
+    <string name="home_category_name_default">留空以使用原始名称。</string>
+    <string name="home_delete_category_title">删除“%1$s”？</string>
+    <plurals name="home_delete_category_text">
+        <item quantity="other">其中的 %1$d 个项目将从主页移除。您可以随时在任意分类中点击 + 重新添加。</item>
+    </plurals>
+    <string name="home_permission_title">需要存储访问权限</string>
+    <string name="home_permission_text">要浏览和管理您的所有文件，请允许 File Explorer 访问此设备上的所有文件。</string>
+    <string name="home_permission_grant">授予权限</string>
+    <string name="home_folder_download">下载</string>
+    <string name="home_folder_dcim">相机</string>
+    <string name="home_folder_pictures">图片</string>
+    <string name="home_folder_music">音乐</string>
+    <string name="home_folder_movies">视频</string>
+    <string name="home_folder_documents">文档</string>
+
+    <!-- Browser -->
+    <string name="browser_view_options">视图选项</string>
+    <string name="browser_new_folder">新建文件夹</string>
+    <string name="browser_new_file">新建文件</string>
+    <string name="browser_empty">此文件夹为空</string>
+    <string name="browser_error_not_found">此文件夹已不存在</string>
+    <string name="browser_error_volume_removed">存储设备已移除。重新连接后将自动打开此文件夹。</string>
+    <string name="browser_error_access_denied">无法打开此文件夹</string>
+    <string name="browser_error_restricted_hint">Android 限制访问其他应用的数据文件夹。</string>
+    <string name="elevated_set_up">使用 Shizuku 或 Root 打开</string>
+    <string name="backup_title">备份与恢复</string>
+    <string name="backup_summary">将设置、连接和书签保存到文件中</string>
+    <string name="backup_intro">备份包含所有设置、连接、书签、单个文件夹的视图选项以及在“打开方式”中选择的应用，可在此设备或其他设备上恢复。</string>
+    <string name="backup_save">保存备份</string>
+    <string name="backup_save_summary">保存到您选择的文件</string>
+    <string name="backup_restore">恢复备份</string>
+    <string name="backup_restore_summary">从备份文件恢复</string>
+    <string name="backup_password_explained">网络连接和电脑访问的密码仅在设置备份密码后才会加密保存；不设密码则不包含这些密码。</string>
+    <string name="backup_password_optional">备份密码（可选）</string>
+    <string name="backup_password_repeat">再次输入密码</string>
+    <string name="backup_password_mismatch">两次输入的密码不一致</string>
+    <string name="backup_save_action">保存</string>
+    <string name="backup_save_without_passwords">不保存密码并备份</string>
+    <string name="backup_contents">来自 %1$s 的备份：%2$s、%3$s、%4$s、%5$s。</string>
+    <plurals name="backup_settings"><item quantity="other">%d 项设置</item></plurals>
+    <plurals name="backup_connections"><item quantity="other">%d 个连接</item></plurals>
+    <plurals name="backup_bookmarks"><item quantity="other">%d 个书签</item></plurals>
+    <plurals name="backup_folder_views"><item quantity="other">%d 项文件夹视图选项</item></plurals>
+    <string name="backup_restore_explained">现有设置将被替换；连接、书签和文件夹视图选项将被添加；指向同一服务器和账号的连接将被更新。</string>
+    <string name="backup_password_restore">备份密码</string>
+    <string name="backup_password_restore_hint">留空则不恢复密码</string>
+    <string name="backup_restore_action">恢复</string>
+    <string name="backup_saved">备份已保存</string>
+    <string name="backup_restored">备份已恢复</string>
+    <string name="backup_failed">备份失败：%1$s</string>
+    <string name="elevated_title">扩展访问</string>
+    <string name="elevated_summary">通过 Shizuku 或 Root 访问其他应用的数据文件夹</string>
+    <string name="elevated_intro">Android 禁止包括文件管理器在内的所有应用访问其他应用的数据文件夹（Android/data 和 Android/obb）。借助 Shizuku 或 Root，File Explorer 可以像普通文件夹一样打开它们，也可以访问对应用关闭的系统文件夹。</string>
+    <string name="elevated_mode">访问方式</string>
+    <string name="elevated_mode_off">关闭</string>
+    <string name="elevated_mode_off_summary">仅访问 Android 允许应用访问的范围</string>
+    <string name="elevated_mode_shizuku">Shizuku</string>
+    <string name="elevated_mode_shizuku_summary">无需 Root。通过无线调试启动 Shizuku（每次重启手机后需重新启动）。</string>
+    <string name="elevated_mode_root">Root</string>
+    <string name="elevated_mode_root_summary">适用于已 Root 的手机（Magisk、KernelSU 等）。需在 Root 管理器中授权 File Explorer：部分管理器会在连接时弹窗询问，另一些（如新版 Magisk）则需要您提前在管理器中勾选授权。</string>
+    <string name="elevated_state_connecting">正在连接…</string>
+    <string name="elevated_state_connected">已连接。现在可以像普通文件夹一样打开 Android/data 和 Android/obb。</string>
+    <string name="elevated_state_shizuku_missing">未安装 Shizuku。</string>
+    <string name="elevated_state_shizuku_stopped">Shizuku 未运行。请在 Shizuku 应用中启动它，启动后 File Explorer 将自动连接。</string>
+    <string name="elevated_state_shizuku_permission">File Explorer 需要 Shizuku 授权。</string>
+    <string name="elevated_state_shizuku_denied">Shizuku 授权已被拒绝。</string>
+    <string name="elevated_state_no_root">Root 权限不可用或已被拒绝。请在 Root 管理器中允许 File Explorer（Magisk 中在“超级用户”标签页），然后重试。</string>
+    <string name="elevated_state_failed">无法连接：%1$s</string>
+    <string name="elevated_get_shizuku">获取 Shizuku</string>
+    <string name="elevated_open_shizuku">打开 Shizuku</string>
+    <string name="elevated_grant">授予权限</string>
+    <string name="browser_error_generic">无法加载此文件夹：%1$s</string>
+    <plurals name="browser_item_count">
+        <item quantity="other">%d 项</item>
+    </plurals>
+    <plurals name="browser_selected_count">
+        <item quantity="other">已选择 %d 项</item>
+    </plurals>
+    <string name="browser_select_all">全选</string>
+    <string name="browser_select_invert">反选</string>
+    <string name="browser_deselect_all">取消全选</string>
+    <string name="browser_clear_selection">清除选择</string>
+    <string name="browser_name_label">名称</string>
+    <string name="browser_name_invalid">此名称无效</string>
+    <string name="browser_delete_title">永久删除？</string>
+    <plurals name="browser_delete_message">
+        <item quantity="other">将删除 %d 个项目。此操作无法撤销。</item>
+    </plurals>
+    <string name="browser_msg_already_exists">“%1$s”已存在</string>
+    <string name="browser_msg_failed">操作失败：%1$s</string>
+    <string name="browser_no_app">未找到可打开此文件的应用</string>
+    <string name="browser_size_and_date">%1$s · %2$s</string>
+
+    <!-- View options -->
+    <string name="view_tab_global">全局</string>
+    <string name="view_tab_folder">当前文件夹</string>
+    <string name="view_folder_follows_global">此文件夹正在使用全局选项。在此更改选项将为其单独保存设置。</string>
+    <string name="view_folder_custom">此文件夹使用独立的视图选项。</string>
+    <string name="view_use_global">使用全局选项</string>
+    <string name="view_global_overridden_hint">此文件夹已设置独立选项，更改全局选项不会影响它。</string>
+    <string name="view_layout">布局</string>
+    <string name="view_layout_list">列表</string>
+    <string name="view_layout_grid">网格</string>
+    <string name="view_layout_detailed">详细信息</string>
+    <string name="view_sort_by">排序方式</string>
+    <string name="view_sort_name">名称</string>
+    <string name="view_sort_date">日期</string>
+    <string name="view_sort_size">大小</string>
+    <string name="view_sort_type">类型</string>
+    <string name="view_order">排序顺序</string>
+    <string name="view_order_ascending">升序</string>
+    <string name="view_order_descending">降序</string>
+    <string name="view_folders_first">文件夹优先</string>
+    <string name="view_show_hidden">显示隐藏文件</string>
+    <string name="view_show_thumbnails">显示缩略图</string>
+
+    <!-- Settings -->
+    <string name="settings_title">设置</string>
+    <string name="settings_search">搜索设置</string>
+    <string name="settings_search_hint">搜索设置</string>
+    <string name="settings_search_none">未找到相关设置</string>
+    <string name="settings_search_location">%1$s › %2$s</string>
+    <string name="settings_section_appearance">外观</string>
+    <string name="settings_theme">主题</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_amoled">纯黑深色主题</string>
+    <string name="settings_amoled_summary">在深色模式下使用纯黑背景（在 OLED 屏幕上更省电）</string>
+    <string name="settings_dynamic_color">动态取色</string>
+    <string name="settings_dynamic_color_summary">使用壁纸配色</string>
+    <string name="settings_language">语言</string>
+    <string name="settings_language_summary">在系统设置中更改应用语言</string>
+    <string name="settings_section_browser">浏览</string>
+    <string name="settings_default_view">默认视图选项</string>
+    <string name="settings_default_view_summary">应用于所有未设置独立选项的文件夹</string>
+    <string name="settings_view_sheet_tab">打开视图选项时默认显示</string>
+    <string name="settings_folder_overrides">文件夹视图选项</string>
+    <plurals name="settings_folder_overrides_summary">
+        <item quantity="other">%d 个文件夹设置了独立视图选项</item>
+    </plurals>
+    <string name="settings_back_behavior">返回键行为</string>
+    <string name="settings_back_history">返回上一个文件夹</string>
+    <string name="settings_back_parent">返回上级文件夹</string>
+
+    <!-- Folder overrides -->
+    <string name="overrides_title">文件夹视图选项</string>
+    <string name="overrides_empty">尚无文件夹使用独立视图选项。在文件夹视图选项的“当前文件夹”标签页中更改设置即可创建。</string>
+    <string name="overrides_reset_all">全部重置</string>
+    <string name="overrides_reset_all_title">重置所有文件夹？</string>
+    <string name="overrides_reset_all_message">所有文件夹都将重新使用全局视图选项。</string>
+    <string name="overrides_reset_one">使用全局选项</string>
+    <string name="overrides_summary_hidden">显示隐藏文件</string>
+    <string name="overrides_summary_separator">" · "</string>
+
+    <!-- Common (M3) -->
+    <string name="action_copy">复制</string>
+    <string name="action_move">移动</string>
+    <string name="action_paste">粘贴到此</string>
+    <string name="action_share">分享</string>
+    <string name="action_open_with">打开方式</string>
+    <string name="action_open_as">按类型打开</string>
+    <string name="action_properties">属性</string>
+    <string name="action_bookmark">添加书签</string>
+    <string name="action_remove_bookmark">移除书签</string>
+    <string name="action_add_to_home">添加到主屏幕</string>
+    <string name="action_search">搜索</string>
+    <string name="action_restore">还原</string>
+    <string name="action_undo">撤销</string>
+    <string name="action_pause">暂停</string>
+    <string name="action_resume">继续</string>
+    <string name="action_dismiss">关闭</string>
+
+    <!-- Operations -->
+    <string name="ops_panel_title">操作</string>
+    <string name="ops_clear_finished">清除已完成</string>
+    <string name="ops_cancel_all">全部取消</string>
+    <string name="ops_pause_all">全部暂停</string>
+    <plurals name="batch_rename_title">
+        <item quantity="other">重命名 %d 个项目</item>
+    </plurals>
+    <string name="batch_rename_hint">输入要查找的内容、要替换的内容，或两者都填。“查找”留空表示匹配整个名称。</string>
+    <string name="batch_rename_find">查找</string>
+    <string name="batch_rename_find_hint">留空：整个名称</string>
+    <string name="batch_rename_replace">替换为</string>
+    <string name="batch_rename_replace_hint">{n} 插入序号（1、2、3…）</string>
+    <string name="batch_rename_replace_hint_regex">{n} 插入序号，$1 表示第一个捕获组</string>
+    <string name="batch_rename_regex">正则表达式</string>
+    <string name="batch_rename_match_case">区分大小写</string>
+    <string name="batch_rename_include_extension">包含扩展名</string>
+    <string name="batch_rename_bad_pattern">正则表达式无效（或替换内容引用了不存在的捕获组）</string>
+    <string name="batch_rename_unchanged">未更改</string>
+    <string name="batch_rename_problem_invalid">名称无效</string>
+    <string name="batch_rename_problem_duplicate">与其他项目重名</string>
+    <string name="batch_rename_problem_exists">同名文件已存在</string>
+    <plurals name="batch_rename_changes">
+        <item quantity="other">将重命名 %d 个项目</item>
+    </plurals>
+    <plurals name="batch_rename_problems">
+        <item quantity="other">%d 个名称不可用</item>
+    </plurals>
+    <plurals name="msg_rename_failed">
+        <item quantity="other">无法重命名 %1$d 个项目：%2$s</item>
+    </plurals>
+    <string name="ops_resume_all">全部继续</string>
+    <string name="ops_indicator">文件操作</string>
+    <string name="ops_to_folder">到 %1$s</string>
+    <plurals name="ops_copy"><item quantity="other">正在复制 %d 个项目</item></plurals>
+    <plurals name="ops_copy_done"><item quantity="other">已复制 %d 个项目</item></plurals>
+    <plurals name="ops_move"><item quantity="other">正在移动 %d 个项目</item></plurals>
+    <plurals name="ops_move_done"><item quantity="other">已移动 %d 个项目</item></plurals>
+    <plurals name="ops_delete"><item quantity="other">正在删除 %d 个项目</item></plurals>
+    <plurals name="ops_delete_done"><item quantity="other">已删除 %d 个项目</item></plurals>
+    <plurals name="ops_trash"><item quantity="other">正在将 %d 个项目移至回收站</item></plurals>
+    <plurals name="ops_trash_done"><item quantity="other">已将 %d 个项目移至回收站</item></plurals>
+    <plurals name="ops_restore"><item quantity="other">正在还原 %d 个项目</item></plurals>
+    <plurals name="ops_restore_done"><item quantity="other">已还原 %d 个项目</item></plurals>
+    <plurals name="ops_purge"><item quantity="other">正在从回收站删除 %d 个项目</item></plurals>
+    <plurals name="ops_purge_done"><item quantity="other">已从回收站删除 %d 个项目</item></plurals>
+    <string name="ops_status_queued">正在等待其他操作完成</string>
+    <string name="ops_status_scanning">正在准备…</string>
+    <string name="ops_status_paused">已暂停</string>
+    <string name="ops_status_waiting">等待您的确认</string>
+    <string name="ops_status_cancelled">已取消</string>
+    <string name="ops_status_done">完成</string>
+    <string name="ops_error_no_space">存储空间不足：需要 %1$s，可用 %2$s</string>
+    <string name="ops_error_file_too_large">%1$s 对此存储设备来说过大：FAT32 无法存储 4 GB 及以上的文件。请将其格式化为 exFAT 以存储更大的文件。</string>
+    <plurals name="ops_status_errors"><item quantity="other">已完成，发生 %d 个错误</item></plurals>
+    <plurals name="ops_status_skipped"><item quantity="other">已完成，已跳过 %d 项</item></plurals>
+    <string name="ops_progress_bytes">%1$s / %2$s</string>
+    <plurals name="ops_progress_items"><item quantity="other">%1$d / %2$d 项</item></plurals>
+    <string name="ops_speed">%1$s/s</string>
+    <string name="ops_eta">剩余 %1$s</string>
+    <string name="ops_channel_progress">文件操作</string>
+    <string name="ops_channel_done">已完成的文件操作</string>
+    <plurals name="ops_notification_multiple"><item quantity="other">%d 个操作正在运行</item></plurals>
+    <string name="ops_timeout_title">文件操作已暂停</string>
+    <string name="ops_timeout_text">Android 限制了后台传输的运行时长。请打开应用以继续。</string>
+    <string name="ops_no_operations">暂无操作</string>
+
+    <!-- Conflicts -->
+    <string name="conflict_title">已存在</string>
+    <string name="conflict_message">“%1$s”已存在于 %2$s 中。</string>
+    <string name="conflict_folder_message">名为“%1$s”的文件夹已存在于 %2$s 中。</string>
+    <string name="conflict_replace">替换</string>
+    <string name="conflict_keep_both">保留两者</string>
+    <string name="conflict_skip">跳过</string>
+    <string name="conflict_apply_all">对所有冲突执行此操作</string>
+    <string name="conflict_cancel_operation">取消操作</string>
+
+    <!-- Clipboard -->
+    <plurals name="clipboard_copy"><item quantity="other">待复制 %d 个项目</item></plurals>
+    <plurals name="clipboard_move"><item quantity="other">待移动 %d 个项目</item></plurals>
+
+    <!-- Delete -->
+    <string name="delete_trash_title">移至回收站？</string>
+    <plurals name="delete_trash_message"><item quantity="other">将把 %d 个项目移至回收站。</item></plurals>
+    <string name="delete_permanently">永久删除</string>
+    <plurals name="msg_queued"><item quantity="other">已将 %d 个文件加入队列</item></plurals>
+    <plurals name="msg_trashed"><item quantity="other">已将 %d 个项目移至回收站</item></plurals>
+
+    <!-- Recycle bin -->
+    <string name="trash_title">回收站</string>
+    <string name="trash_empty">回收站为空</string>
+    <string name="trash_empty_action">清空回收站</string>
+    <string name="trash_empty_title">清空回收站？</string>
+    <plurals name="trash_empty_message"><item quantity="other">将永久删除 %d 个项目。</item></plurals>
+    <string name="trash_restore_all">全部还原</string>
+    <string name="trash_delete_message">将永久删除“%1$s”。</string>
+    <string name="trash_deleted_at">删除于 %1$s</string>
+    <string name="trash_from">原位置：%1$s</string>
+
+    <!-- Properties -->
+    <string name="props_location">位置</string>
+    <string name="props_type">类型</string>
+    <string name="props_type_folder">文件夹</string>
+    <string name="props_size">大小</string>
+    <string name="props_size_exact">%1$s（%2$s 字节）</string>
+    <string name="props_contents">内容</string>
+    <string name="props_contents_value">%1$s，%2$s</string>
+    <plurals name="props_files"><item quantity="other">%d 个文件</item></plurals>
+    <plurals name="props_folders"><item quantity="other">%d 个文件夹</item></plurals>
+    <string name="props_modified">修改时间</string>
+    <string name="props_access">权限</string>
+    <string name="props_file_system">文件系统</string>
+    <string name="props_access_rw">可读可写</string>
+    <string name="props_access_ro">只读</string>
+    <string name="props_calculating">正在计算…</string>
+    <string name="photo_details">照片详情</string>
+    <string name="photo_dimensions">分辨率</string>
+    <string name="photo_taken">拍摄时间</string>
+    <string name="photo_camera">相机</string>
+    <string name="photo_lens">镜头</string>
+    <string name="photo_exposure">曝光时间</string>
+    <string name="photo_aperture">光圈</string>
+    <string name="photo_iso">ISO</string>
+    <string name="photo_focal_length">焦距</string>
+    <string name="photo_flash">闪光灯</string>
+    <string name="photo_location">拍摄地点</string>
+    <string name="props_checksums">校验和</string>
+    <string name="props_calculate">计算</string>
+    <plurals name="props_selected"><item quantity="other">%d 个项目</item></plurals>
+    <string name="props_copied">已复制到剪贴板</string>
+
+    <!-- Search -->
+    <string name="search_in_contents">文件内容</string>
+    <string name="search_hint_contents">在 %1$s 的文件中搜索文本</string>
+    <string name="search_match_line">第 %1$d 行：%2$s</string>
+    <string name="search_hint">在 %1$s 中搜索</string>
+    <string name="search_searching">正在搜索…</string>
+    <plurals name="search_results"><item quantity="other">%d 个结果</item></plurals>
+    <string name="search_no_results">无搜索结果</string>
+    <string name="search_filter_all">全部</string>
+    <string name="search_filter_folders">文件夹</string>
+    <string name="search_filter_images">图片</string>
+    <string name="search_filter_videos">视频</string>
+    <string name="search_filter_audio">音频</string>
+    <string name="search_filter_documents">文档</string>
+    <string name="search_filter_archives">压缩包</string>
+    <string name="search_filter_apks">APK</string>
+
+    <!-- Open with -->
+    <string name="open_with_title">打开方式</string>
+    <string name="open_with_always">始终用于 %1$s</string>
+    <string name="open_with_no_apps">没有应用可以打开此文件</string>
+    <string name="open_as_text">文本</string>
+    <string name="open_as_image">图片</string>
+    <string name="open_as_audio">音频</string>
+    <string name="open_as_video">视频</string>
+    <string name="open_as_other">其他</string>
+
+    <!-- Bookmarks / shortcuts -->
+    <string name="home_section_bookmarks">书签</string>
+    <string name="home_recycle_bin">回收站</string>
+    <string name="msg_bookmark_added">已添加书签</string>
+    <string name="msg_bookmark_removed">已移除书签</string>
+    <string name="msg_shortcut_unsupported">您的桌面不支持快捷方式</string>
+
+    <!-- Settings (M3) -->
+    <string name="settings_section_operations">文件操作</string>
+    <string name="settings_use_recycle_bin">使用回收站</string>
+    <string name="settings_use_recycle_bin_summary">删除此设备上的文件时先移至回收站</string>
+    <string name="settings_confirm_delete">删除前确认</string>
+    <string name="settings_trash_max_age">自动清空回收站</string>
+    <string name="settings_trash_keep_forever">从不</string>
+    <plurals name="settings_trash_days">
+        <item quantity="other">%d 天</item>
+    </plurals>
+    <string name="settings_trash_max_size">回收站最大容量</string>
+    <string name="settings_size_no_limit">无限制</string>
+    <string name="settings_size_limit">限制大小</string>
+    <string name="settings_size_label">大小</string>
+    <string name="unit_mib">MiB</string>
+    <string name="unit_gib">GiB</string>
+    <string name="unit_milliseconds">%1$s 毫秒</string>
+    <string name="unit_seconds_short">%1$s 秒</string>
+    <string name="unit_minutes_short">%1$s 分钟</string>
+    <string name="settings_time_limit_value_summary">%1$s · %2$s</string>
+    <string name="settings_time_limit_millis">毫秒</string>
+    <string name="settings_time_limit_range">范围：%1$s 至 %2$s</string>
+    <string name="settings_progress_display">操作开始时</string>
+    <string name="settings_progress_minimized">显示小图标，继续浏览</string>
+    <string name="settings_progress_panel">打开操作面板</string>
+    <string name="settings_conflict_default">文件已存在时</string>
+    <string name="settings_conflict_ask">询问</string>
+    <string name="settings_conflict_skip">跳过</string>
+    <string name="settings_conflict_replace">替换</string>
+    <string name="settings_conflict_keep_both">保留两者</string>
+    <string name="settings_section_open_with">打开方式</string>
+    <string name="settings_open_with_ranking">应用排序</string>
+    <string name="settings_ranking_most_used">最常使用</string>
+    <string name="settings_ranking_last_used">最近使用</string>
+    <string name="settings_ranking_alphabetical">按名称排序</string>
+    <string name="settings_system_chooser">使用系统应用选择器</string>
+    <string name="settings_system_chooser_summary">替代 File Explorer 内置的列表</string>
+    <string name="settings_default_apps">默认应用</string>
+    <plurals name="settings_default_apps_summary"><item quantity="other">%d 种文件类型无需询问直接打开</item></plurals>
+    <string name="default_apps_empty">暂无默认应用。在“打开方式”列表中开启“始终用于”即可添加。</string>
+
+    <!-- Viewers (M4) -->
+    <string name="action_close">关闭</string>
+    <string name="image_rotate_left">向左旋转</string>
+    <string name="image_rotate_right">向右旋转</string>
+    <string name="image_set_as">设为…</string>
+    <string name="download_cancelled">下载已取消</string>
+    <string name="fetch_failed">无法获取文件：%1$s</string>
+    <string name="image_rotate_failed">无法旋转：%1$s</string>
+    <string name="image_position">%1$d / %2$d</string>
+    <string name="settings_section_viewers">查看器</string>
+    <string name="settings_section_opening">打开文件</string>
+    <string name="settings_section_cache">缓存</string>
+    <string name="settings_cache_summary">从网络共享和压缩包打开的文件副本</string>
+    <string name="settings_section_timings">超时与延迟</string>
+    <string name="settings_timings_summary">网络超时、网络扫描、播放器</string>
+    <string name="settings_timings_section_network">网络</string>
+    <string name="settings_timings_section_player">播放器</string>
+    <string name="settings_timing_network_connect">连接超时</string>
+    <string name="settings_timing_network_connect_summary">尝试连接服务器的等待时间（FTP、SFTP、WebDAV）</string>
+    <string name="settings_timing_network_response">响应超时</string>
+    <string name="settings_timing_network_response_summary">等待服务器响应或发送更多数据的时间</string>
+    <string name="settings_timing_network_idle">保持空闲连接</string>
+    <string name="settings_timing_network_idle_summary">连接在空闲后保持打开以供下次请求的时长（FTP、SMB、SFTP）</string>
+    <string name="settings_timing_scan_probe">网络扫描：单台设备等待时间</string>
+    <string name="settings_timing_scan_probe_summary">时间越长越容易发现响应慢的设备，越短则扫描结束越快</string>
+    <string name="settings_timing_scan_listen">网络扫描：监听广播时间</string>
+    <string name="settings_timing_scan_listen_summary">等待主动广播自身信息的服务器的时长</string>
+    <string name="settings_timing_controls_hide">自动隐藏视频控制栏</string>
+    <string name="settings_timing_controls_hide_summary">视频播放时无触摸操作后隐藏</string>
+    <string name="settings_timing_sleep_fade">睡眠定时器淡出时长</string>
+    <string name="settings_timing_sleep_fade_summary">停止播放前音量逐渐降低的时长</string>
+    <string name="settings_timing_resume_min">超过此时长后记住进度</string>
+    <string name="settings_timing_resume_min_summary">播放时长不足此值的文件下次将从头开始播放</string>
+    <string name="settings_timing_resume_end">距结尾此范围内视为已播完</string>
+    <string name="settings_timing_resume_end_summary">在距离结尾如此近时停止的文件下次将从头开始播放</string>
+    <string name="settings_cache_intro">从网络共享和压缩包打开的文件会被复制到手机中，以便其他应用和内置查看器打开。这些副本将按以下规则自动清理。</string>
+    <string name="settings_cache_usage">已用空间</string>
+    <string name="settings_cache_clear">立即清理</string>
+    <string name="settings_section_cache_cleanup">自动清理</string>
+    <string name="settings_cache_max_age">删除超过此时长未使用的副本</string>
+    <string name="settings_cache_keep">永久保留</string>
+    <plurals name="settings_cache_hours">
+        <item quantity="other">%d 小时</item>
+    </plurals>
+    <string name="settings_cache_max_size">缓存最大容量</string>
+    <string name="settings_opening_summary">查看器、压缩包和应用选择器</string>
+    <string name="settings_appearance_summary">主题、颜色、大小单位和语言</string>
+    <string name="settings_browser_summary">视图选项、项目计数和返回键</string>
+    <string name="settings_operations_summary">回收站、同名文件处理和进度显示</string>
+    <string name="settings_server_summary">供电脑访问的 FTP 和网页服务器</string>
+    <string name="settings_section_view">视图</string>
+    <string name="settings_size_units">大小单位</string>
+    <string name="settings_size_units_binary">二进制：KiB、MiB、GiB（1 KiB = 1024 字节）</string>
+    <string name="settings_size_units_decimal">十进制：kB、MB、GB（1 kB = 1000 字节）</string>
+    <string name="settings_dim_hidden">淡化显示隐藏文件</string>
+    <string name="settings_dim_hidden_summary">显示隐藏文件时，以点开头的文件和文件夹会变淡显示</string>
+    <string name="settings_section_navigation">导航</string>
+    <string name="settings_section_deleting">删除</string>
+    <string name="settings_section_copy_move">复制与移动</string>
+    <string name="settings_viewer_images">内置图片查看器</string>
+    <string name="settings_viewer_images_summary">滑动浏览文件夹中的图片</string>
+    <string name="settings_viewer_player">内置媒体播放器</string>
+    <string name="settings_viewer_player_summary">使用 File Explorer 播放音频和视频</string>
+    <string name="settings_viewer_text">内置文本编辑器</string>
+    <string name="settings_viewer_pdf">内置 PDF 查看器</string>
+    <string name="settings_viewer_pdf_summary">在 File Explorer 中打开 PDF 文档</string>
+    <string name="viewer_pdf">PDF 查看器</string>
+    <string name="settings_viewer_pdf_position">记住 PDF 阅读位置</string>
+    <string name="settings_viewer_pdf_position_summary">记住每份文档的页码和缩放比例</string>
+    <string name="pdf_go_to_page">跳转到指定页</string>
+    <string name="pdf_search">在文档中搜索</string>
+    <string name="pdf_search_hint">在文档中查找</string>
+    <string name="pdf_search_previous">上一个匹配项</string>
+    <string name="pdf_search_next">下一个匹配项</string>
+    <string name="pdf_search_count">%1$d / %2$d</string>
+    <string name="pdf_search_none">无匹配项</string>
+    <string name="pdf_contents">目录</string>
+    <string name="pdf_contents_page">第 %1$d 页</string>
+    <string name="pdf_pages">页面</string>
+    <string name="pdf_page_number">第 %1$d 页</string>
+    <string name="pdf_select_page">选择页面</string>
+    <string name="pdf_scroll_handle">拖动以浏览文档</string>
+    <string name="pdf_expand">展开</string>
+    <string name="pdf_collapse">折叠</string>
+    <string name="pdf_link_failed">没有应用可以打开此链接</string>
+    <string name="pdf_go">跳转</string>
+    <string name="pdf_page_range">页码（1–%1$d）</string>
+    <string name="pdf_page_of">%1$d / %2$d</string>
+    <string name="pdf_failed">无法显示此文档：%1$s</string>
+    <string name="pdf_protected">此文档受密码保护。</string>
+    <string name="pdf_password_title">输入文档密码</string>
+    <string name="pdf_protected_unsupported">此文档受密码保护，Android 15 以下系统无法在此打开。您可以尝试使用其他应用打开。</string>
+    <string name="settings_viewer_text_summary">在 File Explorer 的编辑器中打开文本和代码文件</string>
+    <string name="settings_viewer_archives">浏览压缩包</string>
+    <string name="settings_viewer_archives_summary">像文件夹一样打开 zip、7z、tar 和 rar 文件</string>
+    <string name="action_show">显示</string>
+    <string name="settings_two_panes">宽屏双栏视图</string>
+    <string name="settings_two_panes_summary">在平板、折叠屏和横屏手机上并排显示两个文件夹</string>
+    <string name="action_copy_to_other_pane">复制到另一栏</string>
+    <string name="action_move_to_other_pane">移动到另一栏</string>
+    <string name="apps_title">应用</string>
+    <string name="apps_subtitle">已安装的应用、导出 APK</string>
+    <string name="apps_search_hint">搜索应用</string>
+    <string name="apps_sort">排序</string>
+    <string name="apps_sort_name">名称</string>
+    <string name="apps_sort_size">大小</string>
+    <string name="apps_sort_installed">安装时间</string>
+    <string name="apps_sort_updated">更新时间</string>
+    <string name="apps_filter_user">用户应用</string>
+    <string name="apps_filter_system">系统应用</string>
+    <string name="apps_filter_all">全部</string>
+    <string name="apps_none">暂无应用</string>
+    <string name="apps_disabled">已停用</string>
+    <string name="apps_save_apk">保存 APK</string>
+    <string name="apps_share_apk">分享 APK</string>
+    <string name="apps_browse_apk">浏览 APK 内容</string>
+    <string name="apps_data_folder">数据文件夹</string>
+    <string name="apps_private_data">私有数据</string>
+    <string name="apps_install_advanced">高级安装</string>
+    <string name="apps_install_advanced_hint">通过扩展访问直接安装，无需 Android 确认界面。</string>
+    <string name="apps_install_no_access">扩展访问未连接。</string>
+    <string name="apps_as_system">安装为系统应用</string>
+    <string name="apps_as_system_hint">创建一个 Magisk 模块以将该应用添加到系统。重启后生效；在 Magisk 中移除该模块即可撤销。</string>
+    <string name="apps_system_added">重启以完成</string>
+    <string name="apps_system_added_text">%1$s 将在下次重启后成为系统应用。如需撤销，请在 Magisk 应用中移除对应模块。</string>
+    <string name="apps_remove_system">卸载系统应用</string>
+    <string name="apps_remove_system_title">卸载 %1$s？</string>
+    <string name="apps_remove_system_text">仅为您当前用户移除此应用，其数据将被保留，您可在应用列表的“已移除的系统应用”中恢复它。移除系统组件可能会导致系统异常。</string>
+    <string name="apps_remove_system_confirm">卸载</string>
+    <string name="apps_remove_system_failed">无法卸载 %1$s</string>
+    <string name="apps_remove_from_system">从系统中移除（Root）</string>
+    <string name="apps_remove_from_system_text">通过 Magisk 模块对所有用户隐藏此系统应用，重启后生效。恢复该应用或移除模块即可还原。误删关键应用可能导致手机无法启动，届时可通过 Magisk 安全模式禁用模块。</string>
+    <string name="apps_system_removed_text">%1$s 将在下次重启后被移除。</string>
+    <string name="apps_removed_from_system">已从系统移除</string>
+    <string name="apps_restart_to_restore">将在下次重启后恢复。</string>
+    <string name="apps_removed_title">已移除的系统应用</string>
+    <string name="apps_removed_hint">点击恢复可重新启用应用。</string>
+    <string name="apps_removed_none">没有已移除的系统应用。</string>
+    <string name="apps_restore">恢复</string>
+    <string name="apps_restore_failed">无法恢复 %1$s</string>
+    <string name="apps_installing">正在安装 %1$s…</string>
+    <string name="apps_installed">已安装 %1$s</string>
+    <string name="apps_install_failed">无法安装 %1$s</string>
+    <string name="apps_bundle_variants">此安装包面向多个 Android 版本打包，无法在此安装。</string>
+    <string name="apps_bundle_processor">此安装包仅包含与本设备不兼容的处理器架构代码。</string>
+    <string name="elevated_install">应用安装</string>
+    <string name="elevated_install_silent">静默安装</string>
+    <string name="elevated_install_silent_summary">通过扩展访问直接安装在此打开的 APK，无需 Android 确认界面</string>
+    <string name="elevated_install_downgrade">允许降级安装</string>
+    <string name="elevated_install_downgrade_summary">允许使用旧版本替换已安装的应用。通常需要 Root 权限。</string>
+    <string name="elevated_install_test">允许安装测试版</string>
+    <string name="elevated_install_test_summary">安装标记为仅供测试的 APK</string>
+    <string name="elevated_install_permissions">自动授予全部权限</string>
+    <string name="elevated_install_permissions_summary">自动为安装的应用授予其请求的全部运行时权限</string>
+    <string name="elevated_install_old">允许安装过旧应用</string>
+    <string name="elevated_install_old_summary">安装因面向旧版系统而被 Android 拦截的应用</string>
+    <string name="apps_store_page">应用商店页面</string>
+    <string name="apps_uninstall">卸载</string>
+    <string name="apps_uninstall_updates">卸载更新</string>
+    <string name="apps_system_info">应用信息</string>
+    <string name="apps_save_folder">APK 保存目录</string>
+    <string name="apps_save_folder_hint">内部存储中的文件夹（或以 / 开头的完整路径）</string>
+    <plurals name="apps_saving">
+        <item quantity="other">正在将 %1$d 个应用保存到 %2$s</item>
+    </plurals>
+    <string name="apps_usage_access_title">数据与缓存大小</string>
+    <string name="apps_usage_access_summary">Android 仅在授予使用情况访问权限后才提供其他应用的数据大小。未授予时仅显示 APK 大小。</string>
+    <string name="apps_usage_access_allow">允许</string>
+    <string name="apps_not_installed">此应用已卸载。</string>
+    <string name="apps_size_total">总计</string>
+    <string name="apps_size_app">应用</string>
+    <string name="apps_size_data">数据</string>
+    <string name="apps_size_cache">缓存</string>
+    <string name="apps_size_apk">APK 大小</string>
+    <string name="apps_split_apks">拆分 APK 文件</string>
+    <string name="apps_installed_on">安装时间</string>
+    <string name="apps_updated_on">更新时间</string>
+    <string name="apps_installer">安装来源</string>
+    <string name="apps_min_android">最低系统要求</string>
+    <string name="apps_target_android">目标系统版本</string>
+    <string name="apps_kind">类型</string>
+    <string name="apps_kind_user">用户应用</string>
+    <string name="apps_kind_system">系统应用</string>
+    <string name="apps_kind_updated_system">系统应用（已更新）</string>
+    <string name="apps_android_version">Android %1$s（API %2$d）</string>
+    <string name="apps_api_level">API %1$d</string>
+    <plurals name="apps_permissions">
+        <item quantity="other">%d 项权限</item>
+    </plurals>
+    <string name="apps_permission_granted">已授予</string>
+    <string name="apps_permission_denied">未授予</string>
+    <string name="apps_apk_invalid">Android 无法读取此 APK 文件。</string>
+    <string name="apps_apk_not_installed">未安装</string>
+    <string name="apps_apk_same_version">已安装此版本</string>
+    <string name="apps_apk_update">高于已安装版本 %1$s</string>
+    <string name="apps_apk_older">低于已安装版本 %1$s</string>
+    <string name="apps_install">安装</string>
+    <string name="apps_update">更新</string>
+    <string name="apps_reinstall">重新安装</string>
+    <string name="apps_installed_app">已安装的应用</string>
+    <string name="settings_viewer_apk">点击 APK 时</string>
+    <string name="settings_apk_details">先显示详情</string>
+    <string name="settings_apk_install">打开系统安装器</string>
+    <string name="settings_apk_open_with">询问打开方式</string>
+
+    <!-- Library -->
+    <string name="home_section_library">文件库</string>
+    <string name="library_images">图片</string>
+    <string name="library_audio">音频</string>
+    <string name="library_videos">视频</string>
+    <string name="library_documents">文档</string>
+    <string name="library_apks">APK</string>
+    <string name="library_archives">压缩包</string>
+    <string name="library_recent">最近文件</string>
+
+    <!-- Archives -->
+    <string name="action_extract">解压</string>
+    <string name="action_extract_dots">解压…</string>
+    <string name="action_extract_all">全部解压…</string>
+    <string name="action_compress">压缩</string>
+    <string name="action_compress_dots">压缩…</string>
+    <string name="action_browse_archive">浏览内容</string>
+    <string name="action_play">播放</string>
+    <string name="action_play_next">下一首播放</string>
+    <string name="action_add_to_queue">添加到队列</string>
+    <string name="archive_extract_title">解压压缩包</string>
+    <string name="archive_extract_destination">目标位置：%1$s</string>
+    <string name="archive_extract_into_folder">解压到新文件夹“%1$s”</string>
+    <string name="archive_extract_here">直接解压，不创建新文件夹</string>
+    <string name="archive_compress_title">压缩</string>
+    <string name="archive_compress_encrypt">使用密码保护</string>
+    <string name="archive_compress_encrypt_hint">AES-256 加密。文件名仍可见。</string>
+    <string name="archive_compress_format">格式</string>
+    <string name="archive_compress_level">压缩级别</string>
+    <string name="archive_compress_no_password">仅 ZIP 压缩包支持设置密码。</string>
+    <string name="archive_format_zip">ZIP (.zip)</string>
+    <string name="archive_format_7z">7-Zip (.7z)</string>
+    <string name="archive_format_tar">TAR，不压缩 (.tar)</string>
+    <string name="archive_format_tar_gz">TAR + gzip (.tar.gz)</string>
+    <string name="archive_format_tar_bz2">TAR + bzip2 (.tar.bz2)</string>
+    <string name="archive_format_tar_xz">TAR + xz (.tar.xz)</string>
+    <string name="archive_level_store">仅存储（不压缩）</string>
+    <string name="archive_level_fastest">最快</string>
+    <string name="archive_level_fast">快速</string>
+    <string name="archive_level_normal">标准</string>
+    <string name="archive_level_maximum">极限</string>
+    <string name="settings_section_compress">压缩</string>
+    <string name="settings_compress_format">默认压缩格式</string>
+    <string name="settings_compress_level">默认压缩级别</string>
+    <string name="archive_password_title">需要密码</string>
+    <string name="archive_password">密码</string>
+    <string name="archive_password_show">显示密码</string>
+    <string name="archive_password_hide">隐藏密码</string>
+    <string name="archive_password_wrong">密码错误</string>
+    <string name="archive_unlock">解锁</string>
+    <string name="archive_locked">此压缩包受密码保护。</string>
+    <string name="archive_enter_password">输入密码</string>
+    <string name="archive_unsupported">无法打开此压缩包。暂不支持 RAR5 格式。</string>
+    <string name="ops_extract">正在解压 %1$s</string>
+    <string name="ops_extract_done">已解压 %1$s</string>
+    <plurals name="ops_compress">
+        <item quantity="other">正在压缩 %d 个项目</item>
+    </plurals>
+    <plurals name="ops_compress_done">
+        <item quantity="other">已压缩 %d 个项目</item>
+    </plurals>
+
+    <!-- Picker / Save to -->
+    <string name="external_pick_file">选择文件</string>
+    <string name="external_pick_files">选择多个文件</string>
+    <string name="external_select">选择</string>
+    <string name="external_no_matching">此处没有符合要求类型的文件</string>
+    <string name="external_pick_failed">无法提供此文件</string>
+    <string name="external_save_label">保存到 File Explorer</string>
+    <string name="external_save_to">保存到</string>
+    <string name="external_save_here">保存到此处</string>
+    <plurals name="external_save_count">
+        <item quantity="other">待保存 %d 个文件</item>
+    </plurals>
+    <string name="external_save_read_only">无法在此处保存文件</string>
+    <string name="external_saving_to">正在保存到 %1$s</string>
+    <string name="external_saved">已保存</string>
+    <string name="external_save_failed">无法保存</string>
+    <string name="external_shared_text_name">分享的文本</string>
+    <plurals name="ops_import">
+        <item quantity="other">正在保存 %d 个文件</item>
+    </plurals>
+    <plurals name="ops_import_done">
+        <item quantity="other">已保存 %d 个文件</item>
+    </plurals>
+
+    <!-- Player -->
+    <string name="player_play">播放</string>
+    <string name="player_pause">暂停</string>
+    <string name="player_next">下一个</string>
+    <string name="player_previous">上一个</string>
+    <plurals name="player_rewind">
+        <item quantity="other">快退 %d 秒</item>
+    </plurals>
+    <plurals name="player_forward">
+        <item quantity="other">快进 %d 秒</item>
+    </plurals>
+    <string name="player_close">停止播放</string>
+    <string name="player_queue">播放队列</string>
+    <string name="player_queue_remove">从队列中移除</string>
+    <string name="player_queue_reorder">拖动以调整顺序</string>
+    <string name="player_tracks">音轨与字幕</string>
+    <string name="player_tracks_audio">音轨</string>
+    <string name="player_tracks_subtitles">字幕</string>
+    <string name="player_tracks_off">关闭</string>
+    <string name="player_track_mono">单声道</string>
+    <string name="player_track_stereo">立体声</string>
+    <string name="player_track_number">轨道 %1$d</string>
+    <string name="player_popup">小窗播放</string>
+    <string name="player_sound_only">仅音频</string>
+    <string name="player_mode">播放模式：%1$s</string>
+    <string name="player_mode_choose">选择播放模式</string>
+    <string name="player_shuffle_on">随机播放已开启</string>
+    <string name="player_shuffle_off">随机播放已关闭</string>
+    <string name="player_speed">播放速度</string>
+    <string name="player_speed_value">%1$s×</string>
+    <string name="player_sleep_timer">睡眠定时器</string>
+    <plurals name="player_sleep_minutes">
+        <item quantity="other">%d 分钟</item>
+    </plurals>
+    <string name="player_sleep_end_of_item">当前项目播完后</string>
+    <string name="player_sleep_remaining">%1$s 后暂停</string>
+    <string name="player_sleep_end_active">当前项目播完后暂停</string>
+    <string name="player_sleep_cancel">关闭定时器</string>
+    <string name="player_brightness">亮度</string>
+    <string name="player_volume">音量</string>
+    <string name="player_error">无法播放此文件</string>
+    <string name="player_error_unsupported">播放器不支持此格式</string>
+    <string name="player_error_damaged">文件似乎已损坏</string>
+    <string name="player_error_not_found">文件已不存在</string>
+    <string name="player_error_no_permission">无法读取此文件</string>
+    <string name="player_error_network">无法连接到服务器</string>
+    <string name="player_error_other">播放时发生错误</string>
+    <string name="player_skip">跳至下一个</string>
+    <string name="player_info">媒体信息</string>
+    <string name="media_info_unreadable">无法读取此文件的内容</string>
+    <string name="media_info_general">文件</string>
+    <string name="media_info_name">名称</string>
+    <string name="media_info_container">格式</string>
+    <string name="media_info_duration">时长</string>
+    <string name="media_info_overall_bitrate">总码率</string>
+    <string name="media_info_video">视频</string>
+    <string name="media_info_audio">音频</string>
+    <string name="media_info_subtitles">字幕</string>
+    <string name="media_info_track_title">%1$s %2$d</string>
+    <string name="media_info_playing">%1$s · 播放中</string>
+    <string name="media_info_codec">编解码器</string>
+    <string name="media_info_profile">配置文件</string>
+    <string name="media_info_resolution">分辨率</string>
+    <string name="media_info_frame_rate">帧率</string>
+    <string name="media_info_frame_rate_value">%1$s fps</string>
+    <string name="media_info_bitrate">码率</string>
+    <string name="media_info_dynamic_range">动态范围</string>
+    <string name="media_info_color">色彩</string>
+    <string name="media_info_rotation">旋转角度</string>
+    <string name="media_info_channels">声道</string>
+    <string name="media_info_sample_rate">采样率</string>
+    <string name="media_info_bit_depth">位深度</string>
+    <string name="media_info_bit_depth_value">%1$d 位</string>
+    <string name="media_info_language">语言</string>
+    <string name="media_info_label">标签</string>
+    <string name="media_info_decoder">解码器</string>
+    <string name="media_info_tags">元数据标签</string>
+    <string name="media_info_cover">封面</string>
+    <string name="media_info_recorded">录制时间</string>
+    <string name="tag_title">标题</string>
+    <string name="tag_artist">艺术家</string>
+    <string name="tag_album">专辑</string>
+    <string name="tag_album_artist">专辑艺术家</string>
+    <string name="tag_composer">作曲家</string>
+    <string name="tag_genre">流派</string>
+    <string name="tag_date">日期</string>
+    <string name="tag_track">曲目</string>
+    <string name="tag_disc">光盘</string>
+    <string name="tag_comment">备注</string>
+    <string name="tag_encoder">编码器</string>
+    <string name="tag_copyright">版权</string>
+    <string name="tag_publisher">发行商</string>
+    <string name="tag_bpm">BPM</string>
+    <string name="tag_lyrics">歌词</string>
+    <string name="play_mode_one">单曲播放后停止</string>
+    <string name="play_mode_queue">队列播完后停止</string>
+    <string name="play_mode_repeat_one">单曲循环</string>
+    <string name="play_mode_repeat_queue">列表循环</string>
+
+    <!-- Player settings -->
+    <string name="settings_player">播放器</string>
+    <string name="settings_player_summary">播放、小窗和手势</string>
+    <string name="settings_player_section_playback">播放</string>
+    <string name="settings_player_section_video">视频</string>
+    <string name="settings_player_section_data">已保存的数据</string>
+    <string name="settings_player_mode">播放模式</string>
+    <string name="settings_player_close_finished">播放完成后关闭播放器</string>
+    <string name="settings_player_close_finished_summary">“单曲播放后停止”或“队列播完后停止”到达末尾时，直接停止播放而不停留在暂停状态</string>
+    <string name="settings_player_shuffle">随机播放</string>
+    <string name="settings_player_queue">播放队列</string>
+    <string name="settings_player_queue_same">文件夹中同类型的文件</string>
+    <string name="settings_player_queue_all">文件夹中的所有音频和视频</string>
+    <string name="settings_player_queue_none">仅当前打开的文件</string>
+    <string name="settings_player_resume">断点续播</string>
+    <string name="settings_player_resume_off">从不</string>
+    <string name="settings_player_resume_videos">仅视频</string>
+    <string name="settings_player_resume_all">视频和音频</string>
+    <string name="settings_player_seek_step">快进/快退步长</string>
+    <plurals name="settings_player_seconds">
+        <item quantity="other">%d 秒</item>
+    </plurals>
+    <string name="settings_player_open_for_audio">播放音频时打开完整播放器</string>
+    <string name="settings_player_open_for_audio_summary">关闭时音频仅通过迷你播放器播放</string>
+    <string name="settings_player_pause_disconnect">耳机断开时暂停</string>
+    <string name="settings_player_pause_disconnect_summary">蓝牙设备断开时也会暂停</string>
+    <string name="settings_player_background_video">视频后台播放</string>
+    <string name="settings_player_background_video_summary">锁屏或应用退到后台时继续播放声音</string>
+    <string name="settings_player_keep_video_decoding">保持视频画面解码</string>
+    <string name="settings_player_keep_video_decoding_summary">后台或仅音频模式切回视频时不会卡顿，但会增加耗电</string>
+    <string name="settings_player_auto_pip">离开应用时自动开启小窗</string>
+    <string name="settings_player_auto_pip_summary">返回桌面时，正在播放的视频以小窗口继续播放</string>
+    <string name="settings_player_pip_sound_only">小窗中显示“仅音频”按钮</string>
+    <string name="settings_player_pip_sound_only_summary">关闭小窗并继续播放声音</string>
+    <string name="settings_player_back_action">视频播放器返回键行为</string>
+    <string name="settings_player_back_stop">停止播放视频</string>
+    <string name="settings_player_back_popup">在小窗中继续播放</string>
+    <string name="settings_player_back_audio">切换为仅音频继续播放</string>
+    <string name="settings_player_gestures">滑动手势</string>
+    <string name="settings_player_gestures_summary">左侧调亮度，右侧调音量，左右滑动调进度</string>
+    <string name="settings_player_controls_on_open">打开视频时显示控制栏</string>
+    <string name="settings_player_controls_on_open_summary">关闭时直接播放不显示控制栏，轻触屏幕可呼出</string>
+    <string name="settings_player_clear_positions">清除播放进度记录</string>
+    <string name="settings_player_clear_positions_summary">所有文件都将重新从头开始播放</string>
+    <string name="settings_player_positions_cleared">已清除播放进度记录</string>
+
+    <!-- Remote connections -->
+    <string name="home_section_network">网络</string>
+    <string name="home_add_connection">添加连接</string>
+    <string name="action_edit">编辑</string>
+    <string name="action_duplicate">创建副本</string>
+    <string name="action_save">保存</string>
+    <string name="action_retry">重试</string>
+    <string name="connection_new">新建连接</string>
+    <string name="connection_edit">编辑连接</string>
+    <string name="connection_protocol_smb">SMB</string>
+    <string name="connection_protocol_ftp">FTP</string>
+    <string name="connection_protocol_sftp">SFTP</string>
+    <string name="connection_protocol_webdav">WebDAV</string>
+    <string name="connection_label">显示名称</string>
+    <string name="connection_label_hint">可选，留空则显示主机地址</string>
+    <string name="connection_host">主机</string>
+    <string name="connection_find_servers">在局域网中查找</string>
+    <string name="connection_found_title">当前网络中的服务器</string>
+    <string name="connection_found_again">重新搜索</string>
+    <string name="connection_found_none">未找到服务器。您仍可通过输入地址直接连接。</string>
+    <string name="connection_host_hint">服务器名称或 IP 地址</string>
+    <string name="connection_host_hint_webdav">服务器名称或完整地址（https://cloud.example.com/remote.php/dav/files/name）</string>
+    <string name="connection_webdav_https">HTTPS</string>
+    <string name="connection_webdav_https_summary">加密连接（端口 443）；关闭则使用明文 HTTP（端口 80）</string>
+    <string name="connection_port">端口</string>
+    <string name="connection_port_default">默认：%1$d</string>
+    <string name="connection_path">文件夹</string>
+    <string name="connection_path_hint_smb">共享名/文件夹，留空则列出所有共享</string>
+    <string name="connection_path_hint">留空：登录后进入的默认文件夹</string>
+    <string name="connection_path_hint_webdav">地址下方的起始文件夹</string>
+    <string name="connection_anonymous_smb">访客访问</string>
+    <string name="connection_anonymous_ftp">匿名登录</string>
+    <string name="connection_username">用户名</string>
+    <string name="connection_password">密码</string>
+    <string name="connection_password_optional">密码（使用密钥时可选）</string>
+    <string name="connection_domain">域</string>
+    <string name="connection_domain_hint">通常留空</string>
+    <string name="connection_smb_version">SMB 版本</string>
+    <string name="connection_smb_auto">自动</string>
+    <string name="connection_smb_2">仅 SMB 2</string>
+    <string name="connection_smb_3">仅 SMB 3</string>
+    <string name="connection_ftp_security">加密方式</string>
+    <string name="connection_ftp_none">无（明文 FTP）</string>
+    <string name="connection_ftp_explicit">显式 TLS（FTPES）</string>
+    <string name="connection_ftp_implicit">隐式 TLS（FTPS）</string>
+    <string name="connection_ftp_passive">被动模式</string>
+    <string name="connection_ftp_passive_summary">大多数路由器和防火墙环境下需要开启</string>
+    <string name="connection_ftp_encoding">文件名编码</string>
+    <string name="connection_ftp_encoding_hint">留空：自动（UTF-8）</string>
+    <string name="connection_private_key">私钥</string>
+    <string name="connection_key_none">无密钥，使用密码登录</string>
+    <string name="connection_key_loaded">已导入密钥</string>
+    <string name="connection_key_import">导入密钥文件</string>
+    <string name="connection_key_remove">移除密钥</string>
+    <string name="connection_key_invalid">该文件不是有效的私钥</string>
+    <string name="connection_key_passphrase">密钥口令（如果密钥已加密）</string>
+    <string name="connection_advanced">高级</string>
+    <string name="connection_trusted">已信任的服务器身份</string>
+    <string name="connection_trusted_forget">忘记</string>
+    <string name="connection_test">测试连接</string>
+    <string name="connection_testing">正在连接…</string>
+    <string name="connection_test_ok">连接成功</string>
+    <string name="connection_delete_title">删除 %1$s？</string>
+    <string name="connection_delete_text">仅删除已保存的连接配置，不会删除服务器上的任何内容。</string>
+    <string name="connection_trust_title">信任此服务器？</string>
+    <string name="connection_trust_new">%1$s 的身份指纹如下所示。如不确定，请与服务器显示的指纹进行核对。</string>
+    <string name="connection_trust_changed">自上次连接以来，%1$s 的身份发生了变化。重装服务器后可能出现此情况，但也可能意味着连接正遭到拦截。</string>
+    <string name="connection_trust_accept">信任</string>
+    <string name="error_remote_auth_credentials">登录失败：用户名或密码错误</string>
+    <string name="error_remote_auth">登录失败：%1$s</string>
+    <string name="error_remote_unreachable">无法连接到服务器：%1$s</string>
+    <string name="error_remote_untrusted">需要先确认服务器身份</string>
+    <string name="error_access_denied">拒绝访问</string>
+    <string name="error_not_found">未找到</string>
+    <string name="permission_local_network_denied">没有“本地网络”权限，无法访问局域网内的服务器</string>
+    <string name="remote_downloading">正在下载…</string>
+    <string name="remote_upload_done">已将 %1$s 的更改保存到服务器</string>
+    <string name="remote_upload_failed">无法将 %1$s 保存到服务器：%2$s</string>
+    <string name="settings_section_thumbnails">缩略图</string>
+    <string name="settings_thumbnails_summary">哪些文件显示预览而不是图标</string>
+    <string name="settings_thumbnails_show">显示缩略图</string>
+    <string name="settings_thumbnails_show_summary">控制默认视图中所有文件夹的缩略图开关；单个文件夹可在其视图选项中单独设置</string>
+    <string name="settings_section_thumbnail_types">为以下类型显示缩略图</string>
+    <string name="settings_thumbnails_images">照片与图片</string>
+    <string name="settings_thumbnails_images_summary">图片的缩略预览</string>
+    <string name="settings_thumbnails_videos">视频</string>
+    <string name="settings_thumbnails_videos_summary">视频画面帧</string>
+    <string name="settings_thumbnails_audio">音乐</string>
+    <string name="settings_thumbnails_audio_summary">歌曲内嵌或文件夹中的专辑封面</string>
+    <string name="settings_thumbnails_pdf">PDF 文档</string>
+    <string name="settings_thumbnails_pdf_summary">文档首页预览</string>
+    <string name="settings_thumbnails_documents">电子书与办公文档</string>
+    <string name="settings_thumbnails_documents_summary">EPUB 封面或办公文档自带的预览图</string>
+    <string name="settings_thumbnails_apk">应用安装包（APK）</string>
+    <string name="settings_thumbnails_apk_summary">应用图标</string>
+    <string name="settings_thumbnails_app_folders">应用文件夹</string>
+    <string name="settings_thumbnails_app_folders_summary">在 Android/data 或 /data/data 中的文件夹上显示所属应用图标</string>
+    <string name="settings_viewer_network_thumbnails">网络共享预览图</string>
+    <string name="settings_viewer_network_thumbnails_summary">生成图片缩略图会下载每张图片；网络较慢时建议关闭</string>
+    <string name="settings_network_folder_counts">统计网络共享文件夹项目数</string>
+    <string name="settings_network_folder_counts_summary">额外列出每个显示的文件夹以统计项目数；在较慢的服务器上可能耗时较长</string>
+    <string name="settings_network_folder_count_limit">单个文件夹超时上限</string>
+
+    <!-- Network access (FTP / web server) -->
+    <string name="server_title">局域网访问</string>
+    <string name="server_title_short">电脑访问</string>
+    <string name="tile_server_on">开启</string>
+    <string name="tile_server_off">关闭</string>
+    <string name="tile_server_starting">正在启动…</string>
+    <string name="web_language">zh-CN</string>
+    <string name="web_home">主页</string>
+    <string name="web_upload">上传</string>
+    <string name="web_new_folder">新建文件夹</string>
+    <string name="web_download">下载</string>
+    <string name="web_download_zip">打包下载 ZIP</string>
+    <string name="web_rename">重命名</string>
+    <string name="web_delete">删除</string>
+    <string name="web_select_all">全选</string>
+    <string name="web_name">名称</string>
+    <string name="web_size">大小</string>
+    <string name="web_modified">修改时间</string>
+    <string name="web_empty">此文件夹为空</string>
+    <string name="web_drop">拖放文件到此处上传</string>
+    <string name="web_open_failed">无法打开文件夹：%1$s</string>
+    <string name="web_folder_name">文件夹名称</string>
+    <string name="web_new_name">新名称</string>
+    <string name="web_delete_one">永久删除“%1$s”？</string>
+    <string name="web_trash_one">将“%1$s”移至回收站？</string>
+    <string name="web_replace">“%1$s”已存在，是否替换？</string>
+    <string name="web_already_exists">已存在</string>
+    <string name="web_failed">失败（%1$s）</string>
+    <string name="web_connection_lost">连接已断开</string>
+    <string name="web_close">关闭</string>
+    <string name="web_open_anyway">仍然打开</string>
+    <string name="web_no_preview">%1$s · 您的浏览器无法预览此文件。</string>
+    <plurals name="web_delete_many">
+        <item quantity="other">永久删除 %1$d 个项目？</item>
+    </plurals>
+    <plurals name="web_trash_many">
+        <item quantity="other">将 %1$d 个项目移至回收站？</item>
+    </plurals>
+    <string name="server_recycle_bin">删除时移至回收站</string>
+    <string name="server_recycle_bin_summary">从电脑删除的文件可在此处还原（仅限本机文件夹）</string>
+    <string name="server_view_in_browser">在浏览器中直接打开文件</string>
+    <string name="server_view_in_browser_summary">网页在独立地址显示文件而不是直接下载；可按 Ctrl+S 保存</string>
+    <string name="server_on">开启</string>
+    <string name="server_off">关闭</string>
+    <string name="server_status_running">共享已开启</string>
+    <string name="server_status_stopped">共享已关闭</string>
+    <string name="server_status_folder">文件夹：%1$s</string>
+    <string name="server_explanation">同一 Wi-Fi 下（或连接本机热点）的电脑和手机可通过网页浏览器或 FTP 客户端访问此文件夹。</string>
+    <string name="server_start">启动</string>
+    <string name="server_stop">停止</string>
+    <string name="server_starting">正在启动…</string>
+    <string name="server_none_enabled">请在下方开启 FTP 或网页服务器。</string>
+    <string name="server_no_network">未连接 Wi-Fi。请连接到 Wi-Fi 网络或开启热点。</string>
+    <string name="server_copy_address">复制地址</string>
+    <string name="server_login">用户名：%1$s · 密码：%2$s</string>
+    <string name="server_login_none">无需登录</string>
+    <string name="server_read_only_active">只读模式：其他设备无法修改任何内容。</string>
+    <string name="server_error_port">端口 %1$d 已被占用，请在下方更换端口。</string>
+    <string name="server_error">无法启动：%1$s</string>
+    <string name="server_section_servers">服务器</string>
+    <string name="server_ftp">FTP 服务器</string>
+    <string name="server_ftp_summary">适用于文件管理器和 FTP 客户端（如 Windows 资源管理器、FileZilla）</string>
+    <string name="server_ftp_port">FTP 端口</string>
+    <string name="server_http">网页服务器</string>
+    <string name="server_http_summary">在任意网页浏览器中浏览、下载和上传文件</string>
+    <string name="server_http_port">网页服务器端口</string>
+    <string name="server_port_range">介于 %1$d 和 %2$d 之间</string>
+    <string name="server_port_taken">另一项服务器正在使用此端口</string>
+    <string name="server_section_access">访问权限</string>
+    <string name="server_root">共享文件夹</string>
+    <string name="server_root_hint">如需共享其他文件夹，请打开它并在菜单中选择“在局域网中共享”。</string>
+    <string name="server_read_only">只读</string>
+    <string name="server_read_only_summary">其他设备仅可查看和下载</string>
+    <string name="server_show_hidden">显示隐藏文件</string>
+    <string name="server_follow_links">跟随指向外部的链接</string>
+    <string name="server_follow_links_summary">允许访问指向共享文件夹之外的符号链接目标</string>
+    <string name="file_link">链接</string>
+    <string name="props_link_target">链接目标</string>
+    <string name="props_link_target_unknown">未知</string>
+    <string name="server_anonymous">允许无密码访问</string>
+    <string name="server_anonymous_summary">同一网络中的任何人均可连接</string>
+    <string name="server_username">用户名</string>
+    <string name="server_password">密码</string>
+    <string name="server_password_generate">生成新密码</string>
+    <string name="server_section_behavior">行为</string>
+    <string name="server_stay_awake">息屏时保持可访问</string>
+    <string name="server_stay_awake_summary">共享期间保持 Wi-Fi 和处理器唤醒，会增加耗电。</string>
+    <string name="server_share_folder">在局域网中共享</string>
+    <string name="server_channel">局域网访问</string>
+    <string name="server_notification_title">正在局域网中共享文件</string>
+
+    <!-- Storage tools -->
+    <string name="storage_tools">存储工具</string>
+    <string name="storage_tools_subtitle">存储分析、大文件、重复文件</string>
+    <string name="storage_tools_location">位置</string>
+    <string name="storage_tools_tools">工具</string>
+    <string name="storage_analysis">存储分析</string>
+    <string name="storage_analysis_desc">按文件夹查看空间占用情况</string>
+    <string name="storage_large_files">大文件</string>
+    <string name="storage_large_files_desc">查找该位置中体积最大的文件</string>
+    <string name="storage_scanning">正在扫描…</string>
+    <string name="storage_scan_progress">%1$s · %2$s</string>
+    <string name="storage_scan_failed">无法扫描此位置</string>
+    <string name="storage_rescan">重新扫描</string>
+    <string name="storage_show_chart">环形图</string>
+    <string name="storage_chart">按大小显示的文件夹内容环形图</string>
+    <string name="storage_chart_up">点击返回上一级</string>
+    <string name="storage_open_in_browser">在文件浏览器中打开</string>
+    <string name="storage_analyze_folder">分析此文件夹</string>
+    <string name="storage_show_in_folder">在文件夹中显示</string>
+    <string name="action_open">打开</string>
+    <string name="storage_tab_contents">内容</string>
+    <string name="storage_tab_types">文件类型</string>
+    <string name="storage_folder_empty">这里没有任何内容</string>
+    <string name="storage_no_files">没有此类型的文件</string>
+    <string name="storage_part_files">已找到的文件</string>
+    <string name="storage_part_other">系统、应用及无法读取的文件夹</string>
+    <string name="storage_part_free">可用</string>
+    <string name="storage_moved_to_trash">已移至回收站</string>
+    <string name="storage_filter_other">其他</string>
+    <string name="storage_kind_pdf">PDF</string>
+    <string name="storage_kind_text">文本</string>
+    <string name="storage_kind_document">文档</string>
+    <string name="storage_kind_spreadsheet">电子表格</string>
+    <string name="storage_kind_presentation">演示文稿</string>
+    <string name="storage_kind_code">代码</string>
+    <plurals name="storage_files"><item quantity="other">%s 个文件</item></plurals>
+    <plurals name="storage_folders"><item quantity="other">%s 个文件夹</item></plurals>
+    <plurals name="storage_unreadable"><item quantity="other">有 %d 个文件夹无法读取，其内容未计入</item></plurals>
+    <plurals name="storage_show_count"><item quantity="other">显示 %d 个文件</item></plurals>
+    <string name="storage_duplicates">重复文件</string>
+    <string name="storage_duplicates_desc">按文件内容比对重复存储的文件</string>
+    <string name="storage_just_now">刚刚</string>
+    <string name="storage_scanned_at">扫描于 %s</string>
+    <string name="storage_scan_kept">扫描于 %s，正在复用上次结果</string>
+    <string name="storage_outdated">自上次扫描（%s）以来此处文件已发生变更，结果可能不够准确。</string>
+    <string name="storage_dup_none">未发现重复文件</string>
+    <string name="storage_dup_freeable">可释放 %s</string>
+    <string name="storage_dup_candidates">正在查找可能相同的文件…</string>
+    <string name="storage_dup_comparing">正在比对文件内容…</string>
+    <string name="storage_dup_progress">%1$s / %2$s 个文件 · %3$s / %4$s</string>
+    <string name="storage_dup_keep_one">每组重复文件至少保留一份</string>
+    <string name="storage_dup_keep_oldest">保留最旧，选中其余</string>
+    <string name="storage_dup_keep_newest">保留最新，选中其余</string>
+    <string name="storage_dup_clear">清除选择</string>
+    <string name="storage_dup_all_sizes">包含任意大小的文件</string>
+    <string name="storage_dup_min_size">跳过小于 %s 的文件</string>
+    <plurals name="storage_dup_groups"><item quantity="other">%d 组重复文件</item></plurals>
+    <plurals name="storage_dup_copies"><item quantity="other">%1$d 份，每份 %2$s</item></plurals>
+    <plurals name="storage_dup_selected"><item quantity="other">已选择 %d 项</item></plurals>
+    <plurals name="storage_minutes_ago"><item quantity="other">%d 分钟前</item></plurals>
+    <plurals name="storage_hours_ago"><item quantity="other">%d 小时前</item></plurals>
+    <plurals name="storage_days_ago"><item quantity="other">%d 天前</item></plurals>
+
+    <!-- Built-in viewers -->
+    <string name="viewer_text_editor">文本编辑器</string>
+    <string name="viewer_image_viewer">图片查看器</string>
+    <string name="viewer_player">播放器</string>
+    <string name="viewer_hex_editor">十六进制编辑器</string>
+    <string name="settings_section_system_viewers">向其他应用提供</string>
+    <string name="settings_system_viewers_summary">允许其他应用使用 File Explorer 的内置查看器打开文件（显示在其“打开方式”列表中）</string>
+    <string name="open_with_built_in">File Explorer</string>
+    <string name="open_with_other_apps">其他应用</string>
+    <string name="action_ok">确定</string>
+    <string name="action_done">完成</string>
+
+    <!-- Text editor -->
+    <string name="editor_saved">已保存</string>
+    <string name="editor_save_failed">无法保存：%1$s</string>
+    <string name="editor_load_failed">无法打开文件：%1$s</string>
+    <string name="editor_read_failed">无法读取文件：%1$s</string>
+    <string name="editor_unmappable">“%1$s”无法以 %2$s 编码保存</string>
+    <string name="editor_use_utf8">以 UTF-8 保存</string>
+    <string name="editor_read_only">只读</string>
+    <string name="editor_undo">撤销</string>
+    <string name="editor_redo">重做</string>
+    <string name="editor_save">保存</string>
+    <string name="editor_discard">放弃</string>
+    <string name="editor_find">查找</string>
+    <string name="editor_find_exact">查找（区分大小写）</string>
+    <string name="editor_find_replace">查找与替换</string>
+    <string name="editor_replace">替换</string>
+    <string name="editor_replace_all">全部替换</string>
+    <string name="editor_replace_with">替换为</string>
+    <string name="editor_match_case">区分大小写</string>
+    <string name="editor_previous">上一个</string>
+    <string name="editor_next">下一个</string>
+    <string name="editor_go_to_line">跳转到指定行</string>
+    <string name="editor_line">行号</string>
+    <string name="editor_go">跳转</string>
+    <string name="editor_word_wrap">自动换行</string>
+    <string name="editor_line_numbers">显示行号</string>
+    <string name="editor_font_size">字号 %1$d</string>
+    <string name="editor_encoding">编码</string>
+    <string name="editor_encoding_windows">Windows-1252（西欧）</string>
+    <string name="editor_encoding_help">重新打开：按此编码重新读取文件。转换：保留当前文本并按此编码保存。</string>
+    <string name="editor_encoding_help_dirty">重新打开：按此编码重新读取文件（将丢失未保存的更改）。转换：保留当前文本并按此编码保存。</string>
+    <string name="editor_reopen">重新打开</string>
+    <string name="editor_convert">转换</string>
+    <string name="editor_line_endings">换行符</string>
+    <string name="editor_open_hex">在十六进制编辑器中打开</string>
+    <string name="editor_open_anyway">仍然打开</string>
+    <string name="editor_binary">此文件似乎不是文本文件。</string>
+    <string name="editor_too_large">过大的 UTF-16 文件（此文件大小为 %1$s）无法作为文本显示。十六进制编辑器可查看任意大小的文件。</string>
+    <string name="editor_indexing">正在读取行… %1$d%%</string>
+    <string name="editor_malformed">部分字节不符合 %1$s 编码，已显示为 �。保存后将会替换这些字节。</string>
+    <string name="editor_unsaved_title">未保存的更改</string>
+    <string name="editor_unsaved_text">是否保存对 %1$s 的更改？</string>
+
+    <!-- Hex editor -->
+    <string name="hex_edit">编辑</string>
+    <string name="hex_stop_editing">停止编辑</string>
+    <string name="hex_go_to">跳转到偏移量</string>
+    <string name="hex_offset_hint">偏移量（十六进制，或末尾加小数点表示十进制）</string>
+    <string name="hex_open_text">在文本编辑器中打开</string>
+    <string name="hex_type_text">输入文本</string>
+    <string name="hex_type_text_hint">从选中的字节开始覆盖</string>
+    <string name="hex_tap_byte">点击字节查看其值</string>
+    <string name="hex_find_text">文本</string>
+    <string name="hex_find_hex">十六进制</string>
+    <string name="hex_find_text_hint">要查找的文本</string>
+    <string name="hex_find_hex_hint">字节序列，如 4F 6B</string>
+    <string name="hex_not_found">未找到</string>
+    <string name="hex_invalid">请输入成对的十六进制数字</string>
+    <string name="backup_legacy_connections">此旧版备份不包含连接 ID。为避免打开错误的服务器，将跳过其中的远程书签和文件夹引用。</string>
+    <string name="external_conflict_title">服务器上的“%1$s”已被修改</string>
+    <string name="external_conflict_text">自您打开此文件后，服务器上的副本已被修改或删除，因此未上传您编辑的版本。编辑后的文件仍保留在本机上。</string>
+    <string name="external_conflict_keep_both">保留两者</string>
+    <string name="external_conflict_overwrite">替换服务器上的文件</string>
+    <string name="external_conflict_discard">放弃我的更改</string>
+    <string name="external_conflict_later">稍后决定</string>
+    <string name="external_edited_name">%1$s（已编辑）</string>
+    <string name="external_edited_name_numbered">%1$s（已编辑 %2$d）</string>
+    <string name="settings_cache_unsaved_title">有未上传的更改</string>
+    <plurals name="settings_cache_unsaved">
+        <item quantity="other">有 %d 个已编辑文件的更改尚未上传到服务器。是否一并删除？</item>
+    </plurals>
+    <string name="settings_cache_unsaved_delete">一并删除</string>
+    <string name="settings_cache_unsaved_keep">保留</string>
+</resources>

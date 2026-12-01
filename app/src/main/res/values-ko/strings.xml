@@ -1,0 +1,1202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">File Explorer</string>
+
+    <!-- Common -->
+    <string name="action_back">뒤로</string>
+    <string name="action_settings">설정</string>
+    <string name="action_cancel">취소</string>
+    <string name="action_create">만들기</string>
+    <string name="action_rename">이름 바꾸기</string>
+    <string name="action_delete">삭제</string>
+    <string name="action_reset">초기화</string>
+    <string name="action_refresh">새로고침</string>
+    <string name="action_more">옵션 더보기</string>
+    <string name="action_more_short">더보기</string>
+
+    <!-- Home -->
+    <string name="home_section_storage">저장공간</string>
+    <string name="home_section_folders">폴더</string>
+    <!-- File sizes in binary units; %1$s is the number -->
+    <string name="size_bytes">%1$s B</string>
+    <string name="size_kib">%1$s KiB</string>
+    <string name="size_mib">%1$s MiB</string>
+    <string name="size_gib">%1$s GiB</string>
+    <string name="size_tib">%1$s TiB</string>
+    <string name="size_pib">%1$s PiB</string>
+    <string name="home_storage_free">%2$s 중 %1$s 사용 가능</string>
+    <!-- Free space line of a USB drive or SD card followed by its file system, e.g. "12 GB free of 31 GB · FAT32" -->
+    <string name="home_storage_with_fs">%1$s · %2$s</string>
+    <string name="home_system_root">시스템 루트</string>
+    <string name="home_edit_layout">홈 화면 편집</string>
+    <string name="home_layout_reset_title">홈 화면을 초기화할까요?</string>
+    <string name="home_layout_reset_text">기본 카테고리와 항목이 원래 순서대로 복원됩니다. 직접 만든 카테고리는 삭제됩니다.</string>
+    <string name="home_remove_entry">홈 화면에서 %1$s 제거</string>
+    <string name="home_add_to">%1$s에 추가</string>
+    <string name="home_add_nothing">모든 항목이 이미 홈 화면에 있습니다. 제거한 항목이 여기에 표시됩니다.</string>
+    <string name="home_new_category">새 카테고리</string>
+    <string name="home_rename_category">카테고리 이름 바꾸기</string>
+    <string name="home_delete_category">카테고리 삭제</string>
+    <string name="home_move_category">카테고리 이동</string>
+    <string name="home_category_name">이름</string>
+    <string name="home_category_name_default">원래 이름을 사용하려면 비워 두세요.</string>
+    <string name="home_delete_category_title">“%1$s” 카테고리를 삭제할까요?</string>
+    <plurals name="home_delete_category_text">
+        <item quantity="other">포함된 항목 %1$d개가 홈 화면에서 제거됩니다. 어느 카테고리에서나 + 버튼으로 다시 추가할 수 있습니다.</item>
+    </plurals>
+    <string name="home_permission_title">저장공간 접근 권한 필요</string>
+    <string name="home_permission_text">모든 파일을 탐색하고 관리하려면 File Explorer에 이 기기의 모든 파일 접근 권한을 허용해 주세요.</string>
+    <string name="home_permission_grant">권한 허용</string>
+    <string name="home_folder_download">다운로드</string>
+    <string name="home_folder_dcim">카메라</string>
+    <string name="home_folder_pictures">사진</string>
+    <string name="home_folder_music">음악</string>
+    <string name="home_folder_movies">동영상</string>
+    <string name="home_folder_documents">문서</string>
+
+    <!-- Browser -->
+    <string name="browser_view_options">보기 옵션</string>
+    <string name="browser_new_folder">새 폴더</string>
+    <string name="browser_new_file">새 파일</string>
+    <string name="browser_empty">이 폴더는 비어 있습니다</string>
+    <string name="browser_error_not_found">이 폴더는 더 이상 존재하지 않습니다</string>
+    <string name="browser_error_volume_removed">저장 장치가 분리되었습니다. 다시 연결되면 이 폴더가 열립니다.</string>
+    <string name="browser_error_access_denied">이 폴더를 열 수 없습니다</string>
+    <string name="browser_error_restricted_hint">Android에서 다른 앱의 데이터 폴더 접근을 제한하고 있습니다.</string>
+    <string name="elevated_set_up">Shizuku 또는 루트로 열기</string>
+    <string name="backup_title">백업 및 복원</string>
+    <string name="backup_summary">설정, 연결, 북마크를 파일로 저장</string>
+    <string name="backup_intro">백업 파일에는 모든 설정, 연결, 북마크, 개별 폴더의 보기 옵션, “연결 프로그램”에서 선택한 앱이 포함됩니다. 이 기기나 다른 기기에서 복원할 수 있습니다.</string>
+    <string name="backup_save">백업 저장</string>
+    <string name="backup_save_summary">원하는 위치에 파일로 저장</string>
+    <string name="backup_restore">백업 복원</string>
+    <string name="backup_restore_summary">백업 파일에서 복원</string>
+    <string name="backup_password_explained">연결 비밀번호와 PC 액세스 비밀번호는 백업 비밀번호를 설정한 경우에만 암호화되어 저장됩니다. 설정하지 않으면 비밀번호는 제외됩니다.</string>
+    <string name="backup_password_optional">백업 비밀번호(선택 사항)</string>
+    <string name="backup_password_repeat">비밀번호 다시 입력</string>
+    <string name="backup_password_mismatch">비밀번호가 일치하지 않습니다</string>
+    <string name="backup_save_action">저장</string>
+    <string name="backup_save_without_passwords">비밀번호 없이 저장</string>
+    <string name="backup_contents">%1$s 백업: %2$s, %3$s, %4$s, %5$s.</string>
+    <plurals name="backup_settings"><item quantity="other">설정 %d개</item></plurals>
+    <plurals name="backup_connections"><item quantity="other">연결 %d개</item></plurals>
+    <plurals name="backup_bookmarks"><item quantity="other">북마크 %d개</item></plurals>
+    <plurals name="backup_folder_views"><item quantity="other">폴더 보기 옵션 %d개</item></plurals>
+    <string name="backup_restore_explained">설정은 덮어씌워집니다. 연결, 북마크, 폴더 보기 옵션은 추가되며, 동일한 서버와 계정의 연결은 업데이트됩니다.</string>
+    <string name="backup_password_restore">백업 비밀번호</string>
+    <string name="backup_password_restore_hint">비밀번호 없이 복원하려면 비워 두세요</string>
+    <string name="backup_restore_action">복원</string>
+    <string name="backup_saved">백업을 저장했습니다</string>
+    <string name="backup_restored">백업을 복원했습니다</string>
+    <string name="backup_failed">백업 실패: %1$s</string>
+    <string name="elevated_title">확장 접근</string>
+    <string name="elevated_summary">Shizuku 또는 루트로 다른 앱의 데이터 폴더 열기</string>
+    <string name="elevated_intro">Android는 파일 관리자를 포함한 모든 앱이 다른 앱의 데이터 폴더(Android/data 및 Android/obb)에 접근하지 못하도록 제한합니다. Shizuku 또는 루트를 사용하면 File Explorer에서 이 폴더들과 일반 앱에 닫혀 있는 시스템 폴더도 일반 폴더처럼 열 수 있습니다.</string>
+    <string name="elevated_mode">접근 방식</string>
+    <string name="elevated_mode_off">사용 안 함</string>
+    <string name="elevated_mode_off_summary">Android가 앱에 허용한 위치만 접근</string>
+    <string name="elevated_mode_shizuku">Shizuku</string>
+    <string name="elevated_mode_shizuku_summary">루팅 없이 사용할 수 있습니다. 무선 디버깅으로 Shizuku를 시작하세요(휴대전화를 재부팅할 때마다 다시 시작해야 합니다).</string>
+    <string name="elevated_mode_root">루트</string>
+    <string name="elevated_mode_root_summary">루팅된 기기용(Magisk, KernelSU 등)입니다. 루트 관리자에서 File Explorer를 허용해야 합니다. 연결 시 묻는 관리자도 있고, 최신 Magisk처럼 미리 허용한 앱만 통과시키는 관리자도 있습니다.</string>
+    <string name="elevated_state_connecting">연결 중…</string>
+    <string name="elevated_state_connected">연결되었습니다. Android/data와 Android/obb를 일반 폴더처럼 열 수 있습니다.</string>
+    <string name="elevated_state_shizuku_missing">Shizuku가 설치되어 있지 않습니다.</string>
+    <string name="elevated_state_shizuku_stopped">Shizuku가 실행 중이 아닙니다. Shizuku 앱에서 시작하면 File Explorer가 자동으로 연결됩니다.</string>
+    <string name="elevated_state_shizuku_permission">File Explorer에 Shizuku 권한이 필요합니다.</string>
+    <string name="elevated_state_shizuku_denied">Shizuku 권한이 거부되었습니다.</string>
+    <string name="elevated_state_no_root">루트 권한을 사용할 수 없거나 거부되었습니다. 루트 관리자(Magisk의 경우 슈퍼유저 탭)에서 File Explorer를 허용한 뒤 다시 시도하세요.</string>
+    <string name="elevated_state_failed">연결할 수 없습니다: %1$s</string>
+    <string name="elevated_get_shizuku">Shizuku 받기</string>
+    <string name="elevated_open_shizuku">Shizuku 열기</string>
+    <string name="elevated_grant">권한 허용</string>
+    <string name="browser_error_generic">이 폴더를 불러올 수 없습니다: %1$s</string>
+    <plurals name="browser_item_count">
+        <item quantity="other">항목 %d개</item>
+    </plurals>
+    <plurals name="browser_selected_count">
+        <item quantity="other">%d개 선택됨</item>
+    </plurals>
+    <string name="browser_select_all">모두 선택</string>
+    <string name="browser_select_invert">선택 반전</string>
+    <string name="browser_deselect_all">모두 선택 해제</string>
+    <string name="browser_clear_selection">선택 해제</string>
+    <string name="browser_name_label">이름</string>
+    <string name="browser_name_invalid">사용할 수 없는 이름입니다</string>
+    <string name="browser_delete_title">영구적으로 삭제할까요?</string>
+    <plurals name="browser_delete_message">
+        <item quantity="other">항목 %d개가 삭제됩니다. 이 작업은 되돌릴 수 없습니다.</item>
+    </plurals>
+    <string name="browser_msg_already_exists">“%1$s” 항목이 이미 존재합니다</string>
+    <string name="browser_msg_failed">작업 실패: %1$s</string>
+    <string name="browser_no_app">이 파일을 열 수 있는 앱이 없습니다</string>
+    <string name="browser_size_and_date">%1$s · %2$s</string>
+
+    <!-- View options -->
+    <string name="view_tab_global">전체</string>
+    <string name="view_tab_folder">이 폴더</string>
+    <string name="view_folder_follows_global">이 폴더는 전체 옵션을 따릅니다. 여기서 옵션을 변경하면 이 폴더 전용 옵션이 적용됩니다.</string>
+    <string name="view_folder_custom">이 폴더에는 개별 보기 옵션이 설정되어 있습니다.</string>
+    <string name="view_use_global">전체 옵션 사용</string>
+    <string name="view_global_overridden_hint">이 폴더에는 개별 옵션이 설정되어 있어 여기서 변경해도 적용되지 않습니다.</string>
+    <string name="view_layout">레이아웃</string>
+    <string name="view_layout_list">목록</string>
+    <string name="view_layout_grid">격자</string>
+    <string name="view_layout_detailed">자세히</string>
+    <string name="view_sort_by">정렬 기준</string>
+    <string name="view_sort_name">이름</string>
+    <string name="view_sort_date">날짜</string>
+    <string name="view_sort_size">크기</string>
+    <string name="view_sort_type">유형</string>
+    <string name="view_order">순서</string>
+    <string name="view_order_ascending">오름차순</string>
+    <string name="view_order_descending">내림차순</string>
+    <string name="view_folders_first">폴더 먼저 표시</string>
+    <string name="view_show_hidden">숨김 파일 표시</string>
+    <string name="view_show_thumbnails">미리보기 표시</string>
+
+    <!-- Settings -->
+    <string name="settings_title">설정</string>
+    <string name="settings_search">설정 검색</string>
+    <string name="settings_search_hint">설정 검색</string>
+    <string name="settings_search_none">일치하는 설정이 없습니다</string>
+    <string name="settings_search_location">%1$s › %2$s</string>
+    <string name="settings_section_appearance">화면</string>
+    <string name="settings_theme">테마</string>
+    <string name="settings_theme_system">시스템 설정</string>
+    <string name="settings_theme_light">라이트</string>
+    <string name="settings_theme_dark">다크</string>
+    <string name="settings_amoled">순수 검은색 다크 테마</string>
+    <string name="settings_amoled_summary">다크 모드에서 검은색 배경 사용(OLED 화면에서 배터리 절약)</string>
+    <string name="settings_dynamic_color">동적 색상</string>
+    <string name="settings_dynamic_color_summary">배경화면의 색상 사용</string>
+    <string name="settings_language">언어</string>
+    <string name="settings_language_summary">시스템 설정에서 앱 언어 변경</string>
+    <string name="settings_section_browser">탐색기</string>
+    <string name="settings_default_view">기본 보기 옵션</string>
+    <string name="settings_default_view_summary">개별 옵션이 없는 모든 폴더에 적용</string>
+    <string name="settings_view_sheet_tab">보기 옵션 기본 탭</string>
+    <string name="settings_folder_overrides">폴더별 보기 옵션</string>
+    <plurals name="settings_folder_overrides_summary">
+        <item quantity="other">폴더 %d개에 개별 보기 옵션이 설정됨</item>
+    </plurals>
+    <string name="settings_back_behavior">뒤로 버튼 동작</string>
+    <string name="settings_back_history">이전 폴더</string>
+    <string name="settings_back_parent">상위 폴더</string>
+
+    <!-- Folder overrides -->
+    <string name="overrides_title">폴더별 보기 옵션</string>
+    <string name="overrides_empty">개별 보기 옵션이 설정된 폴더가 없습니다. 폴더의 “이 폴더” 탭에서 옵션을 변경하면 여기에 표시됩니다.</string>
+    <string name="overrides_reset_all">모두 초기화</string>
+    <string name="overrides_reset_all_title">모든 폴더를 초기화할까요?</string>
+    <string name="overrides_reset_all_message">모든 폴더가 다시 전체 보기 옵션을 따르게 됩니다.</string>
+    <string name="overrides_reset_one">전체 옵션 사용</string>
+    <string name="overrides_summary_hidden">숨김 파일 표시</string>
+    <string name="overrides_summary_separator">" · "</string>
+
+    <!-- Common (M3) -->
+    <string name="action_copy">복사</string>
+    <string name="action_move">이동</string>
+    <string name="action_paste">여기에 붙여넣기</string>
+    <string name="action_share">공유</string>
+    <string name="action_open_with">연결 프로그램</string>
+    <string name="action_open_as">다음 형식으로 열기</string>
+    <string name="action_properties">속성</string>
+    <string name="action_bookmark">북마크 추가</string>
+    <string name="action_remove_bookmark">북마크 제거</string>
+    <string name="action_add_to_home">홈 화면에 추가</string>
+    <string name="action_search">검색</string>
+    <string name="action_restore">복원</string>
+    <string name="action_undo">실행 취소</string>
+    <string name="action_pause">일시정지</string>
+    <string name="action_resume">계속</string>
+    <string name="action_dismiss">닫기</string>
+
+    <!-- Operations -->
+    <string name="ops_panel_title">작업</string>
+    <string name="ops_clear_finished">완료된 작업 지우기</string>
+    <string name="ops_cancel_all">모두 취소</string>
+    <string name="ops_pause_all">모두 일시정지</string>
+    <plurals name="batch_rename_title">
+        <item quantity="other">항목 %d개 이름 바꾸기</item>
+    </plurals>
+    <string name="batch_rename_hint">찾을 텍스트, 바꿀 텍스트 또는 둘 다 입력하세요. “찾을 내용”을 비워 두면 전체 이름에 적용됩니다.</string>
+    <string name="batch_rename_find">찾을 내용</string>
+    <string name="batch_rename_find_hint">비워 두면 전체 이름</string>
+    <string name="batch_rename_replace">바꿀 내용</string>
+    <string name="batch_rename_replace_hint">{n}은 번호(1, 2, 3, …)를 삽입합니다</string>
+    <string name="batch_rename_replace_hint_regex">{n}은 번호, $1은 첫 번째 그룹을 삽입합니다</string>
+    <string name="batch_rename_regex">정규 표현식</string>
+    <string name="batch_rename_match_case">대소문자 구분</string>
+    <string name="batch_rename_include_extension">확장자 포함</string>
+    <string name="batch_rename_bad_pattern">올바른 정규 표현식이 아니거나 없는 그룹을 참조합니다</string>
+    <string name="batch_rename_unchanged">변경 없음</string>
+    <string name="batch_rename_problem_invalid">올바르지 않은 이름입니다</string>
+    <string name="batch_rename_problem_duplicate">다른 항목과 이름이 중복됩니다</string>
+    <string name="batch_rename_problem_exists">같은 이름의 파일이 이미 존재합니다</string>
+    <plurals name="batch_rename_changes">
+        <item quantity="other">항목 %d개의 이름이 바뀝니다</item>
+    </plurals>
+    <plurals name="batch_rename_problems">
+        <item quantity="other">이름 %d개에 문제가 있습니다</item>
+    </plurals>
+    <plurals name="msg_rename_failed">
+        <item quantity="other">항목 %1$d개의 이름을 바꿀 수 없습니다: %2$s</item>
+    </plurals>
+    <string name="ops_resume_all">모두 계속</string>
+    <string name="ops_indicator">파일 작업</string>
+    <string name="ops_to_folder">대상: %1$s</string>
+    <plurals name="ops_copy"><item quantity="other">항목 %d개 복사 중</item></plurals>
+    <plurals name="ops_copy_done"><item quantity="other">항목 %d개 복사 완료</item></plurals>
+    <plurals name="ops_move"><item quantity="other">항목 %d개 이동 중</item></plurals>
+    <plurals name="ops_move_done"><item quantity="other">항목 %d개 이동 완료</item></plurals>
+    <plurals name="ops_delete"><item quantity="other">항목 %d개 삭제 중</item></plurals>
+    <plurals name="ops_delete_done"><item quantity="other">항목 %d개 삭제 완료</item></plurals>
+    <plurals name="ops_trash"><item quantity="other">항목 %d개를 휴지통으로 이동 중</item></plurals>
+    <plurals name="ops_trash_done"><item quantity="other">항목 %d개를 휴지통으로 이동 완료</item></plurals>
+    <plurals name="ops_restore"><item quantity="other">항목 %d개 복원 중</item></plurals>
+    <plurals name="ops_restore_done"><item quantity="other">항목 %d개 복원 완료</item></plurals>
+    <plurals name="ops_purge"><item quantity="other">휴지통에서 항목 %d개 삭제 중</item></plurals>
+    <plurals name="ops_purge_done"><item quantity="other">휴지통에서 항목 %d개 삭제 완료</item></plurals>
+    <string name="ops_status_queued">다른 작업 대기 중</string>
+    <string name="ops_status_scanning">준비 중…</string>
+    <string name="ops_status_paused">일시정지됨</string>
+    <string name="ops_status_waiting">선택 대기 중</string>
+    <string name="ops_status_cancelled">취소됨</string>
+    <string name="ops_status_done">완료</string>
+    <string name="ops_error_no_space">공간이 부족합니다: %1$s 필요, %2$s 사용 가능</string>
+    <string name="ops_error_file_too_large">%1$s 파일이 이 드라이브에 저장하기에는 너무 큽니다. FAT32에서는 4 GB 이상의 파일을 저장할 수 없습니다. 더 큰 파일을 저장하려면 드라이브를 exFAT로 포맷하세요.</string>
+    <plurals name="ops_status_errors"><item quantity="other">오류 %d건으로 완료</item></plurals>
+    <plurals name="ops_status_skipped"><item quantity="other">완료, %d개 건너뜀</item></plurals>
+    <string name="ops_progress_bytes">%2$s 중 %1$s</string>
+    <plurals name="ops_progress_items"><item quantity="other">%2$d개 중 %1$d개</item></plurals>
+    <string name="ops_speed">%1$s/초</string>
+    <string name="ops_eta">%1$s 남음</string>
+    <string name="ops_channel_progress">파일 작업</string>
+    <string name="ops_channel_done">완료된 파일 작업</string>
+    <plurals name="ops_notification_multiple"><item quantity="other">작업 %d개 진행 중</item></plurals>
+    <string name="ops_timeout_title">파일 작업 일시정지됨</string>
+    <string name="ops_timeout_text">Android에서 백그라운드 전송 시간을 제한합니다. 계속하려면 앱을 여세요.</string>
+    <string name="ops_no_operations">진행 중인 작업 없음</string>
+
+    <!-- Conflicts -->
+    <string name="conflict_title">이미 존재함</string>
+    <string name="conflict_message">%2$s에 “%1$s” 항목이 이미 존재합니다.</string>
+    <string name="conflict_folder_message">%2$s에 “%1$s” 폴더가 이미 존재합니다.</string>
+    <string name="conflict_replace">덮어쓰기</string>
+    <string name="conflict_keep_both">둘 다 유지</string>
+    <string name="conflict_skip">건너뛰기</string>
+    <string name="conflict_apply_all">모든 충돌에 동일하게 적용</string>
+    <string name="conflict_cancel_operation">작업 취소</string>
+
+    <!-- Clipboard -->
+    <plurals name="clipboard_copy"><item quantity="other">복사할 항목 %d개</item></plurals>
+    <plurals name="clipboard_move"><item quantity="other">이동할 항목 %d개</item></plurals>
+
+    <!-- Delete -->
+    <string name="delete_trash_title">휴지통으로 이동할까요?</string>
+    <plurals name="delete_trash_message"><item quantity="other">항목 %d개가 휴지통으로 이동됩니다.</item></plurals>
+    <string name="delete_permanently">영구 삭제</string>
+    <plurals name="msg_queued"><item quantity="other">파일 %d개를 대기열에 추가했습니다</item></plurals>
+    <plurals name="msg_trashed"><item quantity="other">항목 %d개를 휴지통으로 이동했습니다</item></plurals>
+
+    <!-- Recycle bin -->
+    <string name="trash_title">휴지통</string>
+    <string name="trash_empty">휴지통이 비어 있습니다</string>
+    <string name="trash_empty_action">휴지통 비우기</string>
+    <string name="trash_empty_title">휴지통을 비울까요?</string>
+    <plurals name="trash_empty_message"><item quantity="other">항목 %d개가 영구적으로 삭제됩니다.</item></plurals>
+    <string name="trash_restore_all">모두 복원</string>
+    <string name="trash_delete_message">“%1$s” 항목이 영구적으로 삭제됩니다.</string>
+    <string name="trash_deleted_at">%1$s에 삭제됨</string>
+    <string name="trash_from">원래 위치: %1$s</string>
+
+    <!-- Properties -->
+    <string name="props_location">위치</string>
+    <string name="props_type">유형</string>
+    <string name="props_type_folder">폴더</string>
+    <string name="props_size">크기</string>
+    <string name="props_size_exact">%1$s (%2$s바이트)</string>
+    <string name="props_contents">내용</string>
+    <string name="props_contents_value">%1$s, %2$s</string>
+    <plurals name="props_files"><item quantity="other">파일 %d개</item></plurals>
+    <plurals name="props_folders"><item quantity="other">폴더 %d개</item></plurals>
+    <string name="props_modified">수정일</string>
+    <string name="props_access">접근 권한</string>
+    <string name="props_file_system">파일 시스템</string>
+    <string name="props_access_rw">읽기 및 쓰기</string>
+    <string name="props_access_ro">읽기 전용</string>
+    <string name="props_calculating">계산 중…</string>
+    <string name="photo_details">사진 상세 정보</string>
+    <string name="photo_dimensions">해상도</string>
+    <string name="photo_taken">촬영 날짜</string>
+    <string name="photo_camera">카메라</string>
+    <string name="photo_lens">렌즈</string>
+    <string name="photo_exposure">노출 시간</string>
+    <string name="photo_aperture">조리개</string>
+    <string name="photo_iso">ISO</string>
+    <string name="photo_focal_length">초점 거리</string>
+    <string name="photo_flash">플래시</string>
+    <string name="photo_location">위치</string>
+    <string name="props_checksums">체크섬</string>
+    <string name="props_calculate">계산</string>
+    <plurals name="props_selected"><item quantity="other">항목 %d개</item></plurals>
+    <string name="props_copied">클립보드에 복사했습니다</string>
+
+    <!-- Search -->
+    <string name="search_in_contents">내용</string>
+    <string name="search_hint_contents">%1$s 내 파일 텍스트 검색</string>
+    <string name="search_match_line">%1$d줄: %2$s</string>
+    <string name="search_hint">%1$s에서 검색</string>
+    <string name="search_searching">검색 중…</string>
+    <plurals name="search_results"><item quantity="other">결과 %d개</item></plurals>
+    <string name="search_no_results">검색 결과 없음</string>
+    <string name="search_filter_all">전체</string>
+    <string name="search_filter_folders">폴더</string>
+    <string name="search_filter_images">이미지</string>
+    <string name="search_filter_videos">동영상</string>
+    <string name="search_filter_audio">오디오</string>
+    <string name="search_filter_documents">문서</string>
+    <string name="search_filter_archives">압축 파일</string>
+    <string name="search_filter_apks">APK</string>
+
+    <!-- Open with -->
+    <string name="open_with_title">연결 프로그램</string>
+    <string name="open_with_always">%1$s 파일에 항상 사용</string>
+    <string name="open_with_no_apps">이 파일을 열 수 있는 앱이 없습니다</string>
+    <string name="open_as_text">텍스트</string>
+    <string name="open_as_image">이미지</string>
+    <string name="open_as_audio">오디오</string>
+    <string name="open_as_video">동영상</string>
+    <string name="open_as_other">기타</string>
+
+    <!-- Bookmarks / shortcuts -->
+    <string name="home_section_bookmarks">북마크</string>
+    <string name="home_recycle_bin">휴지통</string>
+    <string name="msg_bookmark_added">북마크를 추가했습니다</string>
+    <string name="msg_bookmark_removed">북마크를 제거했습니다</string>
+    <string name="msg_shortcut_unsupported">현재 런처에서 바로가기를 지원하지 않습니다</string>
+
+    <!-- Settings (M3) -->
+    <string name="settings_section_operations">파일 작업</string>
+    <string name="settings_use_recycle_bin">휴지통 사용</string>
+    <string name="settings_use_recycle_bin_summary">이 기기에서 삭제한 파일을 먼저 휴지통으로 이동</string>
+    <string name="settings_confirm_delete">삭제 전 확인</string>
+    <string name="settings_trash_max_age">휴지통 자동 비우기 기간</string>
+    <string name="settings_trash_keep_forever">사용 안 함</string>
+    <plurals name="settings_trash_days">
+        <item quantity="other">%d일</item>
+    </plurals>
+    <string name="settings_trash_max_size">최대 휴지통 크기</string>
+    <string name="settings_size_no_limit">제한 없음</string>
+    <string name="settings_size_limit">크기 제한</string>
+    <string name="settings_size_label">크기</string>
+    <string name="unit_mib">MiB</string>
+    <string name="unit_gib">GiB</string>
+    <string name="unit_milliseconds">%1$s ms</string>
+    <string name="unit_seconds_short">%1$s초</string>
+    <string name="unit_minutes_short">%1$s분</string>
+    <string name="settings_time_limit_value_summary">%1$s · %2$s</string>
+    <string name="settings_time_limit_millis">밀리초</string>
+    <string name="settings_time_limit_range">%1$s~%2$s</string>
+    <string name="settings_progress_display">작업 시작 시 표시</string>
+    <string name="settings_progress_minimized">작은 표시기, 탐색 계속</string>
+    <string name="settings_progress_panel">작업 패널 열기</string>
+    <string name="settings_conflict_default">파일이 이미 있을 때</string>
+    <string name="settings_conflict_ask">묻기</string>
+    <string name="settings_conflict_skip">건너뛰기</string>
+    <string name="settings_conflict_replace">덮어쓰기</string>
+    <string name="settings_conflict_keep_both">둘 다 유지</string>
+    <string name="settings_section_open_with">연결 프로그램</string>
+    <string name="settings_open_with_ranking">앱 정렬 순서</string>
+    <string name="settings_ranking_most_used">자주 사용한 순</string>
+    <string name="settings_ranking_last_used">최근 사용한 순</string>
+    <string name="settings_ranking_alphabetical">가나다순</string>
+    <string name="settings_system_chooser">시스템 앱 선택기 사용</string>
+    <string name="settings_system_chooser_summary">File Explorer 자체 목록 대신 사용</string>
+    <string name="settings_default_apps">기본 앱</string>
+    <plurals name="settings_default_apps_summary"><item quantity="other">파일 유형 %d개가 묻지 않고 바로 열림</item></plurals>
+    <string name="default_apps_empty">설정된 기본 앱이 없습니다. 연결 프로그램 목록에서 “항상 사용”을 켜서 추가할 수 있습니다.</string>
+
+    <!-- Viewers (M4) -->
+    <string name="action_close">닫기</string>
+    <string name="image_rotate_left">왼쪽으로 회전</string>
+    <string name="image_rotate_right">오른쪽으로 회전</string>
+    <string name="image_set_as">다음으로 설정…</string>
+    <string name="download_cancelled">다운로드가 취소되었습니다</string>
+    <string name="fetch_failed">파일을 가져올 수 없습니다: %1$s</string>
+    <string name="image_rotate_failed">회전할 수 없습니다: %1$s</string>
+    <string name="image_position">%1$d / %2$d</string>
+    <string name="settings_section_viewers">뷰어</string>
+    <string name="settings_section_opening">파일 열기</string>
+    <string name="settings_section_cache">캐시</string>
+    <string name="settings_cache_summary">네트워크 공유 및 압축 파일에서 연 파일의 임시 사본</string>
+    <string name="settings_section_timings">제한 시간 및 지연</string>
+    <string name="settings_timings_summary">네트워크 제한 시간, 네트워크 검색, 플레이어</string>
+    <string name="settings_timings_section_network">네트워크</string>
+    <string name="settings_timings_section_player">플레이어</string>
+    <string name="settings_timing_network_connect">연결 제한 시간</string>
+    <string name="settings_timing_network_connect_summary">서버 연결 시도 시간(FTP, SFTP, WebDAV)</string>
+    <string name="settings_timing_network_response">응답 제한 시간</string>
+    <string name="settings_timing_network_response_summary">서버 응답 또는 추가 데이터 수신 대기 시간</string>
+    <string name="settings_timing_network_idle">미사용 연결 유지</string>
+    <string name="settings_timing_network_idle_summary">다음 요청을 위해 연결을 열어 두는 시간(FTP, SMB, SFTP)</string>
+    <string name="settings_timing_scan_probe">네트워크 검색: 기기당 대기 시간</string>
+    <string name="settings_timing_scan_probe_summary">길수록 느린 기기도 찾고, 짧을수록 빨리 끝납니다</string>
+    <string name="settings_timing_scan_listen">네트워크 검색: 알림 수신 대기</string>
+    <string name="settings_timing_scan_listen_summary">스스로 알리는 서버를 기다리는 시간</string>
+    <string name="settings_timing_controls_hide">동영상 컨트롤 자동 숨김</string>
+    <string name="settings_timing_controls_hide_summary">동영상 재생 중 터치가 없을 때</string>
+    <string name="settings_timing_sleep_fade">취침 타이머 페이드아웃</string>
+    <string name="settings_timing_sleep_fade_summary">재생이 멈추기 전 이 시간 동안 볼륨을 서서히 줄입니다</string>
+    <string name="settings_timing_resume_min">재생 위치 기억 기준</string>
+    <string name="settings_timing_resume_min_summary">이보다 짧게 재생한 파일은 다음번에 처음부터 재생됩니다</string>
+    <string name="settings_timing_resume_end">재생 완료 간주 기준</string>
+    <string name="settings_timing_resume_end_summary">끝에서 이 시간 이내에 멈춘 파일은 다음번에 처음부터 재생됩니다</string>
+    <string name="settings_cache_intro">네트워크 공유와 압축 파일의 파일은 다른 앱이나 뷰어가 열 수 있도록 기기에 임시로 복사됩니다. 이 사본은 아래 규칙에 따라 자동으로 삭제됩니다.</string>
+    <string name="settings_cache_usage">사용 중</string>
+    <string name="settings_cache_clear">지금 지우기</string>
+    <string name="settings_section_cache_cleanup">자동 정리</string>
+    <string name="settings_cache_max_age">미사용 사본 삭제 기간</string>
+    <string name="settings_cache_keep">유지</string>
+    <plurals name="settings_cache_hours">
+        <item quantity="other">%d시간</item>
+    </plurals>
+    <string name="settings_cache_max_size">최대 캐시 크기</string>
+    <string name="settings_opening_summary">뷰어, 압축 파일, 앱 선택기</string>
+    <string name="settings_appearance_summary">테마, 색상, 크기 단위, 언어</string>
+    <string name="settings_browser_summary">보기 옵션, 항목 수, 뒤로 버튼</string>
+    <string name="settings_operations_summary">휴지통, 중복 파일, 진행 표시</string>
+    <string name="settings_server_summary">컴퓨터용 FTP 및 웹 서버</string>
+    <string name="settings_section_view">보기</string>
+    <string name="settings_size_units">크기 단위</string>
+    <string name="settings_size_units_binary">이진법: KiB, MiB, GiB (1 KiB = 1024바이트)</string>
+    <string name="settings_size_units_decimal">십진법: kB, MB, GB (1 kB = 1000바이트)</string>
+    <string name="settings_dim_hidden">숨김 파일 흐리게 표시</string>
+    <string name="settings_dim_hidden_summary">점으로 시작하는 파일과 폴더를 표시할 때 흐리게 나타냅니다</string>
+    <string name="settings_section_navigation">탐색</string>
+    <string name="settings_section_deleting">삭제</string>
+    <string name="settings_section_copy_move">복사 및 이동</string>
+    <string name="settings_viewer_images">내장 이미지 뷰어</string>
+    <string name="settings_viewer_images_summary">폴더의 이미지를 스와이프하여 보기</string>
+    <string name="settings_viewer_player">내장 미디어 플레이어</string>
+    <string name="settings_viewer_player_summary">File Explorer에서 오디오 및 동영상 재생</string>
+    <string name="settings_viewer_text">내장 텍스트 편집기</string>
+    <string name="settings_viewer_pdf">내장 PDF 뷰어</string>
+    <string name="settings_viewer_pdf_summary">File Explorer에서 PDF 문서 열기</string>
+    <string name="viewer_pdf">PDF 뷰어</string>
+    <string name="settings_viewer_pdf_position">PDF 마지막 위치에서 다시 열기</string>
+    <string name="settings_viewer_pdf_position_summary">각 문서의 페이지와 확대/축소 배율 기억</string>
+    <string name="pdf_go_to_page">페이지 이동</string>
+    <string name="pdf_search">문서에서 검색</string>
+    <string name="pdf_search_hint">문서에서 찾기</string>
+    <string name="pdf_search_previous">이전 결과</string>
+    <string name="pdf_search_next">다음 결과</string>
+    <string name="pdf_search_count">%1$d / %2$d</string>
+    <string name="pdf_search_none">일치하는 결과 없음</string>
+    <string name="pdf_contents">목차</string>
+    <string name="pdf_contents_page">%1$d쪽</string>
+    <string name="pdf_pages">페이지</string>
+    <string name="pdf_page_number">%1$d페이지</string>
+    <string name="pdf_select_page">페이지 선택</string>
+    <string name="pdf_scroll_handle">드래그하여 문서 이동</string>
+    <string name="pdf_expand">펼치기</string>
+    <string name="pdf_collapse">접기</string>
+    <string name="pdf_link_failed">이 링크를 열 수 있는 앱이 없습니다</string>
+    <string name="pdf_go">이동</string>
+    <string name="pdf_page_range">페이지 (1–%1$d)</string>
+    <string name="pdf_page_of">%1$d / %2$d</string>
+    <string name="pdf_failed">문서를 표시할 수 없습니다: %1$s</string>
+    <string name="pdf_protected">이 문서는 비밀번호로 보호되어 있습니다.</string>
+    <string name="pdf_password_title">문서 비밀번호</string>
+    <string name="pdf_protected_unsupported">이 문서는 비밀번호로 보호되어 있어 Android 15 미만 버전에서는 여기서 열 수 없습니다. 다른 앱에서는 열 수 있습니다.</string>
+    <string name="settings_viewer_text_summary">File Explorer 편집기에서 텍스트 및 코드 파일 열기</string>
+    <string name="settings_viewer_archives">압축 파일 탐색</string>
+    <string name="settings_viewer_archives_summary">zip, 7z, tar, rar 파일을 폴더처럼 열기</string>
+    <string name="action_show">표시</string>
+    <string name="settings_two_panes">넓은 화면에서 두 창 보기</string>
+    <string name="settings_two_panes_summary">태블릿, 폴더블 및 가로 모드 휴대전화에서 폴더 두 개를 나란히 표시</string>
+    <string name="action_copy_to_other_pane">반대쪽 창으로 복사</string>
+    <string name="action_move_to_other_pane">반대쪽 창으로 이동</string>
+    <string name="apps_title">앱</string>
+    <string name="apps_subtitle">설치된 앱 관리, APK 저장</string>
+    <string name="apps_search_hint">앱 검색</string>
+    <string name="apps_sort">정렬</string>
+    <string name="apps_sort_name">이름</string>
+    <string name="apps_sort_size">크기</string>
+    <string name="apps_sort_installed">설치 날짜</string>
+    <string name="apps_sort_updated">최근 업데이트</string>
+    <string name="apps_filter_user">설치된 앱</string>
+    <string name="apps_filter_system">시스템 앱</string>
+    <string name="apps_filter_all">전체</string>
+    <string name="apps_none">앱 없음</string>
+    <string name="apps_disabled">사용 중지됨</string>
+    <string name="apps_save_apk">APK 저장</string>
+    <string name="apps_share_apk">APK 공유</string>
+    <string name="apps_browse_apk">APK 내용 보기</string>
+    <string name="apps_data_folder">데이터 폴더</string>
+    <string name="apps_private_data">비공개 데이터</string>
+    <string name="apps_install_advanced">고급 설치</string>
+    <string name="apps_install_advanced_hint">Android 확인 창 없이 확장 접근으로 설치합니다.</string>
+    <string name="apps_install_no_access">확장 접근이 연결되어 있지 않습니다.</string>
+    <string name="apps_as_system">시스템 앱으로 설치</string>
+    <string name="apps_as_system_hint">앱을 시스템에 추가하는 Magisk 모듈을 만듭니다. 재부팅 후 적용되며, Magisk에서 모듈을 제거하면 되돌릴 수 있습니다.</string>
+    <string name="apps_system_added">재부팅하여 완료</string>
+    <string name="apps_system_added_text">%1$s 앱이 다음 재부팅 시 시스템 앱이 됩니다. 되돌리려면 Magisk 앱에서 해당 모듈을 제거하세요.</string>
+    <string name="apps_remove_system">시스템 앱 제거</string>
+    <string name="apps_remove_system_title">%1$s 앱을 제거할까요?</string>
+    <string name="apps_remove_system_text">현재 사용자에게서만 앱이 제거되며 데이터는 유지됩니다. 앱 목록의 “제거된 시스템 앱”에서 다시 복원할 수 있습니다. 시스템 구성 요소를 제거하면 오류가 발생할 수 있습니다.</string>
+    <string name="apps_remove_system_confirm">제거</string>
+    <string name="apps_remove_system_failed">%1$s 앱을 제거할 수 없습니다</string>
+    <string name="apps_remove_from_system">시스템에서 제거(루트)</string>
+    <string name="apps_remove_from_system_text">Magisk 모듈을 통해 재부팅 후 모든 사용자에게서 앱을 숨깁니다. 복원하거나 모듈을 제거하면 되돌릴 수 있습니다. 잘못된 앱을 제거하면 기기가 부팅되지 않을 수 있으며, Magisk 안전 모드에서 모듈을 비활성화할 수 있습니다.</string>
+    <string name="apps_system_removed_text">%1$s 앱이 다음 재부팅 후 제거됩니다.</string>
+    <string name="apps_removed_from_system">시스템에서 제거됨</string>
+    <string name="apps_restart_to_restore">다음 재부팅 시 복원됩니다.</string>
+    <string name="apps_removed_title">제거된 시스템 앱</string>
+    <string name="apps_removed_hint">복원하면 앱이 다시 나타납니다.</string>
+    <string name="apps_removed_none">제거된 시스템 앱이 없습니다.</string>
+    <string name="apps_restore">복원</string>
+    <string name="apps_restore_failed">%1$s 앱을 복원할 수 없습니다</string>
+    <string name="apps_installing">%1$s 설치 중…</string>
+    <string name="apps_installed">%1$s 설치 완료</string>
+    <string name="apps_install_failed">%1$s 앱을 설치할 수 없습니다</string>
+    <string name="apps_bundle_variants">이 번들은 여러 Android 버전용으로 구성되어 있어 여기서는 설치할 수 없습니다.</string>
+    <string name="apps_bundle_processor">이 번들에는 이 기기와 다른 프로세서용 코드만 포함되어 있습니다.</string>
+    <string name="elevated_install">앱 설치</string>
+    <string name="elevated_install_silent">묻지 않고 설치</string>
+    <string name="elevated_install_silent_summary">여기서 설치하는 APK를 Android 확인 창 없이 확장 접근으로 즉시 설치</string>
+    <string name="elevated_install_downgrade">다운그레이드 허용</string>
+    <string name="elevated_install_downgrade_summary">앱을 이전 버전으로 덮어씁니다. 보통 루트 권한이 필요합니다.</string>
+    <string name="elevated_install_test">테스트 빌드 허용</string>
+    <string name="elevated_install_test_summary">테스트 전용으로 표시된 APK 설치</string>
+    <string name="elevated_install_permissions">모든 권한 허용</string>
+    <string name="elevated_install_permissions_summary">설치된 앱이 요청하는 모든 런타임 권한을 미리 부여합니다</string>
+    <string name="elevated_install_old">오래된 앱 허용</string>
+    <string name="elevated_install_old_summary">구버전 Android용으로 제작되어 차단되는 앱도 설치</string>
+    <string name="apps_store_page">스토어 페이지</string>
+    <string name="apps_uninstall">제거</string>
+    <string name="apps_uninstall_updates">업데이트 제거</string>
+    <string name="apps_system_info">앱 정보</string>
+    <string name="apps_save_folder">APK 저장 폴더</string>
+    <string name="apps_save_folder_hint">내부 저장소의 폴더(또는 /로 시작하는 전체 경로)</string>
+    <plurals name="apps_saving">
+        <item quantity="other">앱 %1$d개를 %2$s에 저장 중</item>
+    </plurals>
+    <string name="apps_usage_access_title">데이터 및 캐시 크기</string>
+    <string name="apps_usage_access_summary">다른 앱의 데이터 크기를 확인하려면 사용 정보 접근 권한이 필요합니다. 권한이 없으면 APK 크기만 표시됩니다.</string>
+    <string name="apps_usage_access_allow">허용</string>
+    <string name="apps_not_installed">이 앱은 더 이상 설치되어 있지 않습니다.</string>
+    <string name="apps_size_total">합계</string>
+    <string name="apps_size_app">앱</string>
+    <string name="apps_size_data">데이터</string>
+    <string name="apps_size_cache">캐시</string>
+    <string name="apps_size_apk">APK 크기</string>
+    <string name="apps_split_apks">APK 파일(분할)</string>
+    <string name="apps_installed_on">설치일</string>
+    <string name="apps_updated_on">업데이트일</string>
+    <string name="apps_installer">설치 출처</string>
+    <string name="apps_min_android">최소 요구 버전</string>
+    <string name="apps_target_android">대상 버전</string>
+    <string name="apps_kind">유형</string>
+    <string name="apps_kind_user">설치된 앱</string>
+    <string name="apps_kind_system">시스템 앱</string>
+    <string name="apps_kind_updated_system">시스템 앱(업데이트됨)</string>
+    <string name="apps_android_version">Android %1$s (API %2$d)</string>
+    <string name="apps_api_level">API %1$d</string>
+    <plurals name="apps_permissions">
+        <item quantity="other">권한 %d개</item>
+    </plurals>
+    <string name="apps_permission_granted">허용됨</string>
+    <string name="apps_permission_denied">허용 안 됨</string>
+    <string name="apps_apk_invalid">Android에서 읽을 수 있는 APK 파일이 아닙니다.</string>
+    <string name="apps_apk_not_installed">설치되지 않음</string>
+    <string name="apps_apk_same_version">이 버전이 설치되어 있습니다</string>
+    <string name="apps_apk_update">설치된 버전(%1$s)보다 최신 버전입니다</string>
+    <string name="apps_apk_older">설치된 버전(%1$s)보다 이전 버전입니다</string>
+    <string name="apps_install">설치</string>
+    <string name="apps_update">업데이트</string>
+    <string name="apps_reinstall">다시 설치</string>
+    <string name="apps_installed_app">설치된 앱</string>
+    <string name="settings_viewer_apk">APK 탭 시 동작</string>
+    <string name="settings_apk_details">먼저 상세 정보 표시</string>
+    <string name="settings_apk_install">시스템 설치 관리자 열기</string>
+    <string name="settings_apk_open_with">열 앱 선택 묻기</string>
+
+    <!-- Library -->
+    <string name="home_section_library">라이브러리</string>
+    <string name="library_images">이미지</string>
+    <string name="library_audio">오디오</string>
+    <string name="library_videos">동영상</string>
+    <string name="library_documents">문서</string>
+    <string name="library_apks">APK</string>
+    <string name="library_archives">압축 파일</string>
+    <string name="library_recent">최근 파일</string>
+
+    <!-- Archives -->
+    <string name="action_extract">압축 풀기</string>
+    <string name="action_extract_dots">압축 풀기…</string>
+    <string name="action_extract_all">모두 압축 풀기…</string>
+    <string name="action_compress">압축</string>
+    <string name="action_compress_dots">압축…</string>
+    <string name="action_browse_archive">내용 보기</string>
+    <string name="action_play">재생</string>
+    <string name="action_play_next">다음에 재생</string>
+    <string name="action_add_to_queue">재생목록에 추가</string>
+    <string name="archive_extract_title">압축 풀기</string>
+    <string name="archive_extract_destination">대상 위치: %1$s</string>
+    <string name="archive_extract_into_folder">새 폴더 “%1$s”에 풀기</string>
+    <string name="archive_extract_here">새 폴더 없이 바로 풀기</string>
+    <string name="archive_compress_title">압축</string>
+    <string name="archive_compress_encrypt">비밀번호로 보호</string>
+    <string name="archive_compress_encrypt_hint">AES-256. 파일 이름은 암호화되지 않습니다.</string>
+    <string name="archive_compress_format">형식</string>
+    <string name="archive_compress_level">압축 수준</string>
+    <string name="archive_compress_no_password">ZIP 압축 파일에만 비밀번호를 설정할 수 있습니다.</string>
+    <string name="archive_format_zip">ZIP (.zip)</string>
+    <string name="archive_format_7z">7-Zip (.7z)</string>
+    <string name="archive_format_tar">TAR, 무압축 (.tar)</string>
+    <string name="archive_format_tar_gz">TAR + gzip (.tar.gz)</string>
+    <string name="archive_format_tar_bz2">TAR + bzip2 (.tar.bz2)</string>
+    <string name="archive_format_tar_xz">TAR + xz (.tar.xz)</string>
+    <string name="archive_level_store">저장만(무압축)</string>
+    <string name="archive_level_fastest">가장 빠름</string>
+    <string name="archive_level_fast">빠름</string>
+    <string name="archive_level_normal">보통</string>
+    <string name="archive_level_maximum">최대</string>
+    <string name="settings_section_compress">압축</string>
+    <string name="settings_compress_format">기본 압축 형식</string>
+    <string name="settings_compress_level">기본 압축 수준</string>
+    <string name="archive_password_title">비밀번호 필요</string>
+    <string name="archive_password">비밀번호</string>
+    <string name="archive_password_show">비밀번호 표시</string>
+    <string name="archive_password_hide">비밀번호 숨기기</string>
+    <string name="archive_password_wrong">비밀번호가 틀렸습니다</string>
+    <string name="archive_unlock">잠금 해제</string>
+    <string name="archive_locked">이 압축 파일은 비밀번호로 보호되어 있습니다.</string>
+    <string name="archive_enter_password">비밀번호 입력</string>
+    <string name="archive_unsupported">이 압축 파일은 열 수 없습니다. RAR5 형식은 아직 지원하지 않습니다.</string>
+    <string name="ops_extract">%1$s 압축 푸는 중</string>
+    <string name="ops_extract_done">%1$s 압축 풀기 완료</string>
+    <plurals name="ops_compress">
+        <item quantity="other">항목 %d개 압축 중</item>
+    </plurals>
+    <plurals name="ops_compress_done">
+        <item quantity="other">항목 %d개 압축 완료</item>
+    </plurals>
+
+    <!-- Picker / Save to -->
+    <string name="external_pick_file">파일 선택</string>
+    <string name="external_pick_files">파일 선택</string>
+    <string name="external_select">선택</string>
+    <string name="external_no_matching">요청한 형식의 파일이 여기에 없습니다</string>
+    <string name="external_pick_failed">이 파일을 전달할 수 없습니다</string>
+    <string name="external_save_label">File Explorer에 저장</string>
+    <string name="external_save_to">저장 위치</string>
+    <string name="external_save_here">여기에 저장</string>
+    <plurals name="external_save_count">
+        <item quantity="other">저장할 파일 %d개</item>
+    </plurals>
+    <string name="external_save_read_only">여기에는 파일을 저장할 수 없습니다</string>
+    <string name="external_saving_to">%1$s에 저장 중</string>
+    <string name="external_saved">저장됨</string>
+    <string name="external_save_failed">저장할 수 없습니다</string>
+    <string name="external_shared_text_name">공유된 텍스트</string>
+    <plurals name="ops_import">
+        <item quantity="other">파일 %d개 저장 중</item>
+    </plurals>
+    <plurals name="ops_import_done">
+        <item quantity="other">파일 %d개 저장 완료</item>
+    </plurals>
+
+    <!-- Player -->
+    <string name="player_play">재생</string>
+    <string name="player_pause">일시정지</string>
+    <string name="player_next">다음</string>
+    <string name="player_previous">이전</string>
+    <plurals name="player_rewind">
+        <item quantity="other">%d초 뒤로</item>
+    </plurals>
+    <plurals name="player_forward">
+        <item quantity="other">%d초 앞으로</item>
+    </plurals>
+    <string name="player_close">재생 중지</string>
+    <string name="player_queue">재생목록</string>
+    <string name="player_queue_remove">재생목록에서 제거</string>
+    <string name="player_queue_reorder">드래그하여 순서 변경</string>
+    <string name="player_tracks">오디오 및 자막</string>
+    <string name="player_tracks_audio">오디오</string>
+    <string name="player_tracks_subtitles">자막</string>
+    <string name="player_tracks_off">사용 안 함</string>
+    <string name="player_track_mono">모노</string>
+    <string name="player_track_stereo">스테레오</string>
+    <string name="player_track_number">트랙 %1$d</string>
+    <string name="player_popup">팝업 플레이어</string>
+    <string name="player_sound_only">소리만 재생</string>
+    <string name="player_mode">재생 모드: %1$s</string>
+    <string name="player_mode_choose">재생 모드 선택</string>
+    <string name="player_shuffle_on">셔플 켜짐</string>
+    <string name="player_shuffle_off">셔플 꺼짐</string>
+    <string name="player_speed">재생 속도</string>
+    <string name="player_speed_value">%1$s×</string>
+    <string name="player_sleep_timer">취침 타이머</string>
+    <plurals name="player_sleep_minutes">
+        <item quantity="other">%d분</item>
+    </plurals>
+    <string name="player_sleep_end_of_item">현재 항목 끝날 때</string>
+    <string name="player_sleep_remaining">%1$s 후 일시정지</string>
+    <string name="player_sleep_end_active">현재 항목이 끝나면 일시정지</string>
+    <string name="player_sleep_cancel">타이머 끄기</string>
+    <string name="player_brightness">밝기</string>
+    <string name="player_volume">볼륨</string>
+    <string name="player_error">이 파일을 재생할 수 없습니다</string>
+    <string name="player_error_unsupported">플레이어에서 지원하지 않는 형식입니다</string>
+    <string name="player_error_damaged">파일이 손상된 것 같습니다</string>
+    <string name="player_error_not_found">파일이 더 이상 존재하지 않습니다</string>
+    <string name="player_error_no_permission">파일을 읽을 수 없습니다</string>
+    <string name="player_error_network">서버에 연결할 수 없습니다</string>
+    <string name="player_error_other">재생 중 오류가 발생했습니다</string>
+    <string name="player_skip">다음으로 건너뛰기</string>
+    <string name="player_info">정보</string>
+    <string name="media_info_unreadable">이 파일의 내용을 읽을 수 없습니다</string>
+    <string name="media_info_general">파일</string>
+    <string name="media_info_name">이름</string>
+    <string name="media_info_container">형식</string>
+    <string name="media_info_duration">재생 시간</string>
+    <string name="media_info_overall_bitrate">전체 비트레이트</string>
+    <string name="media_info_video">동영상</string>
+    <string name="media_info_audio">오디오</string>
+    <string name="media_info_subtitles">자막</string>
+    <string name="media_info_track_title">%1$s %2$d</string>
+    <string name="media_info_playing">%1$s · 재생 중</string>
+    <string name="media_info_codec">코덱</string>
+    <string name="media_info_profile">프로필</string>
+    <string name="media_info_resolution">해상도</string>
+    <string name="media_info_frame_rate">프레임률</string>
+    <string name="media_info_frame_rate_value">%1$s fps</string>
+    <string name="media_info_bitrate">비트레이트</string>
+    <string name="media_info_dynamic_range">다이내믹 레인지</string>
+    <string name="media_info_color">색상</string>
+    <string name="media_info_rotation">회전</string>
+    <string name="media_info_channels">채널</string>
+    <string name="media_info_sample_rate">샘플링 레이트</string>
+    <string name="media_info_bit_depth">비트 심도</string>
+    <string name="media_info_bit_depth_value">%1$d비트</string>
+    <string name="media_info_language">언어</string>
+    <string name="media_info_label">라벨</string>
+    <string name="media_info_decoder">디코더</string>
+    <string name="media_info_tags">태그</string>
+    <string name="media_info_cover">앨범 커버</string>
+    <string name="media_info_recorded">녹음 날짜</string>
+    <string name="tag_title">제목</string>
+    <string name="tag_artist">아티스트</string>
+    <string name="tag_album">앨범</string>
+    <string name="tag_album_artist">앨범 아티스트</string>
+    <string name="tag_composer">작곡가</string>
+    <string name="tag_genre">장르</string>
+    <string name="tag_date">날짜</string>
+    <string name="tag_track">트랙</string>
+    <string name="tag_disc">디스크</string>
+    <string name="tag_comment">설명</string>
+    <string name="tag_encoder">인코더</string>
+    <string name="tag_copyright">저작권</string>
+    <string name="tag_publisher">발매사</string>
+    <string name="tag_bpm">BPM</string>
+    <string name="tag_lyrics">가사</string>
+    <string name="play_mode_one">하나 재생 후 중지</string>
+    <string name="play_mode_queue">목록 재생 후 중지</string>
+    <string name="play_mode_repeat_one">한 곡 반복</string>
+    <string name="play_mode_repeat_queue">전체 반복</string>
+
+    <!-- Player settings -->
+    <string name="settings_player">플레이어</string>
+    <string name="settings_player_summary">재생, 팝업, 제스처</string>
+    <string name="settings_player_section_playback">재생</string>
+    <string name="settings_player_section_video">동영상</string>
+    <string name="settings_player_section_data">저장된 데이터</string>
+    <string name="settings_player_mode">재생 모드</string>
+    <string name="settings_player_close_finished">재생 완료 시 플레이어 닫기</string>
+    <string name="settings_player_close_finished_summary">“하나 재생 후 중지” 또는 “목록 재생 후 중지”가 끝나면 일시정지 상태로 두지 않고 완전히 종료</string>
+    <string name="settings_player_shuffle">셔플</string>
+    <string name="settings_player_queue">재생목록</string>
+    <string name="settings_player_queue_same">폴더 내 같은 유형의 파일</string>
+    <string name="settings_player_queue_all">폴더 내 모든 오디오 및 동영상</string>
+    <string name="settings_player_queue_none">연 파일만</string>
+    <string name="settings_player_resume">이어서 재생</string>
+    <string name="settings_player_resume_off">사용 안 함</string>
+    <string name="settings_player_resume_videos">동영상만</string>
+    <string name="settings_player_resume_all">동영상 및 오디오</string>
+    <string name="settings_player_seek_step">탐색 간격</string>
+    <plurals name="settings_player_seconds">
+        <item quantity="other">%d초</item>
+    </plurals>
+    <string name="settings_player_open_for_audio">오디오 재생 시 플레이어 열기</string>
+    <string name="settings_player_open_for_audio_summary">끄면 오디오가 미니 플레이어로만 재생됩니다</string>
+    <string name="settings_player_pause_disconnect">헤드폰 연결 해제 시 일시정지</string>
+    <string name="settings_player_pause_disconnect_summary">블루투스 기기 연결이 끊어졌을 때도 적용</string>
+    <string name="settings_player_background_video">동영상 백그라운드 재생</string>
+    <string name="settings_player_background_video_summary">화면이 꺼지거나 앱이 백그라운드로 이동해도 소리 계속 재생</string>
+    <string name="settings_player_keep_video_decoding">영상 디코딩 유지</string>
+    <string name="settings_player_keep_video_decoding_summary">백그라운드나 소리만 재생에서 돌아올 때 끊김 없이 이어지지만 배터리를 더 소모합니다</string>
+    <string name="settings_player_auto_pip">앱 나갈 때 팝업으로 전환</string>
+    <string name="settings_player_auto_pip_summary">홈 화면으로 이동하면 재생 중인 동영상을 작은 창에서 계속 재생</string>
+    <string name="settings_player_pip_sound_only">팝업에 소리만 재생 버튼 표시</string>
+    <string name="settings_player_pip_sound_only_summary">팝업을 닫고 소리만 계속 재생합니다</string>
+    <string name="settings_player_back_action">동영상 플레이어 뒤로 버튼</string>
+    <string name="settings_player_back_stop">동영상 중지</string>
+    <string name="settings_player_back_popup">팝업으로 계속 재생</string>
+    <string name="settings_player_back_audio">오디오로 계속 재생</string>
+    <string name="settings_player_gestures">스와이프 제스처</string>
+    <string name="settings_player_gestures_summary">왼쪽 밝기, 오른쪽 볼륨, 가로 스와이프로 탐색</string>
+    <string name="settings_player_controls_on_open">동영상 열 때 컨트롤 표시</string>
+    <string name="settings_player_controls_on_open_summary">끄면 컨트롤 없이 시작되며 탭하면 표시됩니다</string>
+    <string name="settings_player_clear_positions">재생 위치 기록 삭제</string>
+    <string name="settings_player_clear_positions_summary">모든 파일을 다시 처음부터 재생합니다</string>
+    <string name="settings_player_positions_cleared">재생 위치 기록을 삭제했습니다</string>
+
+    <!-- Remote connections -->
+    <string name="home_section_network">네트워크</string>
+    <string name="home_add_connection">연결 추가</string>
+    <string name="action_edit">편집</string>
+    <string name="action_duplicate">복제</string>
+    <string name="action_save">저장</string>
+    <string name="action_retry">다시 시도</string>
+    <string name="connection_new">새 연결</string>
+    <string name="connection_edit">연결 편집</string>
+    <string name="connection_protocol_smb">SMB</string>
+    <string name="connection_protocol_ftp">FTP</string>
+    <string name="connection_protocol_sftp">SFTP</string>
+    <string name="connection_protocol_webdav">WebDAV</string>
+    <string name="connection_label">표시 이름</string>
+    <string name="connection_label_hint">선택 사항, 비워 두면 호스트가 표시됩니다</string>
+    <string name="connection_host">호스트</string>
+    <string name="connection_find_servers">네트워크에서 찾기</string>
+    <string name="connection_found_title">이 네트워크의 서버</string>
+    <string name="connection_found_again">다시 검색</string>
+    <string name="connection_found_none">서버를 찾지 못했습니다. 주소를 직접 입력해 연결할 수도 있습니다.</string>
+    <string name="connection_host_hint">서버 이름 또는 IP 주소</string>
+    <string name="connection_host_hint_webdav">서버 이름 또는 전체 주소(https://cloud.example.com/remote.php/dav/files/name)</string>
+    <string name="connection_webdav_https">HTTPS</string>
+    <string name="connection_webdav_https_summary">암호화된 연결(포트 443). 끄면 일반 HTTP(포트 80)를 사용합니다</string>
+    <string name="connection_port">포트</string>
+    <string name="connection_port_default">기본값: %1$d</string>
+    <string name="connection_path">폴더</string>
+    <string name="connection_path_hint_smb">공유/폴더, 비워 두면 모든 공유 목록 표시</string>
+    <string name="connection_path_hint">비워 두면 로그인 기본 폴더</string>
+    <string name="connection_path_hint_webdav">주소 아래에서 시작할 폴더</string>
+    <string name="connection_anonymous_smb">게스트 접근</string>
+    <string name="connection_anonymous_ftp">익명 로그인</string>
+    <string name="connection_username">사용자 이름</string>
+    <string name="connection_password">비밀번호</string>
+    <string name="connection_password_optional">비밀번호(키 사용 시 선택 사항)</string>
+    <string name="connection_domain">도메인</string>
+    <string name="connection_domain_hint">보통 비워 둠</string>
+    <string name="connection_smb_version">SMB 버전</string>
+    <string name="connection_smb_auto">자동</string>
+    <string name="connection_smb_2">SMB 2만 사용</string>
+    <string name="connection_smb_3">SMB 3만 사용</string>
+    <string name="connection_ftp_security">암호화</string>
+    <string name="connection_ftp_none">없음(일반 FTP)</string>
+    <string name="connection_ftp_explicit">명시적 TLS(FTPES)</string>
+    <string name="connection_ftp_implicit">암시적 TLS(FTPS)</string>
+    <string name="connection_ftp_passive">수동 모드</string>
+    <string name="connection_ftp_passive_summary">대부분의 공유기와 방화벽 환경에서 필요합니다</string>
+    <string name="connection_ftp_encoding">파일 이름 인코딩</string>
+    <string name="connection_ftp_encoding_hint">비워 두면 자동(UTF-8)</string>
+    <string name="connection_private_key">개인 키</string>
+    <string name="connection_key_none">키 없음, 비밀번호 로그인</string>
+    <string name="connection_key_loaded">키 가져오기 완료</string>
+    <string name="connection_key_import">키 파일 가져오기</string>
+    <string name="connection_key_remove">키 제거</string>
+    <string name="connection_key_invalid">올바른 개인 키 파일이 아닙니다</string>
+    <string name="connection_key_passphrase">키 암호(설정된 경우)</string>
+    <string name="connection_advanced">고급</string>
+    <string name="connection_trusted">신뢰하는 서버 신원</string>
+    <string name="connection_trusted_forget">삭제</string>
+    <string name="connection_test">연결 테스트</string>
+    <string name="connection_testing">연결 중…</string>
+    <string name="connection_test_ok">연결에 성공했습니다</string>
+    <string name="connection_delete_title">%1$s 연결을 삭제할까요?</string>
+    <string name="connection_delete_text">저장된 연결 정보만 삭제되며 서버의 파일은 삭제되지 않습니다.</string>
+    <string name="connection_trust_title">이 서버를 신뢰할까요?</string>
+    <string name="connection_trust_new">%1$s 서버의 지문은 아래와 같습니다. 확실하지 않다면 서버에 표시된 지문과 비교해 보세요.</string>
+    <string name="connection_trust_changed">마지막 연결 이후 %1$s 서버의 신원이 변경되었습니다. 서버를 재설치한 경우 정상적인 현상이지만, 누군가 연결을 가로채고 있을 가능성도 있습니다.</string>
+    <string name="connection_trust_accept">신뢰</string>
+    <string name="error_remote_auth_credentials">로그인 실패: 사용자 이름 또는 비밀번호가 잘못되었습니다</string>
+    <string name="error_remote_auth">로그인 실패: %1$s</string>
+    <string name="error_remote_unreachable">서버에 연결할 수 없습니다: %1$s</string>
+    <string name="error_remote_untrusted">먼저 서버의 신원을 확인해야 합니다</string>
+    <string name="error_access_denied">접근이 거부되었습니다</string>
+    <string name="error_not_found">찾을 수 없습니다</string>
+    <string name="permission_local_network_denied">“로컬 네트워크” 권한이 없으면 같은 네트워크의 서버에 연결할 수 없습니다</string>
+    <string name="remote_downloading">다운로드 중…</string>
+    <string name="remote_upload_done">%1$s의 변경 사항을 서버에 저장했습니다</string>
+    <string name="remote_upload_failed">%1$s 파일을 서버에 저장할 수 없습니다: %2$s</string>
+    <string name="settings_section_thumbnails">미리보기</string>
+    <string name="settings_thumbnails_summary">아이콘 대신 미리보기를 표시할 파일 유형</string>
+    <string name="settings_thumbnails_show">미리보기 표시</string>
+    <string name="settings_thumbnails_show_summary">기본 보기의 모든 폴더에 적용되며, 개별 폴더 옵션으로 다르게 설정할 수 있습니다</string>
+    <string name="settings_section_thumbnail_types">미리보기를 표시할 항목</string>
+    <string name="settings_thumbnails_images">사진 및 이미지</string>
+    <string name="settings_thumbnails_images_summary">이미지의 축소판 표시</string>
+    <string name="settings_thumbnails_videos">동영상</string>
+    <string name="settings_thumbnails_videos_summary">동영상의 한 프레임 표시</string>
+    <string name="settings_thumbnails_audio">음악</string>
+    <string name="settings_thumbnails_audio_summary">곡 또는 폴더에 포함된 앨범 커버</string>
+    <string name="settings_thumbnails_pdf">PDF 문서</string>
+    <string name="settings_thumbnails_pdf_summary">첫 번째 페이지 표시</string>
+    <string name="settings_thumbnails_documents">전자책 및 오피스 문서</string>
+    <string name="settings_thumbnails_documents_summary">EPUB 표지 또는 오피스 문서에 포함된 미리보기</string>
+    <string name="settings_thumbnails_apk">앱 파일(APK)</string>
+    <string name="settings_thumbnails_apk_summary">앱 아이콘 표시</string>
+    <string name="settings_thumbnails_app_folders">앱 폴더</string>
+    <string name="settings_thumbnails_app_folders_summary">Android/data 또는 /data/data 내 폴더에 해당하는 앱 아이콘</string>
+    <string name="settings_viewer_network_thumbnails">네트워크 공유 미리보기</string>
+    <string name="settings_viewer_network_thumbnails_summary">이미지 미리보기를 위해 각 이미지를 다운로드합니다. 연결이 느리면 끄세요</string>
+    <string name="settings_network_folder_counts">네트워크 공유 항목 수 표시</string>
+    <string name="settings_network_folder_counts_summary">항목 수를 세기 위해 각 폴더를 한 번 더 조회하므로 느린 서버에서는 오래 걸릴 수 있습니다</string>
+    <string name="settings_network_folder_count_limit">폴더당 제한 시간</string>
+
+    <!-- Network access (FTP / web server) -->
+    <string name="server_title">네트워크에서 접근</string>
+    <string name="server_title_short">PC 액세스</string>
+    <string name="tile_server_on">켜짐</string>
+    <string name="tile_server_off">꺼짐</string>
+    <string name="tile_server_starting">시작 중…</string>
+    <!-- The web page of "PC access", shown in the computer's browser -->
+    <!-- Translators: the language code of this translation, e.g. "de" or "pt-BR" -->
+    <string name="web_language">ko</string>
+    <string name="web_home">홈</string>
+    <string name="web_upload">업로드</string>
+    <string name="web_new_folder">새 폴더</string>
+    <string name="web_download">다운로드</string>
+    <string name="web_download_zip">ZIP으로 다운로드</string>
+    <string name="web_rename">이름 바꾸기</string>
+    <string name="web_delete">삭제</string>
+    <string name="web_select_all">모두 선택</string>
+    <string name="web_name">이름</string>
+    <string name="web_size">크기</string>
+    <string name="web_modified">수정일</string>
+    <string name="web_empty">이 폴더는 비어 있습니다</string>
+    <string name="web_drop">업로드할 파일을 여기에 놓으세요</string>
+    <string name="web_open_failed">폴더를 열 수 없습니다: %1$s</string>
+    <string name="web_folder_name">폴더 이름</string>
+    <string name="web_new_name">새 이름</string>
+    <string name="web_delete_one">“%1$s” 항목을 영구적으로 삭제할까요?</string>
+    <string name="web_trash_one">“%1$s” 항목을 휴지통으로 이동할까요?</string>
+    <string name="web_replace">“%1$s” 항목이 이미 존재합니다. 덮어쓸까요?</string>
+    <string name="web_already_exists">이미 존재함</string>
+    <string name="web_failed">실패 (%1$s)</string>
+    <string name="web_connection_lost">연결이 끊어졌습니다</string>
+    <string name="web_close">닫기</string>
+    <string name="web_open_anyway">그래도 열기</string>
+    <!-- %1$s is the file size -->
+    <string name="web_no_preview">%1$s · 브라우저에서 이 파일을 표시할 수 없습니다.</string>
+    <plurals name="web_delete_many">
+        <item quantity="other">항목 %1$d개를 영구적으로 삭제할까요?</item>
+    </plurals>
+    <plurals name="web_trash_many">
+        <item quantity="other">항목 %1$d개를 휴지통으로 이동할까요?</item>
+    </plurals>
+    <string name="server_recycle_bin">삭제 시 휴지통 사용</string>
+    <string name="server_recycle_bin_summary">컴퓨터에서 삭제한 파일을 여기서 복원할 수 있습니다(이 기기의 폴더만 해당)</string>
+    <string name="server_view_in_browser">브라우저에서 파일 열기</string>
+    <string name="server_view_in_browser_summary">파일을 바로 다운로드하지 않고 웹 페이지에서 엽니다(저장은 Ctrl+S)</string>
+    <string name="server_on">켜짐</string>
+    <string name="server_off">꺼짐</string>
+    <string name="server_status_running">공유 켜짐</string>
+    <string name="server_status_stopped">공유 꺼짐</string>
+    <string name="server_status_folder">폴더: %1$s</string>
+    <string name="server_explanation">같은 Wi-Fi에 연결된 컴퓨터나 휴대전화(또는 이 기기의 핫스팟에 연결된 기기)의 웹 브라우저나 FTP 클라이언트에서 이 폴더를 열 수 있습니다.</string>
+    <string name="server_start">시작</string>
+    <string name="server_stop">중지</string>
+    <string name="server_starting">시작 중…</string>
+    <string name="server_none_enabled">아래에서 FTP 서버 또는 웹 서버를 켜세요.</string>
+    <string name="server_no_network">Wi-Fi에 연결되어 있지 않습니다. Wi-Fi에 연결하거나 핫스팟을 켜세요.</string>
+    <string name="server_copy_address">주소 복사</string>
+    <string name="server_login">사용자: %1$s · 비밀번호: %2$s</string>
+    <string name="server_login_none">로그인 불필요</string>
+    <string name="server_read_only_active">읽기 전용: 다른 기기에서 내용을 변경할 수 없습니다.</string>
+    <string name="server_error_port">포트 %1$d이(가) 이미 사용 중입니다. 아래에서 다른 포트를 선택하세요.</string>
+    <string name="server_error">시작할 수 없습니다: %1$s</string>
+    <string name="server_section_servers">서버</string>
+    <string name="server_ftp">FTP 서버</string>
+    <string name="server_ftp_summary">파일 관리자 및 FTP 클라이언트용(예: Windows 탐색기, FileZilla)</string>
+    <string name="server_ftp_port">FTP 포트</string>
+    <string name="server_http">웹 서버</string>
+    <string name="server_http_summary">모든 웹 브라우저에서 탐색, 다운로드, 업로드</string>
+    <string name="server_http_port">웹 서버 포트</string>
+    <string name="server_port_range">%1$d~%2$d 사이</string>
+    <string name="server_port_taken">다른 서버가 이 포트를 사용 중입니다</string>
+    <string name="server_section_access">접근 설정</string>
+    <string name="server_root">공유 폴더</string>
+    <string name="server_root_hint">다른 폴더를 공유하려면 해당 폴더를 열고 메뉴에서 “네트워크에 공유”를 선택하세요.</string>
+    <string name="server_read_only">읽기 전용</string>
+    <string name="server_read_only_summary">다른 기기에서 보기와 다운로드만 허용</string>
+    <string name="server_show_hidden">숨김 파일 표시</string>
+    <string name="server_follow_links">외부로 연결된 링크 따라가기</string>
+    <string name="server_follow_links_summary">공유 폴더 밖을 가리키는 심볼릭 링크의 대상에도 접근할 수 있게 합니다</string>
+    <string name="file_link">링크</string>
+    <string name="props_link_target">링크 대상</string>
+    <string name="props_link_target_unknown">알 수 없음</string>
+    <string name="server_anonymous">비밀번호 없이 접근 허용</string>
+    <string name="server_anonymous_summary">같은 네트워크의 누구나 연결할 수 있습니다</string>
+    <string name="server_username">사용자 이름</string>
+    <string name="server_password">비밀번호</string>
+    <string name="server_password_generate">새 비밀번호 생성</string>
+    <string name="server_section_behavior">동작</string>
+    <string name="server_stay_awake">화면이 꺼져도 연결 유지</string>
+    <string name="server_stay_awake_summary">공유하는 동안 Wi-Fi와 프로세서를 절전 모드로 전환하지 않습니다. 배터리를 더 소모합니다.</string>
+    <string name="server_share_folder">네트워크에 공유</string>
+    <string name="server_channel">네트워크 접근</string>
+    <string name="server_notification_title">네트워크에 파일 공유 중</string>
+
+    <!-- Storage tools -->
+    <string name="storage_tools">저장공간 도구</string>
+    <string name="storage_tools_subtitle">저장공간 분석, 대용량 파일, 중복 파일</string>
+    <string name="storage_tools_location">위치</string>
+    <string name="storage_tools_tools">도구</string>
+    <string name="storage_analysis">저장공간 분석</string>
+    <string name="storage_analysis_desc">폴더별로 차지하는 용량 확인</string>
+    <string name="storage_large_files">대용량 파일</string>
+    <string name="storage_large_files_desc">이 위치에서 가장 큰 파일 찾기</string>
+    <string name="storage_scanning">검사 중…</string>
+    <string name="storage_scan_progress">%1$s · %2$s</string>
+    <string name="storage_scan_failed">이 위치를 검사할 수 없습니다</string>
+    <string name="storage_rescan">다시 검사</string>
+    <string name="storage_show_chart">원형 차트</string>
+    <string name="storage_chart">크기별 폴더 내용 원형 차트</string>
+    <string name="storage_chart_up">탭하여 상위로 이동</string>
+    <string name="storage_open_in_browser">탐색기에서 열기</string>
+    <string name="storage_analyze_folder">이 폴더 분석</string>
+    <string name="storage_show_in_folder">폴더에서 보기</string>
+    <string name="action_open">열기</string>
+    <string name="storage_tab_contents">내용</string>
+    <string name="storage_tab_types">파일 유형</string>
+    <string name="storage_folder_empty">비어 있음</string>
+    <string name="storage_no_files">이 유형의 파일이 없습니다</string>
+    <string name="storage_part_files">찾은 파일</string>
+    <string name="storage_part_other">시스템, 앱 및 읽을 수 없는 폴더</string>
+    <string name="storage_part_free">사용 가능</string>
+    <string name="storage_moved_to_trash">휴지통으로 이동했습니다</string>
+    <string name="storage_filter_other">기타</string>
+    <string name="storage_kind_pdf">PDF</string>
+    <string name="storage_kind_text">텍스트</string>
+    <string name="storage_kind_document">문서</string>
+    <string name="storage_kind_spreadsheet">스프레드시트</string>
+    <string name="storage_kind_presentation">프레젠테이션</string>
+    <string name="storage_kind_code">코드</string>
+    <plurals name="storage_files"><item quantity="other">파일 %s개</item></plurals>
+    <plurals name="storage_folders"><item quantity="other">폴더 %s개</item></plurals>
+    <plurals name="storage_unreadable"><item quantity="other">폴더 %d개를 읽을 수 없어 해당 내용이 제외되었습니다</item></plurals>
+    <plurals name="storage_show_count"><item quantity="other">파일 %d개 표시</item></plurals>
+    <string name="storage_duplicates">중복 파일</string>
+    <string name="storage_duplicates_desc">내용을 비교하여 중복 저장된 파일 찾기</string>
+    <string name="storage_just_now">방금 전</string>
+    <string name="storage_scanned_at">%s에 검사됨</string>
+    <string name="storage_scan_kept">%s에 검사됨, 이전 결과 사용 중</string>
+    <string name="storage_outdated">검사(%s) 이후 이 위치의 파일이 변경되어 결과가 정확하지 않을 수 있습니다.</string>
+    <string name="storage_dup_none">중복 파일이 없습니다</string>
+    <string name="storage_dup_freeable">%s 확보 가능</string>
+    <string name="storage_dup_candidates">동일할 수 있는 파일 찾는 중…</string>
+    <string name="storage_dup_comparing">파일 내용 비교 중…</string>
+    <string name="storage_dup_progress">파일 %2$s개 중 %1$s개 · %4$s 중 %3$s</string>
+    <string name="storage_dup_keep_one">각 파일의 사본은 최소 1개 유지됩니다</string>
+    <string name="storage_dup_keep_oldest">가장 오래된 파일 제외하고 모두 선택</string>
+    <string name="storage_dup_keep_newest">가장 최신 파일 제외하고 모두 선택</string>
+    <string name="storage_dup_clear">선택 해제</string>
+    <string name="storage_dup_all_sizes">모든 크기의 파일 포함</string>
+    <string name="storage_dup_min_size">%s 미만 파일 건너뛰기</string>
+    <plurals name="storage_dup_groups"><item quantity="other">중복이 있는 파일 %d개</item></plurals>
+    <plurals name="storage_dup_copies"><item quantity="other">%2$s 사본 %1$d개</item></plurals>
+    <plurals name="storage_dup_selected"><item quantity="other">%d개 선택됨</item></plurals>
+    <plurals name="storage_minutes_ago"><item quantity="other">%d분 전</item></plurals>
+    <plurals name="storage_hours_ago"><item quantity="other">%d시간 전</item></plurals>
+    <plurals name="storage_days_ago"><item quantity="other">%d일 전</item></plurals>
+
+    <!-- Built-in viewers -->
+    <string name="viewer_text_editor">텍스트 편집기</string>
+    <string name="viewer_image_viewer">이미지 뷰어</string>
+    <string name="viewer_player">플레이어</string>
+    <string name="viewer_hex_editor">16진수 편집기</string>
+    <string name="settings_section_system_viewers">다른 앱에 제공</string>
+    <string name="settings_system_viewers_summary">다른 앱에서 File Explorer 뷰어로 파일을 열 수 있게 합니다(“연결 프로그램” 목록에 표시됨)</string>
+    <string name="open_with_built_in">File Explorer</string>
+    <string name="open_with_other_apps">다른 앱</string>
+    <string name="action_ok">확인</string>
+    <string name="action_done">완료</string>
+
+    <!-- Text editor -->
+    <string name="editor_saved">저장됨</string>
+    <string name="editor_save_failed">저장할 수 없습니다: %1$s</string>
+    <string name="editor_load_failed">파일을 열 수 없습니다: %1$s</string>
+    <string name="editor_read_failed">파일을 읽을 수 없습니다: %1$s</string>
+    <string name="editor_unmappable">“%1$s” 문자를 %2$s 인코딩으로 저장할 수 없습니다</string>
+    <string name="editor_use_utf8">UTF-8로 저장</string>
+    <string name="editor_read_only">읽기 전용</string>
+    <string name="editor_undo">실행 취소</string>
+    <string name="editor_redo">다시 실행</string>
+    <string name="editor_save">저장</string>
+    <string name="editor_discard">변경 사항 버리기</string>
+    <string name="editor_find">찾기</string>
+    <string name="editor_find_exact">찾기(대소문자 구분)</string>
+    <string name="editor_find_replace">찾기 및 바꾸기</string>
+    <string name="editor_replace">바꾸기</string>
+    <string name="editor_replace_all">모두</string>
+    <string name="editor_replace_with">바꿀 내용</string>
+    <string name="editor_match_case">대소문자 구분</string>
+    <string name="editor_previous">이전</string>
+    <string name="editor_next">다음</string>
+    <string name="editor_go_to_line">줄 이동</string>
+    <string name="editor_line">줄</string>
+    <string name="editor_go">이동</string>
+    <string name="editor_word_wrap">자동 줄바꿈</string>
+    <string name="editor_line_numbers">줄 번호</string>
+    <string name="editor_font_size">글자 크기 %1$d</string>
+    <string name="editor_encoding">인코딩</string>
+    <string name="editor_encoding_windows">Windows-1252 (서유럽어)</string>
+    <string name="editor_encoding_help">다시 열기: 이 인코딩으로 파일을 다시 읽습니다. 변환: 텍스트를 유지하고 이 인코딩으로 저장합니다.</string>
+    <string name="editor_encoding_help_dirty">다시 열기: 이 인코딩으로 파일을 다시 읽습니다(변경 사항이 사라집니다). 변환: 텍스트를 유지하고 이 인코딩으로 저장합니다.</string>
+    <string name="editor_reopen">다시 열기</string>
+    <string name="editor_convert">변환</string>
+    <string name="editor_line_endings">줄 끝 문자</string>
+    <string name="editor_open_hex">16진수 편집기에서 열기</string>
+    <string name="editor_open_anyway">그래도 열기</string>
+    <string name="editor_binary">텍스트 파일이 아닌 것 같습니다.</string>
+    <string name="editor_too_large">큰 UTF-16 파일(현재 크기: %1$s)은 텍스트로 표시할 수 없습니다. 16진수 편집기에서는 크기에 관계없이 열 수 있습니다.</string>
+    <string name="editor_indexing">줄 읽는 중… %1$d%%</string>
+    <string name="editor_malformed">일부 바이트가 올바른 %1$s 형식이 아니어서 �로 표시됩니다. 저장하면 해당 문자로 대체됩니다.</string>
+    <string name="editor_unsaved_title">저장하지 않은 변경 사항</string>
+    <string name="editor_unsaved_text">%1$s 파일의 변경 사항을 저장할까요?</string>
+
+    <!-- Hex editor -->
+    <string name="hex_edit">편집</string>
+    <string name="hex_stop_editing">편집 종료</string>
+    <string name="hex_go_to">오프셋 이동</string>
+    <string name="hex_offset_hint">오프셋(16진수 또는 끝에 점을 붙인 10진수)</string>
+    <string name="hex_open_text">텍스트 편집기에서 열기</string>
+    <string name="hex_type_text">텍스트 입력</string>
+    <string name="hex_type_text_hint">선택한 바이트부터 덮어씁니다</string>
+    <string name="hex_tap_byte">바이트를 탭하면 값을 확인할 수 있습니다</string>
+    <string name="hex_find_text">텍스트</string>
+    <string name="hex_find_hex">16진수</string>
+    <string name="hex_find_text_hint">찾을 텍스트</string>
+    <string name="hex_find_hex_hint">바이트, 예: 4F 6B</string>
+    <string name="hex_not_found">찾을 수 없습니다</string>
+    <string name="hex_invalid">16진수 숫자를 두 자리 쌍으로 입력하세요</string>
+    <string name="backup_legacy_connections">이 이전 버전 백업에는 연결 ID가 없습니다. 잘못된 서버가 열리지 않도록 원격 북마크와 폴더 참조는 건너뜁니다.</string>
+    <string name="external_conflict_title">서버에서 “%1$s” 파일이 변경됨</string>
+    <string name="external_conflict_text">파일을 연 이후 서버에서 변경되거나 삭제되어 수정한 버전이 업로드되지 않았습니다. 수정본은 이 기기에 남아 있습니다.</string>
+    <string name="external_conflict_keep_both">둘 다 유지</string>
+    <string name="external_conflict_overwrite">서버 파일 덮어쓰기</string>
+    <string name="external_conflict_discard">내 변경 사항 버리기</string>
+    <string name="external_conflict_later">나중에 결정</string>
+    <string name="external_edited_name">%1$s (수정됨)</string>
+    <string name="external_edited_name_numbered">%1$s (수정됨 %2$d)</string>
+    <string name="settings_cache_unsaved_title">업로드되지 않은 변경 사항</string>
+    <plurals name="settings_cache_unsaved">
+        <item quantity="other">수정한 파일 %d개의 변경 사항이 서버에 업로드되지 않았습니다. 함께 삭제할까요?</item>
+    </plurals>
+    <string name="settings_cache_unsaved_delete">함께 삭제</string>
+    <string name="settings_cache_unsaved_keep">유지</string>
+</resources>

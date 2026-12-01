@@ -1,0 +1,1350 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">File Explorer</string>
+
+    <!-- Common -->
+    <string name="action_back">Zurück</string>
+    <string name="action_settings">Einstellungen</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_create">Erstellen</string>
+    <string name="action_rename">Umbenennen</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_reset">Zurücksetzen</string>
+    <string name="action_refresh">Aktualisieren</string>
+    <string name="action_more">Weitere Optionen</string>
+    <string name="action_more_short">Mehr</string>
+
+    <!-- Home -->
+    <string name="home_section_storage">Speicher</string>
+    <string name="home_section_folders">Ordner</string>
+    <!-- File sizes in binary units; %1$s is the number -->
+    <string name="size_bytes">%1$s B</string>
+    <string name="size_kib">%1$s KiB</string>
+    <string name="size_mib">%1$s MiB</string>
+    <string name="size_gib">%1$s GiB</string>
+    <string name="size_tib">%1$s TiB</string>
+    <string name="size_pib">%1$s PiB</string>
+    <string name="home_storage_free">%1$s frei von %2$s</string>
+    <!-- Free space line of a USB drive or SD card followed by its file system, e.g. "12 GB free of 31 GB · FAT32" -->
+    <string name="home_storage_with_fs">%1$s · %2$s</string>
+    <string name="home_system_root">Systemwurzel</string>
+    <string name="home_edit_layout">Startseite bearbeiten</string>
+    <string name="home_layout_reset_title">Startseite zurücksetzen?</string>
+    <string name="home_layout_reset_text">Die ursprünglichen Kategorien werden mit allen Einträgen in ihrer ursprünglichen Reihenfolge wiederhergestellt. Deine eigenen Kategorien werden gelöscht.</string>
+    <string name="home_remove_entry">%1$s von der Startseite entfernen</string>
+    <string name="home_add_to">Zu %1$s hinzufügen</string>
+    <string name="home_add_nothing">Alles ist bereits auf der Startseite. Einträge, die du entfernst, erscheinen hier.</string>
+    <string name="home_new_category">Neue Kategorie</string>
+    <string name="home_rename_category">Kategorie umbenennen</string>
+    <string name="home_delete_category">Kategorie löschen</string>
+    <string name="home_move_category">Kategorie verschieben</string>
+    <string name="home_category_name">Name</string>
+    <string name="home_category_name_default">Leer lassen für den ursprünglichen Namen.</string>
+    <string name="home_delete_category_title">„%1$s“ löschen?</string>
+    <plurals name="home_delete_category_text">
+        <item quantity="one">Ihr Eintrag wird von der Startseite entfernt. Du kannst ihn über + in jeder Kategorie wieder hinzufügen.</item>
+        <item quantity="other">Ihre %1$d Einträge werden von der Startseite entfernt. Du kannst sie über + in jeder Kategorie wieder hinzufügen.</item>
+    </plurals>
+    <string name="home_permission_title">Speicherzugriff erforderlich</string>
+    <string name="home_permission_text">Um alle deine Dateien zu durchsuchen und zu verwalten, erlaube File Explorer den Zugriff auf alle Dateien auf diesem Gerät.</string>
+    <string name="home_permission_grant">Zugriff erlauben</string>
+    <string name="home_folder_download">Downloads</string>
+    <string name="home_folder_dcim">Kamera</string>
+    <string name="home_folder_pictures">Bilder</string>
+    <string name="home_folder_music">Musik</string>
+    <string name="home_folder_movies">Filme</string>
+    <string name="home_folder_documents">Dokumente</string>
+
+    <!-- Browser -->
+    <string name="browser_view_options">Ansichtsoptionen</string>
+    <string name="browser_new_folder">Neuer Ordner</string>
+    <string name="browser_new_file">Neue Datei</string>
+    <string name="browser_empty">Dieser Ordner ist leer</string>
+    <string name="browser_error_not_found">Dieser Ordner existiert nicht mehr</string>
+    <string name="browser_error_volume_removed">Das Speichergerät wurde entfernt. Dieser Ordner öffnet sich wieder, sobald es verbunden ist.</string>
+    <string name="browser_error_access_denied">Dieser Ordner kann nicht geöffnet werden</string>
+    <string name="browser_error_restricted_hint">Android schränkt den Zugriff auf die Datenordner anderer Apps ein.</string>
+    <string name="elevated_set_up">Mit Shizuku oder Root öffnen</string>
+    <string name="backup_title">Backup und Wiederherstellung</string>
+    <string name="backup_summary">Einstellungen, Verbindungen und Lesezeichen in einer Datei</string>
+    <string name="backup_intro">Ein Backup enthält alle Einstellungen, Verbindungen, Lesezeichen, die Ansichtsoptionen einzelner Ordner und die unter „Öffnen mit“ gewählten Apps. Es kann auf diesem oder einem anderen Gerät wiederhergestellt werden.</string>
+    <string name="backup_save">Backup speichern</string>
+    <string name="backup_save_summary">In einer Datei deiner Wahl</string>
+    <string name="backup_restore">Backup wiederherstellen</string>
+    <string name="backup_restore_summary">Aus einer Backup-Datei</string>
+    <string name="backup_password_explained">Passwörter von Verbindungen und vom PC-Zugriff werden nur mit einem Backup-Passwort und damit verschlüsselt gespeichert. Ohne Passwort werden sie ausgelassen.</string>
+    <string name="backup_password_optional">Backup-Passwort (optional)</string>
+    <string name="backup_password_repeat">Passwort wiederholen</string>
+    <string name="backup_password_mismatch">Die Passwörter stimmen nicht überein</string>
+    <string name="backup_save_action">Speichern</string>
+    <string name="backup_save_without_passwords">Ohne Passwörter speichern</string>
+    <string name="backup_contents">Backup vom %1$s: %2$s, %3$s, %4$s, %5$s.</string>
+    <plurals name="backup_settings">
+        <item quantity="one">%d Einstellung</item>
+        <item quantity="other">%d Einstellungen</item>
+    </plurals>
+    <plurals name="backup_connections">
+        <item quantity="one">%d Verbindung</item>
+        <item quantity="other">%d Verbindungen</item>
+    </plurals>
+    <plurals name="backup_bookmarks">
+        <item quantity="one">%d Lesezeichen</item>
+        <item quantity="other">%d Lesezeichen</item>
+    </plurals>
+    <plurals name="backup_folder_views">
+        <item quantity="one">%d Ordner-Ansichtsoption</item>
+        <item quantity="other">%d Ordner-Ansichtsoptionen</item>
+    </plurals>
+    <string name="backup_restore_explained">Einstellungen werden ersetzt. Verbindungen, Lesezeichen und Ordner-Ansichtsoptionen werden hinzugefügt; eine Verbindung zum selben Server und Konto wird aktualisiert.</string>
+    <string name="backup_password_restore">Backup-Passwort</string>
+    <string name="backup_password_restore_hint">Leer lassen, um ohne Passwörter wiederherzustellen</string>
+    <string name="backup_restore_action">Wiederherstellen</string>
+    <string name="backup_saved">Backup gespeichert</string>
+    <string name="backup_restored">Backup wiederhergestellt</string>
+    <string name="backup_failed">Backup fehlgeschlagen: %1$s</string>
+    <string name="elevated_title">Erweiterter Zugriff</string>
+    <string name="elevated_summary">Datenordner anderer Apps über Shizuku oder Root</string>
+    <string name="elevated_intro">Android sperrt alle Apps aus den Datenordnern anderer Apps (Android/data und Android/obb) aus, selbst Dateimanager. Mit Shizuku oder Root kann File Explorer sie wie jeden anderen Ordner öffnen, ebenso wie für Apps gesperrte Systemordner.</string>
+    <string name="elevated_mode">Zugriff über</string>
+    <string name="elevated_mode_off">Aus</string>
+    <string name="elevated_mode_off_summary">Nur was Android Apps erlaubt</string>
+    <string name="elevated_mode_shizuku">Shizuku</string>
+    <string name="elevated_mode_shizuku_summary">Funktioniert ohne Root. Starte Shizuku per WLAN-Debugging (nach jedem Neustart des Geräts erneut).</string>
+    <string name="elevated_mode_root">Root</string>
+    <string name="elevated_mode_root_summary">Für gerootete Geräte (Magisk, KernelSU, …). Der Root-Manager muss File Explorer erlauben: Manche fragen beim Verbinden, andere (wie aktuelles Magisk) lassen nur Apps zu, die du dort vorab freigegeben hast.</string>
+    <string name="elevated_state_connecting">Verbindung wird hergestellt…</string>
+    <string name="elevated_state_connected">Verbunden. Android/data und Android/obb öffnen sich wie jeder andere Ordner.</string>
+    <string name="elevated_state_shizuku_missing">Shizuku ist nicht installiert.</string>
+    <string name="elevated_state_shizuku_stopped">Shizuku läuft nicht. Starte es in der Shizuku-App; File Explorer verbindet sich, sobald es läuft.</string>
+    <string name="elevated_state_shizuku_permission">File Explorer benötigt die Berechtigung von Shizuku.</string>
+    <string name="elevated_state_shizuku_denied">Die Shizuku-Berechtigung wurde verweigert.</string>
+    <string name="elevated_state_no_root">Root-Zugriff ist nicht verfügbar oder wurde verweigert. Erlaube File Explorer in deinem Root-Manager (in Magisk im Tab „Superuser“) und versuche es erneut.</string>
+    <string name="elevated_state_failed">Verbindung fehlgeschlagen: %1$s</string>
+    <string name="elevated_get_shizuku">Shizuku holen</string>
+    <string name="elevated_open_shizuku">Shizuku öffnen</string>
+    <string name="elevated_grant">Berechtigung erteilen</string>
+    <string name="browser_error_generic">Dieser Ordner konnte nicht geladen werden: %1$s</string>
+    <plurals name="browser_item_count">
+        <item quantity="one">%d Element</item>
+        <item quantity="other">%d Elemente</item>
+    </plurals>
+    <plurals name="browser_selected_count">
+        <item quantity="one">%d ausgewählt</item>
+        <item quantity="other">%d ausgewählt</item>
+    </plurals>
+    <string name="browser_select_all">Alle auswählen</string>
+    <string name="browser_select_invert">Auswahl umkehren</string>
+    <string name="browser_deselect_all">Auswahl aufheben</string>
+    <string name="browser_clear_selection">Auswahl aufheben</string>
+    <string name="browser_name_label">Name</string>
+    <string name="browser_name_invalid">Dieser Name ist nicht zulässig</string>
+    <string name="browser_delete_title">Endgültig löschen?</string>
+    <plurals name="browser_delete_message">
+        <item quantity="one">%d Element wird gelöscht. Dies kann nicht rückgängig gemacht werden.</item>
+        <item quantity="other">%d Elemente werden gelöscht. Dies kann nicht rückgängig gemacht werden.</item>
+    </plurals>
+    <string name="browser_msg_already_exists">„%1$s“ existiert bereits</string>
+    <string name="browser_msg_failed">Vorgang fehlgeschlagen: %1$s</string>
+    <string name="browser_no_app">Keine App zum Öffnen dieser Datei gefunden</string>
+    <string name="browser_size_and_date">%1$s · %2$s</string>
+
+    <!-- View options -->
+    <string name="view_tab_global">Global</string>
+    <string name="view_tab_folder">Dieser Ordner</string>
+    <string name="view_folder_follows_global">Dieser Ordner nutzt die globalen Optionen. Wenn du hier eine Option änderst, erhält er eigene Optionen.</string>
+    <string name="view_folder_custom">Dieser Ordner hat eigene Ansichtsoptionen.</string>
+    <string name="view_use_global">Global verwenden</string>
+    <string name="view_global_overridden_hint">Dieser Ordner hat eigene Optionen, daher wirken sich Änderungen hier nicht darauf aus.</string>
+    <string name="view_layout">Layout</string>
+    <string name="view_layout_list">Liste</string>
+    <string name="view_layout_grid">Raster</string>
+    <string name="view_layout_detailed">Details</string>
+    <string name="view_sort_by">Sortieren nach</string>
+    <string name="view_sort_name">Name</string>
+    <string name="view_sort_date">Datum</string>
+    <string name="view_sort_size">Größe</string>
+    <string name="view_sort_type">Typ</string>
+    <string name="view_order">Reihenfolge</string>
+    <string name="view_order_ascending">Aufsteigend</string>
+    <string name="view_order_descending">Absteigend</string>
+    <string name="view_folders_first">Ordner zuerst</string>
+    <string name="view_show_hidden">Versteckte Dateien anzeigen</string>
+    <string name="view_show_thumbnails">Vorschaubilder anzeigen</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_search">Einstellungen durchsuchen</string>
+    <string name="settings_search_hint">Einstellungen durchsuchen</string>
+    <string name="settings_search_none">Keine Einstellungen gefunden</string>
+    <string name="settings_search_location">%1$s › %2$s</string>
+    <string name="settings_section_appearance">Darstellung</string>
+    <string name="settings_theme">Design</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Hell</string>
+    <string name="settings_theme_dark">Dunkel</string>
+    <string name="settings_amoled">Reines Schwarz im Dunkelmodus</string>
+    <string name="settings_amoled_summary">Schwarzen Hintergrund im Dunkelmodus verwenden (spart Akku auf OLED-Displays)</string>
+    <string name="settings_dynamic_color">Dynamische Farben</string>
+    <string name="settings_dynamic_color_summary">Farben deines Hintergrundbilds verwenden</string>
+    <string name="settings_language">Sprache</string>
+    <string name="settings_language_summary">App-Sprache in den Systemeinstellungen ändern</string>
+    <string name="settings_section_browser">Dateibrowser</string>
+    <string name="settings_default_view">Standard-Ansichtsoptionen</string>
+    <string name="settings_default_view_summary">Gilt für jeden Ordner ohne eigene Optionen</string>
+    <string name="settings_view_sheet_tab">Ansichtsoptionen öffnen auf</string>
+    <string name="settings_folder_overrides">Ordner-Ansichtsoptionen</string>
+    <plurals name="settings_folder_overrides_summary">
+        <item quantity="one">%d Ordner hat eigene Ansichtsoptionen</item>
+        <item quantity="other">%d Ordner haben eigene Ansichtsoptionen</item>
+    </plurals>
+    <string name="settings_back_behavior">Zurück-Taste</string>
+    <string name="settings_back_history">Vorheriger Ordner</string>
+    <string name="settings_back_parent">Übergeordneter Ordner</string>
+
+    <!-- Folder overrides -->
+    <string name="overrides_title">Ordner-Ansichtsoptionen</string>
+    <string name="overrides_empty">Kein Ordner hat eigene Ansichtsoptionen. Ändere Optionen im Tab „Dieser Ordner“ eines Ordners, um welche anzulegen.</string>
+    <string name="overrides_reset_all">Alle zurücksetzen</string>
+    <string name="overrides_reset_all_title">Alle Ordner zurücksetzen?</string>
+    <string name="overrides_reset_all_message">Alle Ordner nutzen wieder die globalen Ansichtsoptionen.</string>
+    <string name="overrides_reset_one">Globale Optionen verwenden</string>
+    <string name="overrides_summary_hidden">versteckte Dateien sichtbar</string>
+    <string name="overrides_summary_separator">" · "</string>
+
+    <!-- Common (M3) -->
+    <string name="action_copy">Kopieren</string>
+    <string name="action_move">Verschieben</string>
+    <string name="action_paste">Hier einfügen</string>
+    <string name="action_share">Teilen</string>
+    <string name="action_open_with">Öffnen mit</string>
+    <string name="action_open_as">Öffnen als</string>
+    <string name="action_properties">Eigenschaften</string>
+    <string name="action_bookmark">Lesezeichen hinzufügen</string>
+    <string name="action_remove_bookmark">Lesezeichen entfernen</string>
+    <string name="action_add_to_home">Zum Startbildschirm hinzufügen</string>
+    <string name="action_search">Suchen</string>
+    <string name="action_restore">Wiederherstellen</string>
+    <string name="action_undo">Rückgängig</string>
+    <string name="action_pause">Pausieren</string>
+    <string name="action_resume">Fortsetzen</string>
+    <string name="action_dismiss">Schließen</string>
+
+    <!-- Operations -->
+    <string name="ops_panel_title">Vorgänge</string>
+    <string name="ops_clear_finished">Abgeschlossene entfernen</string>
+    <string name="ops_cancel_all">Alle abbrechen</string>
+    <string name="ops_pause_all">Alle pausieren</string>
+    <plurals name="batch_rename_title">
+        <item quantity="one">%d Element umbenennen</item>
+        <item quantity="other">%d Elemente umbenennen</item>
+    </plurals>
+    <string name="batch_rename_hint">Gib ein, was gesucht oder wodurch es ersetzt werden soll, oder beides. Ein leeres Feld „Suchen“ steht für den gesamten Namen.</string>
+    <string name="batch_rename_find">Suchen</string>
+    <string name="batch_rename_find_hint">Leer: gesamter Name</string>
+    <string name="batch_rename_replace">Ersetzen durch</string>
+    <string name="batch_rename_replace_hint">{n} fügt eine Zahl ein (1, 2, 3, …)</string>
+    <string name="batch_rename_replace_hint_regex">{n} fügt eine Zahl ein, $1 die erste Gruppe</string>
+    <string name="batch_rename_regex">Regulärer Ausdruck</string>
+    <string name="batch_rename_match_case">Groß-/Kleinschreibung beachten</string>
+    <string name="batch_rename_include_extension">Dateiendung einbeziehen</string>
+    <string name="batch_rename_bad_pattern">Kein gültiger regulärer Ausdruck (oder die Ersetzung nutzt eine fehlende Gruppe)</string>
+    <string name="batch_rename_unchanged">Unverändert</string>
+    <string name="batch_rename_problem_invalid">Kein gültiger Name</string>
+    <string name="batch_rename_problem_duplicate">Ein anderes Element erhält denselben Namen</string>
+    <string name="batch_rename_problem_exists">Eine Datei mit diesem Namen existiert bereits</string>
+    <plurals name="batch_rename_changes">
+        <item quantity="one">%d Element wird umbenannt</item>
+        <item quantity="other">%d Elemente werden umbenannt</item>
+    </plurals>
+    <plurals name="batch_rename_problems">
+        <item quantity="one">%d Name ist nicht zulässig</item>
+        <item quantity="other">%d Namen sind nicht zulässig</item>
+    </plurals>
+    <plurals name="msg_rename_failed">
+        <item quantity="one">%1$d Element konnte nicht umbenannt werden: %2$s</item>
+        <item quantity="other">%1$d Elemente konnten nicht umbenannt werden: %2$s</item>
+    </plurals>
+    <string name="ops_resume_all">Alle fortsetzen</string>
+    <string name="ops_indicator">Dateivorgänge</string>
+    <string name="ops_to_folder">nach %1$s</string>
+    <plurals name="ops_copy">
+        <item quantity="one">%d Element wird kopiert</item>
+        <item quantity="other">%d Elemente werden kopiert</item>
+    </plurals>
+    <plurals name="ops_copy_done">
+        <item quantity="one">%d Element kopiert</item>
+        <item quantity="other">%d Elemente kopiert</item>
+    </plurals>
+    <plurals name="ops_move">
+        <item quantity="one">%d Element wird verschoben</item>
+        <item quantity="other">%d Elemente werden verschoben</item>
+    </plurals>
+    <plurals name="ops_move_done">
+        <item quantity="one">%d Element verschoben</item>
+        <item quantity="other">%d Elemente verschoben</item>
+    </plurals>
+    <plurals name="ops_delete">
+        <item quantity="one">%d Element wird gelöscht</item>
+        <item quantity="other">%d Elemente werden gelöscht</item>
+    </plurals>
+    <plurals name="ops_delete_done">
+        <item quantity="one">%d Element gelöscht</item>
+        <item quantity="other">%d Elemente gelöscht</item>
+    </plurals>
+    <plurals name="ops_trash">
+        <item quantity="one">%d Element wird in den Papierkorb verschoben</item>
+        <item quantity="other">%d Elemente werden in den Papierkorb verschoben</item>
+    </plurals>
+    <plurals name="ops_trash_done">
+        <item quantity="one">%d Element in den Papierkorb verschoben</item>
+        <item quantity="other">%d Elemente in den Papierkorb verschoben</item>
+    </plurals>
+    <plurals name="ops_restore">
+        <item quantity="one">%d Element wird wiederhergestellt</item>
+        <item quantity="other">%d Elemente werden wiederhergestellt</item>
+    </plurals>
+    <plurals name="ops_restore_done">
+        <item quantity="one">%d Element wiederhergestellt</item>
+        <item quantity="other">%d Elemente wiederhergestellt</item>
+    </plurals>
+    <plurals name="ops_purge">
+        <item quantity="one">%d Element wird aus dem Papierkorb gelöscht</item>
+        <item quantity="other">%d Elemente werden aus dem Papierkorb gelöscht</item>
+    </plurals>
+    <plurals name="ops_purge_done">
+        <item quantity="one">%d Element aus dem Papierkorb gelöscht</item>
+        <item quantity="other">%d Elemente aus dem Papierkorb gelöscht</item>
+    </plurals>
+    <string name="ops_status_queued">Wartet auf einen anderen Vorgang</string>
+    <string name="ops_status_scanning">Wird vorbereitet…</string>
+    <string name="ops_status_paused">Pausiert</string>
+    <string name="ops_status_waiting">Wartet auf deine Entscheidung</string>
+    <string name="ops_status_cancelled">Abgebrochen</string>
+    <string name="ops_status_done">Fertig</string>
+    <string name="ops_error_no_space">Nicht genug Speicherplatz: %1$s benötigt, %2$s frei</string>
+    <string name="ops_error_file_too_large">%1$s ist zu groß für dieses Laufwerk: FAT32 kann keine Dateien ab 4 GB speichern. Formatiere das Laufwerk als exFAT, um größere Dateien zu speichern.</string>
+    <plurals name="ops_status_errors">
+        <item quantity="one">Abgeschlossen mit %d Fehler</item>
+        <item quantity="other">Abgeschlossen mit %d Fehlern</item>
+    </plurals>
+    <plurals name="ops_status_skipped">
+        <item quantity="one">Fertig, %d übersprungen</item>
+        <item quantity="other">Fertig, %d übersprungen</item>
+    </plurals>
+    <string name="ops_progress_bytes">%1$s von %2$s</string>
+    <plurals name="ops_progress_items">
+        <item quantity="one">%1$d von %2$d Element</item>
+        <item quantity="other">%1$d von %2$d Elementen</item>
+    </plurals>
+    <string name="ops_speed">%1$s/s</string>
+    <string name="ops_eta">Noch %1$s</string>
+    <string name="ops_channel_progress">Dateivorgänge</string>
+    <string name="ops_channel_done">Abgeschlossene Dateivorgänge</string>
+    <plurals name="ops_notification_multiple">
+        <item quantity="one">%d Vorgang läuft</item>
+        <item quantity="other">%d Vorgänge laufen</item>
+    </plurals>
+    <string name="ops_timeout_title">Dateivorgänge pausiert</string>
+    <string name="ops_timeout_text">Android begrenzt, wie lange Übertragungen im Hintergrund laufen dürfen. Öffne die App, um fortzufahren.</string>
+    <string name="ops_no_operations">Keine Vorgänge</string>
+
+    <!-- Conflicts -->
+    <string name="conflict_title">Existiert bereits</string>
+    <string name="conflict_message">„%1$s“ existiert bereits in %2$s.</string>
+    <string name="conflict_folder_message">Ein Ordner namens „%1$s“ existiert bereits in %2$s.</string>
+    <string name="conflict_replace">Ersetzen</string>
+    <string name="conflict_keep_both">Beide behalten</string>
+    <string name="conflict_skip">Überspringen</string>
+    <string name="conflict_apply_all">Für alle Konflikte anwenden</string>
+    <string name="conflict_cancel_operation">Vorgang abbrechen</string>
+
+    <!-- Clipboard -->
+    <plurals name="clipboard_copy">
+        <item quantity="one">%d Element zum Kopieren</item>
+        <item quantity="other">%d Elemente zum Kopieren</item>
+    </plurals>
+    <plurals name="clipboard_move">
+        <item quantity="one">%d Element zum Verschieben</item>
+        <item quantity="other">%d Elemente zum Verschieben</item>
+    </plurals>
+
+    <!-- Delete -->
+    <string name="delete_trash_title">In den Papierkorb verschieben?</string>
+    <plurals name="delete_trash_message">
+        <item quantity="one">%d Element wird in den Papierkorb verschoben.</item>
+        <item quantity="other">%d Elemente werden in den Papierkorb verschoben.</item>
+    </plurals>
+    <string name="delete_permanently">Endgültig löschen</string>
+    <plurals name="msg_queued">
+        <item quantity="one">%d Datei zur Warteschlange hinzugefügt</item>
+        <item quantity="other">%d Dateien zur Warteschlange hinzugefügt</item>
+    </plurals>
+    <plurals name="msg_trashed">
+        <item quantity="one">%d Element in den Papierkorb verschoben</item>
+        <item quantity="other">%d Elemente in den Papierkorb verschoben</item>
+    </plurals>
+
+    <!-- Recycle bin -->
+    <string name="trash_title">Papierkorb</string>
+    <string name="trash_empty">Der Papierkorb ist leer</string>
+    <string name="trash_empty_action">Papierkorb leeren</string>
+    <string name="trash_empty_title">Papierkorb leeren?</string>
+    <plurals name="trash_empty_message">
+        <item quantity="one">%d Element wird endgültig gelöscht.</item>
+        <item quantity="other">%d Elemente werden endgültig gelöscht.</item>
+    </plurals>
+    <string name="trash_restore_all">Alle wiederherstellen</string>
+    <string name="trash_delete_message">„%1$s“ wird endgültig gelöscht.</string>
+    <string name="trash_deleted_at">Gelöscht %1$s</string>
+    <string name="trash_from">Aus %1$s</string>
+
+    <!-- Properties -->
+    <string name="props_location">Speicherort</string>
+    <string name="props_type">Typ</string>
+    <string name="props_type_folder">Ordner</string>
+    <string name="props_size">Größe</string>
+    <string name="props_size_exact">%1$s (%2$s Bytes)</string>
+    <string name="props_contents">Inhalt</string>
+    <string name="props_contents_value">%1$s, %2$s</string>
+    <plurals name="props_files">
+        <item quantity="one">%d Datei</item>
+        <item quantity="other">%d Dateien</item>
+    </plurals>
+    <plurals name="props_folders">
+        <item quantity="one">%d Ordner</item>
+        <item quantity="other">%d Ordner</item>
+    </plurals>
+    <string name="props_modified">Geändert</string>
+    <string name="props_access">Zugriff</string>
+    <string name="props_file_system">Dateisystem</string>
+    <string name="props_access_rw">Lesen und Schreiben</string>
+    <string name="props_access_ro">Nur Lesen</string>
+    <string name="props_calculating">Wird berechnet…</string>
+    <string name="photo_details">Fotodetails</string>
+    <string name="photo_dimensions">Abmessungen</string>
+    <string name="photo_taken">Aufgenommen</string>
+    <string name="photo_camera">Kamera</string>
+    <string name="photo_lens">Objektiv</string>
+    <string name="photo_exposure">Belichtung</string>
+    <string name="photo_aperture">Blende</string>
+    <string name="photo_iso">ISO</string>
+    <string name="photo_focal_length">Brennweite</string>
+    <string name="photo_flash">Blitz</string>
+    <string name="photo_location">Standort</string>
+    <string name="props_checksums">Prüfsummen</string>
+    <string name="props_calculate">Berechnen</string>
+    <plurals name="props_selected">
+        <item quantity="one">%d Element</item>
+        <item quantity="other">%d Elemente</item>
+    </plurals>
+    <string name="props_copied">In die Zwischenablage kopiert</string>
+
+    <!-- Search -->
+    <string name="search_in_contents">Inhalte</string>
+    <string name="search_hint_contents">Text in Dateien in %1$s</string>
+    <string name="search_match_line">Zeile %1$d: %2$s</string>
+    <string name="search_hint">In %1$s suchen</string>
+    <string name="search_searching">Wird gesucht…</string>
+    <plurals name="search_results">
+        <item quantity="one">%d Ergebnis</item>
+        <item quantity="other">%d Ergebnisse</item>
+    </plurals>
+    <string name="search_no_results">Keine Ergebnisse</string>
+    <string name="search_filter_all">Alle</string>
+    <string name="search_filter_folders">Ordner</string>
+    <string name="search_filter_images">Bilder</string>
+    <string name="search_filter_videos">Videos</string>
+    <string name="search_filter_audio">Audio</string>
+    <string name="search_filter_documents">Dokumente</string>
+    <string name="search_filter_archives">Archive</string>
+    <string name="search_filter_apks">APKs</string>
+
+    <!-- Open with -->
+    <string name="open_with_title">Öffnen mit</string>
+    <string name="open_with_always">Immer für %1$s verwenden</string>
+    <string name="open_with_no_apps">Keine App kann diese Datei öffnen</string>
+    <string name="open_as_text">Text</string>
+    <string name="open_as_image">Bild</string>
+    <string name="open_as_audio">Audio</string>
+    <string name="open_as_video">Video</string>
+    <string name="open_as_other">Andere</string>
+
+    <!-- Bookmarks / shortcuts -->
+    <string name="home_section_bookmarks">Lesezeichen</string>
+    <string name="home_recycle_bin">Papierkorb</string>
+    <string name="msg_bookmark_added">Lesezeichen hinzugefügt</string>
+    <string name="msg_bookmark_removed">Lesezeichen entfernt</string>
+    <string name="msg_shortcut_unsupported">Dein Launcher unterstützt keine Verknüpfungen</string>
+
+    <!-- Settings (M3) -->
+    <string name="settings_section_operations">Dateivorgänge</string>
+    <string name="settings_use_recycle_bin">Papierkorb verwenden</string>
+    <string name="settings_use_recycle_bin_summary">Gelöschte Dateien auf diesem Gerät landen zuerst im Papierkorb</string>
+    <string name="settings_confirm_delete">Vor dem Löschen bestätigen</string>
+    <string name="settings_trash_max_age">Papierkorb leeren nach</string>
+    <string name="settings_trash_keep_forever">Nie</string>
+    <plurals name="settings_trash_days">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
+    <string name="settings_trash_max_size">Maximale Papierkorbgröße</string>
+    <string name="settings_size_no_limit">Kein Limit</string>
+    <string name="settings_size_limit">Größe begrenzen</string>
+    <string name="settings_size_label">Größe</string>
+    <string name="unit_mib">MiB</string>
+    <string name="unit_gib">GiB</string>
+    <string name="unit_milliseconds">%1$s ms</string>
+    <string name="unit_seconds_short">%1$s s</string>
+    <string name="unit_minutes_short">%1$s min</string>
+    <string name="settings_time_limit_value_summary">%1$s · %2$s</string>
+    <string name="settings_time_limit_millis">Millisekunden</string>
+    <string name="settings_time_limit_range">Von %1$s bis %2$s</string>
+    <string name="settings_progress_display">Wenn ein Vorgang startet</string>
+    <string name="settings_progress_minimized">Kleine Anzeige, weiter stöbern</string>
+    <string name="settings_progress_panel">Vorgangsübersicht öffnen</string>
+    <string name="settings_conflict_default">Wenn eine Datei bereits existiert</string>
+    <string name="settings_conflict_ask">Nachfragen</string>
+    <string name="settings_conflict_skip">Überspringen</string>
+    <string name="settings_conflict_replace">Ersetzen</string>
+    <string name="settings_conflict_keep_both">Beide behalten</string>
+    <string name="settings_section_open_with">Öffnen mit</string>
+    <string name="settings_open_with_ranking">App-Reihenfolge</string>
+    <string name="settings_ranking_most_used">Am häufigsten genutzt</string>
+    <string name="settings_ranking_last_used">Zuletzt genutzt</string>
+    <string name="settings_ranking_alphabetical">Alphabetisch</string>
+    <string name="settings_system_chooser">System-App-Auswahl verwenden</string>
+    <string name="settings_system_chooser_summary">Statt der eigenen Liste von File Explorer</string>
+    <string name="settings_default_apps">Standard-Apps</string>
+    <plurals name="settings_default_apps_summary">
+        <item quantity="one">%d Dateityp öffnet ohne Nachfrage</item>
+        <item quantity="other">%d Dateitypen öffnen ohne Nachfrage</item>
+    </plurals>
+    <string name="default_apps_empty">Keine Standards. Aktiviere „Immer verwenden“ in der „Öffnen mit“-Liste, um einen hinzuzufügen.</string>
+
+    <!-- Viewers (M4) -->
+    <string name="action_close">Schließen</string>
+    <string name="image_rotate_left">Nach links drehen</string>
+    <string name="image_rotate_right">Nach rechts drehen</string>
+    <string name="image_set_as">Festlegen als…</string>
+    <string name="download_cancelled">Download abgebrochen</string>
+    <string name="fetch_failed">Datei konnte nicht abgerufen werden: %1$s</string>
+    <string name="image_rotate_failed">Drehen fehlgeschlagen: %1$s</string>
+    <string name="image_position">%1$d von %2$d</string>
+    <string name="settings_section_viewers">Betrachter</string>
+    <string name="settings_section_opening">Dateien öffnen</string>
+    <string name="settings_section_cache">Cache</string>
+    <string name="settings_cache_summary">Kopien von Dateien aus Netzwerkfreigaben und Archiven</string>
+    <string name="settings_section_timings">Zeitlimits und Verzögerungen</string>
+    <string name="settings_timings_summary">Netzwerk-Zeitlimits, Netzwerksuche, Player</string>
+    <string name="settings_timings_section_network">Netzwerk</string>
+    <string name="settings_timings_section_player">Player</string>
+    <string name="settings_timing_network_connect">Verbindungs-Zeitlimit</string>
+    <string name="settings_timing_network_connect_summary">Wie lange versucht wird, einen Server zu erreichen (FTP, SFTP, WebDAV)</string>
+    <string name="settings_timing_network_response">Antwort-Zeitlimit</string>
+    <string name="settings_timing_network_response_summary">Wie lange auf eine Antwort oder weitere Daten eines Servers gewartet wird</string>
+    <string name="settings_timing_network_idle">Ungenutzte Verbindungen behalten</string>
+    <string name="settings_timing_network_idle_summary">Wie lange eine Verbindung für die nächste Anfrage offen bleibt (FTP, SMB, SFTP)</string>
+    <string name="settings_timing_scan_probe">Netzwerksuche: Wartezeit pro Gerät</string>
+    <string name="settings_timing_scan_probe_summary">Länger findet langsame Geräte, kürzer ist schneller fertig</string>
+    <string name="settings_timing_scan_listen">Netzwerksuche: Auf Ankündigungen warten</string>
+    <string name="settings_timing_scan_listen_summary">Wie lange auf Server gewartet wird, die sich selbst ankündigen</string>
+    <string name="settings_timing_controls_hide">Videosteuerung ausblenden nach</string>
+    <string name="settings_timing_controls_hide_summary">Ohne Berührung während der Videowiedergabe</string>
+    <string name="settings_timing_sleep_fade">Ausblenden beim Sleep-Timer</string>
+    <string name="settings_timing_sleep_fade_summary">Die Lautstärke wird über diese Zeit abgesenkt, bevor die Wiedergabe stoppt</string>
+    <string name="settings_timing_resume_min">Position merken ab</string>
+    <string name="settings_timing_resume_min_summary">Kürzer abgespielte Dateien starten beim nächsten Mal von vorn</string>
+    <string name="settings_timing_resume_end">Als beendet zählen innerhalb von</string>
+    <string name="settings_timing_resume_end_summary">Dateien, die so nah am Ende gestoppt wurden, starten beim nächsten Mal von vorn</string>
+    <string name="settings_cache_intro">Dateien aus Netzwerkfreigaben und Archiven werden auf das Gerät kopiert, damit andere Apps und die Betrachter sie öffnen können. Diese Kopien werden nach den folgenden Regeln automatisch gelöscht.</string>
+    <string name="settings_cache_usage">Belegt</string>
+    <string name="settings_cache_clear">Jetzt leeren</string>
+    <string name="settings_section_cache_cleanup">Automatische Bereinigung</string>
+    <string name="settings_cache_max_age">Kopien löschen, wenn ungenutzt seit</string>
+    <string name="settings_cache_keep">Behalten</string>
+    <plurals name="settings_cache_hours">
+        <item quantity="one">%d Stunde</item>
+        <item quantity="other">%d Stunden</item>
+    </plurals>
+    <string name="settings_cache_max_size">Maximale Cache-Größe</string>
+    <string name="settings_opening_summary">Betrachter, Archive und App-Auswahl</string>
+    <string name="settings_appearance_summary">Design, Farben, Größeneinheiten und Sprache</string>
+    <string name="settings_browser_summary">Ansichtsoptionen, Elementanzahl und Zurück-Taste</string>
+    <string name="settings_operations_summary">Papierkorb, vorhandene Dateien und Fortschritt</string>
+    <string name="settings_server_summary">FTP- und Webserver für deinen Computer</string>
+    <string name="settings_section_view">Ansicht</string>
+    <string name="settings_size_units">Größeneinheiten</string>
+    <string name="settings_size_units_binary">Binär: KiB, MiB, GiB (1 KiB = 1024 Bytes)</string>
+    <string name="settings_size_units_decimal">Dezimal: kB, MB, GB (1 kB = 1000 Bytes)</string>
+    <string name="settings_dim_hidden">Versteckte Dateien abblenden</string>
+    <string name="settings_dim_hidden_summary">Dateien und Ordner, die mit einem Punkt beginnen, werden heller dargestellt</string>
+    <string name="settings_section_navigation">Navigation</string>
+    <string name="settings_section_deleting">Löschen</string>
+    <string name="settings_section_copy_move">Kopieren und Verschieben</string>
+    <string name="settings_viewer_images">Integrierter Bildbetrachter</string>
+    <string name="settings_viewer_images_summary">Durch die Bilder eines Ordners wischen</string>
+    <string name="settings_viewer_player">Integrierter Medienplayer</string>
+    <string name="settings_viewer_player_summary">Audio und Video mit File Explorer abspielen</string>
+    <string name="settings_viewer_text">Integrierter Texteditor</string>
+    <string name="settings_viewer_pdf">Integrierter PDF-Betrachter</string>
+    <string name="settings_viewer_pdf_summary">PDF-Dokumente in File Explorer öffnen</string>
+    <string name="viewer_pdf">PDF-Betrachter</string>
+    <string name="settings_viewer_pdf_position">PDFs dort weiterlesen, wo du aufgehört hast</string>
+    <string name="settings_viewer_pdf_position_summary">Seite und Zoom jedes Dokuments merken</string>
+    <string name="pdf_go_to_page">Gehe zu Seite</string>
+    <string name="pdf_search">Im Dokument suchen</string>
+    <string name="pdf_search_hint">Im Dokument suchen</string>
+    <string name="pdf_search_previous">Vorheriger Treffer</string>
+    <string name="pdf_search_next">Nächster Treffer</string>
+    <string name="pdf_search_count">%1$d / %2$d</string>
+    <string name="pdf_search_none">Keine Treffer</string>
+    <string name="pdf_contents">Inhalt</string>
+    <string name="pdf_contents_page">S. %1$d</string>
+    <string name="pdf_pages">Seiten</string>
+    <string name="pdf_page_number">Seite %1$d</string>
+    <string name="pdf_select_page">Seite auswählen</string>
+    <string name="pdf_scroll_handle">Ziehen, um durch das Dokument zu blättern</string>
+    <string name="pdf_expand">Aufklappen</string>
+    <string name="pdf_collapse">Zuklappen</string>
+    <string name="pdf_link_failed">Keine App kann diesen Link öffnen</string>
+    <string name="pdf_go">Öffnen</string>
+    <string name="pdf_page_range">Seite (1–%1$d)</string>
+    <string name="pdf_page_of">%1$d / %2$d</string>
+    <string name="pdf_failed">Das Dokument kann nicht angezeigt werden: %1$s</string>
+    <string name="pdf_protected">Dieses Dokument ist mit einem Passwort geschützt.</string>
+    <string name="pdf_password_title">Passwort für dieses Dokument</string>
+    <string name="pdf_protected_unsupported">Dieses Dokument ist passwortgeschützt, was Android vor Version 15 hier nicht öffnen kann. Eine andere App kann es möglicherweise.</string>
+    <string name="settings_viewer_text_summary">Text- und Codedateien im Editor von File Explorer öffnen</string>
+    <string name="settings_viewer_archives">Archive durchsuchen</string>
+    <string name="settings_viewer_archives_summary">ZIP-, 7z-, TAR- und RAR-Dateien wie Ordner öffnen</string>
+    <string name="action_show">Anzeigen</string>
+    <string name="settings_two_panes">Zwei Bereiche auf breiten Bildschirmen</string>
+    <string name="settings_two_panes_summary">Auf Tablets, Foldables und Smartphones im Querformat zwei Ordner nebeneinander anzeigen</string>
+    <string name="action_copy_to_other_pane">Auf andere Seite kopieren</string>
+    <string name="action_move_to_other_pane">Auf andere Seite verschieben</string>
+    <string name="apps_title">Apps</string>
+    <string name="apps_subtitle">Installierte Apps, APKs speichern</string>
+    <string name="apps_search_hint">Apps durchsuchen</string>
+    <string name="apps_sort">Sortieren</string>
+    <string name="apps_sort_name">Name</string>
+    <string name="apps_sort_size">Größe</string>
+    <string name="apps_sort_installed">Installiert</string>
+    <string name="apps_sort_updated">Zuletzt aktualisiert</string>
+    <string name="apps_filter_user">Installierte Apps</string>
+    <string name="apps_filter_system">System-Apps</string>
+    <string name="apps_filter_all">Alle</string>
+    <string name="apps_none">Keine Apps</string>
+    <string name="apps_disabled">Deaktiviert</string>
+    <string name="apps_save_apk">APK speichern</string>
+    <string name="apps_share_apk">APK teilen</string>
+    <string name="apps_browse_apk">APK-Inhalt durchsuchen</string>
+    <string name="apps_data_folder">Datenordner</string>
+    <string name="apps_private_data">Private Daten</string>
+    <string name="apps_install_advanced">Erweiterte Installation</string>
+    <string name="apps_install_advanced_hint">Installiert über den erweiterten Zugriff ohne Bestätigung von Android.</string>
+    <string name="apps_install_no_access">Der erweiterte Zugriff ist nicht verbunden.</string>
+    <string name="apps_as_system">Als System-App installieren</string>
+    <string name="apps_as_system_hint">Erstellt ein Magisk-Modul, das die App zum System hinzufügt. Sie erscheint nach einem Neustart; das Entfernen des Moduls in Magisk macht es rückgängig.</string>
+    <string name="apps_system_added">Zum Abschließen neu starten</string>
+    <string name="apps_system_added_text">%1$s wird beim nächsten Start zu einer System-App. Um es rückgängig zu machen, entferne das Modul in der Magisk-App.</string>
+    <string name="apps_remove_system">System-App deinstallieren</string>
+    <string name="apps_remove_system_title">%1$s deinstallieren?</string>
+    <string name="apps_remove_system_text">Die App wird nur für dich entfernt; ihre Daten bleiben erhalten und du kannst sie in der App-Liste unter „Entfernte System-Apps“ wiederherstellen. Das Entfernen von Systemteilen kann zu Problemen führen.</string>
+    <string name="apps_remove_system_confirm">Deinstallieren</string>
+    <string name="apps_remove_system_failed">%1$s konnte nicht deinstalliert werden</string>
+    <string name="apps_remove_from_system">Aus dem System entfernen (Root)</string>
+    <string name="apps_remove_from_system_text">Ein Magisk-Modul blendet die App nach einem Neustart für alle Nutzer aus dem System aus. Durch Wiederherstellen oder Entfernen des Moduls kommt sie zurück. Das Entfernen der falschen App kann verhindern, dass das Gerät startet: Der abgesicherte Modus von Magisk deaktiviert Module wieder.</string>
+    <string name="apps_system_removed_text">%1$s ist nach dem nächsten Start entfernt.</string>
+    <string name="apps_removed_from_system">Aus dem System entfernt</string>
+    <string name="apps_restart_to_restore">Sie kommt beim nächsten Start zurück.</string>
+    <string name="apps_removed_title">Entfernte System-Apps</string>
+    <string name="apps_removed_hint">Durch Wiederherstellen holst du eine App zurück.</string>
+    <string name="apps_removed_none">Es wurden keine System-Apps entfernt.</string>
+    <string name="apps_restore">Wiederherstellen</string>
+    <string name="apps_restore_failed">%1$s konnte nicht wiederhergestellt werden</string>
+    <string name="apps_installing">%1$s wird installiert…</string>
+    <string name="apps_installed">%1$s wurde installiert</string>
+    <string name="apps_install_failed">%1$s konnte nicht installiert werden</string>
+    <string name="apps_bundle_variants">Dieses Bundle ist für mehrere Android-Versionen gleichzeitig erstellt und kann hier nicht installiert werden.</string>
+    <string name="apps_bundle_processor">Dieses Bundle enthält nur Code für andere Prozessoren als den dieses Geräts.</string>
+    <string name="elevated_install">Apps installieren</string>
+    <string name="elevated_install_silent">Ohne Rückfrage installieren</string>
+    <string name="elevated_install_silent_summary">Hier installierte APKs werden sofort über den erweiterten Zugriff installiert, ohne Bestätigung von Android</string>
+    <string name="elevated_install_downgrade">Downgrades erlauben</string>
+    <string name="elevated_install_downgrade_summary">Eine App durch eine ältere Version ersetzen. Benötigt normalerweise Root.</string>
+    <string name="elevated_install_test">Test-Builds erlauben</string>
+    <string name="elevated_install_test_summary">APKs installieren, die nur zum Testen markiert sind</string>
+    <string name="elevated_install_permissions">Alle Berechtigungen erteilen</string>
+    <string name="elevated_install_permissions_summary">Die installierte App erhält jede Berechtigung, die sie zur Laufzeit anfordert</string>
+    <string name="elevated_install_old">Sehr alte Apps erlauben</string>
+    <string name="elevated_install_old_summary">Apps installieren, die Android blockiert, weil sie für eine alte Version erstellt wurden</string>
+    <string name="apps_store_page">Store-Seite</string>
+    <string name="apps_uninstall">Deinstallieren</string>
+    <string name="apps_uninstall_updates">Updates deinstallieren</string>
+    <string name="apps_system_info">App-Info</string>
+    <string name="apps_save_folder">APKs speichern in</string>
+    <string name="apps_save_folder_hint">Ordner im internen Speicher (oder ein vollständiger Pfad beginnend mit /)</string>
+    <plurals name="apps_saving">
+        <item quantity="one">%1$d App wird in %2$s gespeichert</item>
+        <item quantity="other">%1$d Apps werden in %2$s gespeichert</item>
+    </plurals>
+    <string name="apps_usage_access_title">Daten- und Cache-Größen</string>
+    <string name="apps_usage_access_summary">Android nennt die Datengrößen anderer Apps nur mit Nutzungszugriff. Ohne ihn werden nur die APK-Größen angezeigt.</string>
+    <string name="apps_usage_access_allow">Erlauben</string>
+    <string name="apps_not_installed">Diese App ist nicht mehr installiert.</string>
+    <string name="apps_size_total">Gesamt</string>
+    <string name="apps_size_app">App</string>
+    <string name="apps_size_data">Daten</string>
+    <string name="apps_size_cache">Cache</string>
+    <string name="apps_size_apk">APK-Größe</string>
+    <string name="apps_split_apks">APK-Dateien (Split)</string>
+    <string name="apps_installed_on">Installiert</string>
+    <string name="apps_updated_on">Aktualisiert</string>
+    <string name="apps_installer">Installiert von</string>
+    <string name="apps_min_android">Benötigt mindestens</string>
+    <string name="apps_target_android">Erstellt für</string>
+    <string name="apps_kind">Typ</string>
+    <string name="apps_kind_user">Installierte App</string>
+    <string name="apps_kind_system">System-App</string>
+    <string name="apps_kind_updated_system">System-App, aktualisiert</string>
+    <string name="apps_android_version">Android %1$s (API %2$d)</string>
+    <string name="apps_api_level">API %1$d</string>
+    <plurals name="apps_permissions">
+        <item quantity="one">%d Berechtigung</item>
+        <item quantity="other">%d Berechtigungen</item>
+    </plurals>
+    <string name="apps_permission_granted">Erteilt</string>
+    <string name="apps_permission_denied">Nicht erteilt</string>
+    <string name="apps_apk_invalid">Dies ist keine APK, die Android lesen kann.</string>
+    <string name="apps_apk_not_installed">Nicht installiert</string>
+    <string name="apps_apk_same_version">Diese Version ist installiert</string>
+    <string name="apps_apk_update">Neuer als die installierte Version %1$s</string>
+    <string name="apps_apk_older">Älter als die installierte Version %1$s</string>
+    <string name="apps_install">Installieren</string>
+    <string name="apps_update">Aktualisieren</string>
+    <string name="apps_reinstall">Erneut installieren</string>
+    <string name="apps_installed_app">Installierte App</string>
+    <string name="settings_viewer_apk">Beim Tippen auf eine APK</string>
+    <string name="settings_apk_details">Zuerst Details anzeigen</string>
+    <string name="settings_apk_install">System-Installer öffnen</string>
+    <string name="settings_apk_open_with">Fragen, mit welcher App sie geöffnet wird</string>
+
+    <!-- Library -->
+    <string name="home_section_library">Bibliothek</string>
+    <string name="library_images">Bilder</string>
+    <string name="library_audio">Audio</string>
+    <string name="library_videos">Videos</string>
+    <string name="library_documents">Dokumente</string>
+    <string name="library_apks">APKs</string>
+    <string name="library_archives">Archive</string>
+    <string name="library_recent">Zuletzt verwendet</string>
+
+    <!-- Archives -->
+    <string name="action_extract">Entpacken</string>
+    <string name="action_extract_dots">Entpacken…</string>
+    <string name="action_extract_all">Alle entpacken…</string>
+    <string name="action_compress">Komprimieren</string>
+    <string name="action_compress_dots">Komprimieren…</string>
+    <string name="action_browse_archive">Inhalt durchsuchen</string>
+    <string name="action_play">Abspielen</string>
+    <string name="action_play_next">Als Nächstes abspielen</string>
+    <string name="action_add_to_queue">Zur Warteschlange hinzufügen</string>
+    <string name="archive_extract_title">Archiv entpacken</string>
+    <string name="archive_extract_destination">Ziel: %1$s</string>
+    <string name="archive_extract_into_folder">In einen neuen Ordner „%1$s“</string>
+    <string name="archive_extract_here">Direkt, ohne neuen Ordner</string>
+    <string name="archive_compress_title">Komprimieren</string>
+    <string name="archive_compress_encrypt">Mit Passwort schützen</string>
+    <string name="archive_compress_encrypt_hint">AES-256. Dateinamen bleiben lesbar.</string>
+    <string name="archive_compress_format">Format</string>
+    <string name="archive_compress_level">Komprimierung</string>
+    <string name="archive_compress_no_password">Nur ZIP-Archive können ein Passwort haben.</string>
+    <string name="archive_format_zip">ZIP (.zip)</string>
+    <string name="archive_format_7z">7-Zip (.7z)</string>
+    <string name="archive_format_tar">TAR, unkomprimiert (.tar)</string>
+    <string name="archive_format_tar_gz">TAR + gzip (.tar.gz)</string>
+    <string name="archive_format_tar_bz2">TAR + bzip2 (.tar.bz2)</string>
+    <string name="archive_format_tar_xz">TAR + xz (.tar.xz)</string>
+    <string name="archive_level_store">Nur speichern (keine Komprimierung)</string>
+    <string name="archive_level_fastest">Am schnellsten</string>
+    <string name="archive_level_fast">Schnell</string>
+    <string name="archive_level_normal">Normal</string>
+    <string name="archive_level_maximum">Maximal</string>
+    <string name="settings_section_compress">Komprimieren</string>
+    <string name="settings_compress_format">Standard-Archivformat</string>
+    <string name="settings_compress_level">Standard-Komprimierung</string>
+    <string name="archive_password_title">Passwort erforderlich</string>
+    <string name="archive_password">Passwort</string>
+    <string name="archive_password_show">Passwort anzeigen</string>
+    <string name="archive_password_hide">Passwort verbergen</string>
+    <string name="archive_password_wrong">Falsches Passwort</string>
+    <string name="archive_unlock">Entsperren</string>
+    <string name="archive_locked">Dieses Archiv ist mit einem Passwort geschützt.</string>
+    <string name="archive_enter_password">Passwort eingeben</string>
+    <string name="archive_unsupported">Dieses Archiv kann nicht geöffnet werden. RAR5-Archive werden noch nicht unterstützt.</string>
+    <string name="ops_extract">%1$s wird entpackt</string>
+    <string name="ops_extract_done">%1$s entpackt</string>
+    <plurals name="ops_compress">
+        <item quantity="one">%d Element wird komprimiert</item>
+        <item quantity="other">%d Elemente werden komprimiert</item>
+    </plurals>
+    <plurals name="ops_compress_done">
+        <item quantity="one">%d Element komprimiert</item>
+        <item quantity="other">%d Elemente komprimiert</item>
+    </plurals>
+
+    <!-- Picker / Save to -->
+    <string name="external_pick_file">Datei auswählen</string>
+    <string name="external_pick_files">Dateien auswählen</string>
+    <string name="external_select">Auswählen</string>
+    <string name="external_no_matching">Hier gibt es keine Dateien des angeforderten Typs</string>
+    <string name="external_pick_failed">Diese Datei kann nicht übergeben werden</string>
+    <string name="external_save_label">In File Explorer speichern</string>
+    <string name="external_save_to">Speichern in</string>
+    <string name="external_save_here">Hier speichern</string>
+    <plurals name="external_save_count">
+        <item quantity="one">%d Datei zum Speichern</item>
+        <item quantity="other">%d Dateien zum Speichern</item>
+    </plurals>
+    <string name="external_save_read_only">Hier können keine Dateien gespeichert werden</string>
+    <string name="external_saving_to">Speichern in %1$s</string>
+    <string name="external_saved">Gespeichert</string>
+    <string name="external_save_failed">Konnte nicht gespeichert werden</string>
+    <string name="external_shared_text_name">Geteilter Text</string>
+    <plurals name="ops_import">
+        <item quantity="one">%d Datei wird gespeichert</item>
+        <item quantity="other">%d Dateien werden gespeichert</item>
+    </plurals>
+    <plurals name="ops_import_done">
+        <item quantity="one">%d Datei gespeichert</item>
+        <item quantity="other">%d Dateien gespeichert</item>
+    </plurals>
+
+    <!-- Player -->
+    <string name="player_play">Abspielen</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_next">Weiter</string>
+    <string name="player_previous">Zurück</string>
+    <plurals name="player_rewind">
+        <item quantity="one">%d Sekunde zurück</item>
+        <item quantity="other">%d Sekunden zurück</item>
+    </plurals>
+    <plurals name="player_forward">
+        <item quantity="one">%d Sekunde vor</item>
+        <item quantity="other">%d Sekunden vor</item>
+    </plurals>
+    <string name="player_close">Wiedergabe beenden</string>
+    <string name="player_queue">Warteschlange</string>
+    <string name="player_queue_remove">Aus Warteschlange entfernen</string>
+    <string name="player_queue_reorder">Zum Sortieren ziehen</string>
+    <string name="player_tracks">Audio und Untertitel</string>
+    <string name="player_tracks_audio">Audio</string>
+    <string name="player_tracks_subtitles">Untertitel</string>
+    <string name="player_tracks_off">Aus</string>
+    <string name="player_track_mono">Mono</string>
+    <string name="player_track_stereo">Stereo</string>
+    <string name="player_track_number">Spur %1$d</string>
+    <string name="player_popup">Popup-Player</string>
+    <string name="player_sound_only">Nur Ton</string>
+    <string name="player_mode">Wiedergabemodus: %1$s</string>
+    <string name="player_mode_choose">Wiedergabemodus wählen</string>
+    <string name="player_shuffle_on">Zufallswiedergabe ist an</string>
+    <string name="player_shuffle_off">Zufallswiedergabe ist aus</string>
+    <string name="player_speed">Wiedergabegeschwindigkeit</string>
+    <string name="player_speed_value">%1$s×</string>
+    <string name="player_sleep_timer">Sleep-Timer</string>
+    <plurals name="player_sleep_minutes">
+        <item quantity="one">%d Minute</item>
+        <item quantity="other">%d Minuten</item>
+    </plurals>
+    <string name="player_sleep_end_of_item">Ende des aktuellen Titels</string>
+    <string name="player_sleep_remaining">Pausiert in %1$s</string>
+    <string name="player_sleep_end_active">Pausiert, wenn das aktuelle Element endet</string>
+    <string name="player_sleep_cancel">Timer ausschalten</string>
+    <string name="player_brightness">Helligkeit</string>
+    <string name="player_volume">Lautstärke</string>
+    <string name="player_error">Diese Datei kann nicht abgespielt werden</string>
+    <string name="player_error_unsupported">Dieses Format wird vom Player nicht unterstützt</string>
+    <string name="player_error_damaged">Die Datei scheint beschädigt zu sein</string>
+    <string name="player_error_not_found">Die Datei ist nicht mehr vorhanden</string>
+    <string name="player_error_no_permission">Die Datei kann nicht gelesen werden</string>
+    <string name="player_error_network">Der Server ist nicht erreichbar</string>
+    <string name="player_error_other">Beim Abspielen ist ein Fehler aufgetreten</string>
+    <string name="player_skip">Zum nächsten springen</string>
+    <string name="player_info">Info</string>
+    <string name="media_info_unreadable">Der Inhalt dieser Datei kann nicht gelesen werden</string>
+    <string name="media_info_general">Datei</string>
+    <string name="media_info_name">Name</string>
+    <string name="media_info_container">Format</string>
+    <string name="media_info_duration">Dauer</string>
+    <string name="media_info_overall_bitrate">Gesamtbitrate</string>
+    <string name="media_info_video">Video</string>
+    <string name="media_info_audio">Audio</string>
+    <string name="media_info_subtitles">Untertitel</string>
+    <string name="media_info_track_title">%1$s %2$d</string>
+    <string name="media_info_playing">%1$s · läuft</string>
+    <string name="media_info_codec">Codec</string>
+    <string name="media_info_profile">Profil</string>
+    <string name="media_info_resolution">Auflösung</string>
+    <string name="media_info_frame_rate">Bildrate</string>
+    <string name="media_info_frame_rate_value">%1$s fps</string>
+    <string name="media_info_bitrate">Bitrate</string>
+    <string name="media_info_dynamic_range">Dynamikumfang</string>
+    <string name="media_info_color">Farbe</string>
+    <string name="media_info_rotation">Drehung</string>
+    <string name="media_info_channels">Kanäle</string>
+    <string name="media_info_sample_rate">Abtastrate</string>
+    <string name="media_info_bit_depth">Bittiefe</string>
+    <string name="media_info_bit_depth_value">%1$d Bit</string>
+    <string name="media_info_language">Sprache</string>
+    <string name="media_info_label">Bezeichnung</string>
+    <string name="media_info_decoder">Decoder</string>
+    <string name="media_info_tags">Tags</string>
+    <string name="media_info_cover">Cover</string>
+    <string name="media_info_recorded">Aufgenommen</string>
+    <string name="tag_title">Titel</string>
+    <string name="tag_artist">Interpret</string>
+    <string name="tag_album">Album</string>
+    <string name="tag_album_artist">Albuminterpret</string>
+    <string name="tag_composer">Komponist</string>
+    <string name="tag_genre">Genre</string>
+    <string name="tag_date">Datum</string>
+    <string name="tag_track">Titelnummer</string>
+    <string name="tag_disc">CD</string>
+    <string name="tag_comment">Kommentar</string>
+    <string name="tag_encoder">Encoder</string>
+    <string name="tag_copyright">Urheberrecht</string>
+    <string name="tag_publisher">Verlag</string>
+    <string name="tag_bpm">BPM</string>
+    <string name="tag_lyrics">Liedtext</string>
+    <string name="play_mode_one">Eins abspielen, dann stoppen</string>
+    <string name="play_mode_queue">Warteschlange abspielen, dann stoppen</string>
+    <string name="play_mode_repeat_one">Eins wiederholen</string>
+    <string name="play_mode_repeat_queue">Warteschlange wiederholen</string>
+
+    <!-- Player settings -->
+    <string name="settings_player">Player</string>
+    <string name="settings_player_summary">Wiedergabe, Popup und Gesten</string>
+    <string name="settings_player_section_playback">Wiedergabe</string>
+    <string name="settings_player_section_video">Video</string>
+    <string name="settings_player_section_data">Gespeicherte Daten</string>
+    <string name="settings_player_mode">Wiedergabemodus</string>
+    <string name="settings_player_close_finished">Player am Ende schließen</string>
+    <string name="settings_player_close_finished_summary">Wenn „Eins abspielen“ oder „Warteschlange abspielen“ das Ende erreicht, komplett beenden statt pausiert zu bleiben</string>
+    <string name="settings_player_shuffle">Zufallswiedergabe</string>
+    <string name="settings_player_queue">Warteschlange</string>
+    <string name="settings_player_queue_same">Dateien desselben Typs im Ordner</string>
+    <string name="settings_player_queue_all">Alle Audio- und Videodateien im Ordner</string>
+    <string name="settings_player_queue_none">Nur die geöffnete Datei</string>
+    <string name="settings_player_resume">Dort weitermachen, wo du aufgehört hast</string>
+    <string name="settings_player_resume_off">Nie</string>
+    <string name="settings_player_resume_videos">Videos</string>
+    <string name="settings_player_resume_all">Videos und Audio</string>
+    <string name="settings_player_seek_step">Sprungweite</string>
+    <plurals name="settings_player_seconds">
+        <item quantity="one">%d Sekunde</item>
+        <item quantity="other">%d Sekunden</item>
+    </plurals>
+    <string name="settings_player_open_for_audio">Player für Audio öffnen</string>
+    <string name="settings_player_open_for_audio_summary">Andernfalls wird Audio nur im Mini-Player abgespielt</string>
+    <string name="settings_player_pause_disconnect">Pausieren, wenn Kopfhörer getrennt werden</string>
+    <string name="settings_player_pause_disconnect_summary">Auch wenn ein Bluetooth-Gerät getrennt wird</string>
+    <string name="settings_player_background_video">Hintergrundwiedergabe für Videos</string>
+    <string name="settings_player_background_video_summary">Ton weiter abspielen, wenn der Bildschirm aus oder die App im Hintergrund ist</string>
+    <string name="settings_player_keep_video_decoding">Bild weiter dekodieren</string>
+    <string name="settings_player_keep_video_decoding_summary">Ein Video im Hintergrund oder im Nur-Ton-Modus kehrt ohne Ruckeln zurück, verbraucht aber mehr Akku</string>
+    <string name="settings_player_auto_pip">Popup beim Verlassen der App</string>
+    <string name="settings_player_auto_pip_summary">Ein laufendes Video läuft in einem kleinen Fenster weiter, wenn du zum Startbildschirm wechselst</string>
+    <string name="settings_player_pip_sound_only">„Nur Ton“-Taste im Popup</string>
+    <string name="settings_player_pip_sound_only_summary">Schließt das Popup und spielt den Ton weiter ab</string>
+    <string name="settings_player_back_action">Zurück-Taste im Videoplayer</string>
+    <string name="settings_player_back_stop">Video stoppen</string>
+    <string name="settings_player_back_popup">Im Popup fortsetzen</string>
+    <string name="settings_player_back_audio">Als Audio fortsetzen</string>
+    <string name="settings_player_gestures">Wischgesten</string>
+    <string name="settings_player_gestures_summary">Helligkeit links, Lautstärke rechts, horizontal spulen</string>
+    <string name="settings_player_controls_on_open">Steuerung beim Öffnen eines Videos anzeigen</string>
+    <string name="settings_player_controls_on_open_summary">Andernfalls startet ein Video ohne sie; zum Anzeigen tippen</string>
+    <string name="settings_player_clear_positions">Wiedergabepositionen vergessen</string>
+    <string name="settings_player_clear_positions_summary">Jede Datei startet wieder von vorn</string>
+    <string name="settings_player_positions_cleared">Wiedergabepositionen gelöscht</string>
+
+    <!-- Remote connections -->
+    <string name="home_section_network">Netzwerk</string>
+    <string name="home_add_connection">Verbindung hinzufügen</string>
+    <string name="action_edit">Bearbeiten</string>
+    <string name="action_duplicate">Duplizieren</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_retry">Erneut versuchen</string>
+    <string name="connection_new">Neue Verbindung</string>
+    <string name="connection_edit">Verbindung bearbeiten</string>
+    <string name="connection_protocol_smb">SMB</string>
+    <string name="connection_protocol_ftp">FTP</string>
+    <string name="connection_protocol_sftp">SFTP</string>
+    <string name="connection_protocol_webdav">WebDAV</string>
+    <string name="connection_label">Anzeigename</string>
+    <string name="connection_label_hint">Optional, sonst wird der Host angezeigt</string>
+    <string name="connection_host">Host</string>
+    <string name="connection_find_servers">Im Netzwerk suchen</string>
+    <string name="connection_found_title">Server in diesem Netzwerk</string>
+    <string name="connection_found_again">Erneut suchen</string>
+    <string name="connection_found_none">Keine Server gefunden. Ein Server ist möglicherweise trotzdem über seine Adresse erreichbar.</string>
+    <string name="connection_host_hint">Servername oder IP-Adresse</string>
+    <string name="connection_host_hint_webdav">Servername oder die vollständige Adresse (https://cloud.example.com/remote.php/dav/files/name)</string>
+    <string name="connection_webdav_https">HTTPS</string>
+    <string name="connection_webdav_https_summary">Verschlüsselte Verbindung (Port 443); aus für unverschlüsseltes HTTP (Port 80)</string>
+    <string name="connection_port">Port</string>
+    <string name="connection_port_default">Standard: %1$d</string>
+    <string name="connection_path">Ordner</string>
+    <string name="connection_path_hint_smb">Freigabe/Ordner oder leer lassen für alle Freigaben</string>
+    <string name="connection_path_hint">Leer: der Ordner nach der Anmeldung</string>
+    <string name="connection_path_hint_webdav">Startordner unterhalb der Adresse</string>
+    <string name="connection_anonymous_smb">Gastzugriff</string>
+    <string name="connection_anonymous_ftp">Anonyme Anmeldung</string>
+    <string name="connection_username">Benutzername</string>
+    <string name="connection_password">Passwort</string>
+    <string name="connection_password_optional">Passwort (optional mit Schlüssel)</string>
+    <string name="connection_domain">Domäne</string>
+    <string name="connection_domain_hint">Meistens leer</string>
+    <string name="connection_smb_version">SMB-Version</string>
+    <string name="connection_smb_auto">Automatisch</string>
+    <string name="connection_smb_2">Nur SMB 2</string>
+    <string name="connection_smb_3">Nur SMB 3</string>
+    <string name="connection_ftp_security">Verschlüsselung</string>
+    <string name="connection_ftp_none">Keine (einfaches FTP)</string>
+    <string name="connection_ftp_explicit">Explizites TLS (FTPES)</string>
+    <string name="connection_ftp_implicit">Implizites TLS (FTPS)</string>
+    <string name="connection_ftp_passive">Passiver Modus</string>
+    <string name="connection_ftp_passive_summary">Hinter den meisten Routern und Firewalls erforderlich</string>
+    <string name="connection_ftp_encoding">Dateinamen-Kodierung</string>
+    <string name="connection_ftp_encoding_hint">Leer: automatisch (UTF-8)</string>
+    <string name="connection_private_key">Privater Schlüssel</string>
+    <string name="connection_key_none">Kein Schlüssel, Anmeldung per Passwort</string>
+    <string name="connection_key_loaded">Schlüssel importiert</string>
+    <string name="connection_key_import">Schlüsseldatei importieren</string>
+    <string name="connection_key_remove">Schlüssel entfernen</string>
+    <string name="connection_key_invalid">Diese Datei ist kein privater Schlüssel</string>
+    <string name="connection_key_passphrase">Passphrase des Schlüssels (falls vorhanden)</string>
+    <string name="connection_advanced">Erweitert</string>
+    <string name="connection_trusted">Vertrauenswürdige Server-Identität</string>
+    <string name="connection_trusted_forget">Vergessen</string>
+    <string name="connection_test">Verbindung testen</string>
+    <string name="connection_testing">Verbindung wird hergestellt…</string>
+    <string name="connection_test_ok">Verbindung funktioniert</string>
+    <string name="connection_delete_title">%1$s löschen?</string>
+    <string name="connection_delete_text">Nur die gespeicherte Verbindung wird entfernt, nichts auf dem Server.</string>
+    <string name="connection_trust_title">Diesem Server vertrauen?</string>
+    <string name="connection_trust_new">%1$s weist sich mit dem folgenden Fingerabdruck aus. Wenn du unsicher bist, vergleiche ihn mit dem vom Server angezeigten.</string>
+    <string name="connection_trust_changed">Die Identität von %1$s hat sich seit der letzten Verbindung geändert. Nach einer Neuinstallation des Servers ist das normal, es kann aber auch bedeuten, dass jemand die Verbindung abfängt.</string>
+    <string name="connection_trust_accept">Vertrauen</string>
+    <string name="error_remote_auth_credentials">Anmeldung fehlgeschlagen: falscher Benutzername oder falsches Passwort</string>
+    <string name="error_remote_auth">Anmeldung fehlgeschlagen: %1$s</string>
+    <string name="error_remote_unreachable">Der Server ist nicht erreichbar: %1$s</string>
+    <string name="error_remote_untrusted">Die Identität des Servers muss zuerst bestätigt werden</string>
+    <string name="error_access_denied">Zugriff verweigert</string>
+    <string name="error_not_found">Nicht gefunden</string>
+    <string name="permission_local_network_denied">Ohne die Berechtigung „Lokales Netzwerk“ können Server in deinem Netzwerk nicht erreicht werden</string>
+    <string name="remote_downloading">Wird heruntergeladen…</string>
+    <string name="remote_upload_done">Änderungen an %1$s auf dem Server gespeichert</string>
+    <string name="remote_upload_failed">%1$s konnte nicht auf dem Server gespeichert werden: %2$s</string>
+    <string name="settings_section_thumbnails">Vorschaubilder</string>
+    <string name="settings_thumbnails_summary">Welche Dateien statt ihres Symbols eine Vorschau zeigen</string>
+    <string name="settings_thumbnails_show">Vorschaubilder anzeigen</string>
+    <string name="settings_thumbnails_show_summary">Ein oder aus für alle Ordner in der Standardansicht; einzelne Ordner können eigene Optionen haben</string>
+    <string name="settings_section_thumbnail_types">Vorschaubilder anzeigen für</string>
+    <string name="settings_thumbnails_images">Fotos und Bilder</string>
+    <string name="settings_thumbnails_images_summary">Eine verkleinerte Version des Bildes</string>
+    <string name="settings_thumbnails_videos">Videos</string>
+    <string name="settings_thumbnails_videos_summary">Ein Einzelbild aus dem Video</string>
+    <string name="settings_thumbnails_audio">Musik</string>
+    <string name="settings_thumbnails_audio_summary">Das Albumcover aus dem Titel oder seinem Ordner</string>
+    <string name="settings_thumbnails_pdf">PDF-Dokumente</string>
+    <string name="settings_thumbnails_pdf_summary">Die erste Seite</string>
+    <string name="settings_thumbnails_documents">E-Books und Office-Dokumente</string>
+    <string name="settings_thumbnails_documents_summary">Das Cover eines EPUB oder die im Office-Dokument enthaltene Vorschau</string>
+    <string name="settings_thumbnails_apk">App-Dateien (APK)</string>
+    <string name="settings_thumbnails_apk_summary">Das Symbol der App</string>
+    <string name="settings_thumbnails_app_folders">App-Ordner</string>
+    <string name="settings_thumbnails_app_folders_summary">Das Symbol der App, zu der ein Ordner in Android/data oder /data/data gehört</string>
+    <string name="settings_viewer_network_thumbnails">Vorschauen auf Netzwerkfreigaben</string>
+    <string name="settings_viewer_network_thumbnails_summary">Für Bildvorschauen wird jedes Bild heruntergeladen; bei langsamen Verbindungen ausschalten</string>
+    <string name="settings_network_folder_counts">Elementanzahl auf Netzwerkfreigaben</string>
+    <string name="settings_network_folder_counts_summary">Listet jeden angezeigten Ordner zusätzlich auf, um seine Elemente zu zählen; kann bei langsamen Servern lange dauern</string>
+    <string name="settings_network_folder_count_limit">Zeitlimit pro Ordner</string>
+
+    <!-- Network access (FTP / web server) -->
+    <string name="server_title">Zugriff aus dem Netzwerk</string>
+    <string name="server_title_short">PC-Zugriff</string>
+    <string name="tile_server_on">Ein</string>
+    <string name="tile_server_off">Aus</string>
+    <string name="tile_server_starting">Startet…</string>
+    <!-- The web page of "PC access", shown in the computer's browser -->
+    <!-- Translators: the language code of this translation, e.g. "de" or "pt-BR" -->
+    <string name="web_language">de</string>
+    <string name="web_home">Start</string>
+    <string name="web_upload">Hochladen</string>
+    <string name="web_new_folder">Neuer Ordner</string>
+    <string name="web_download">Herunterladen</string>
+    <string name="web_download_zip">ZIP herunterladen</string>
+    <string name="web_rename">Umbenennen</string>
+    <string name="web_delete">Löschen</string>
+    <string name="web_select_all">Alle auswählen</string>
+    <string name="web_name">Name</string>
+    <string name="web_size">Größe</string>
+    <string name="web_modified">Geändert</string>
+    <string name="web_empty">Dieser Ordner ist leer</string>
+    <string name="web_drop">Dateien zum Hochladen hier ablegen</string>
+    <string name="web_open_failed">Der Ordner konnte nicht geöffnet werden: %1$s</string>
+    <string name="web_folder_name">Ordnername</string>
+    <string name="web_new_name">Neuer Name</string>
+    <string name="web_delete_one">„%1$s“ endgültig löschen?</string>
+    <string name="web_trash_one">„%1$s“ in den Papierkorb verschieben?</string>
+    <string name="web_replace">„%1$s“ existiert bereits. Ersetzen?</string>
+    <string name="web_already_exists">Existiert bereits</string>
+    <string name="web_failed">Fehlgeschlagen (%1$s)</string>
+    <string name="web_connection_lost">Verbindung verloren</string>
+    <string name="web_close">Schließen</string>
+    <string name="web_open_anyway">Trotzdem öffnen</string>
+    <!-- %1$s is the file size -->
+    <string name="web_no_preview">%1$s · Dein Browser kann diese Datei nicht anzeigen.</string>
+    <plurals name="web_delete_many">
+        <item quantity="one">%1$d Element endgültig löschen?</item>
+        <item quantity="other">%1$d Elemente endgültig löschen?</item>
+    </plurals>
+    <plurals name="web_trash_many">
+        <item quantity="one">%1$d Element in den Papierkorb verschieben?</item>
+        <item quantity="other">%1$d Elemente in den Papierkorb verschieben?</item>
+    </plurals>
+    <string name="server_recycle_bin">Löschen nutzt den Papierkorb</string>
+    <string name="server_recycle_bin_summary">Vom Computer gelöschte Dateien können hier wiederhergestellt werden (nur Ordner auf diesem Gerät)</string>
+    <string name="server_view_in_browser">Dateien im Browser öffnen</string>
+    <string name="server_view_in_browser_summary">Die Webseite zeigt Dateien unter eigener Adresse an, statt sie herunterzuladen; speichern mit Strg+S</string>
+    <string name="server_on">Ein</string>
+    <string name="server_off">Aus</string>
+    <string name="server_status_running">Freigabe ist aktiv</string>
+    <string name="server_status_stopped">Freigabe ist aus</string>
+    <string name="server_status_folder">Ordner: %1$s</string>
+    <string name="server_explanation">Computer und Smartphones im selben WLAN (oder am Hotspot dieses Geräts) können diesen Ordner im Webbrowser oder FTP-Client öffnen.</string>
+    <string name="server_start">Starten</string>
+    <string name="server_stop">Stoppen</string>
+    <string name="server_starting">Startet…</string>
+    <string name="server_none_enabled">Aktiviere unten den FTP- oder den Webserver.</string>
+    <string name="server_no_network">Keine WLAN-Verbindung. Verbinde dich mit einem WLAN oder schalte den Hotspot ein.</string>
+    <string name="server_copy_address">Adresse kopieren</string>
+    <string name="server_login">Benutzer: %1$s · Passwort: %2$s</string>
+    <string name="server_login_none">Keine Anmeldung erforderlich</string>
+    <string name="server_read_only_active">Schreibgeschützt: Andere Geräte können nichts ändern.</string>
+    <string name="server_error_port">Port %1$d wird bereits verwendet. Wähle unten einen anderen Port.</string>
+    <string name="server_error">Konnte nicht gestartet werden: %1$s</string>
+    <string name="server_section_servers">Server</string>
+    <string name="server_ftp">FTP-Server</string>
+    <string name="server_ftp_summary">Für Dateimanager und FTP-Clients (z. B. Windows Explorer, FileZilla)</string>
+    <string name="server_ftp_port">FTP-Port</string>
+    <string name="server_http">Webserver</string>
+    <string name="server_http_summary">In jedem Webbrowser durchsuchen, herunter- und hochladen</string>
+    <string name="server_http_port">Webserver-Port</string>
+    <string name="server_port_range">Zwischen %1$d und %2$d</string>
+    <string name="server_port_taken">Der andere Server verwendet diesen Port</string>
+    <string name="server_section_access">Zugriff</string>
+    <string name="server_root">Freigegebener Ordner</string>
+    <string name="server_root_hint">Um einen anderen Ordner freizugeben, öffne ihn und wähle im Menü „Im Netzwerk freigeben“.</string>
+    <string name="server_read_only">Schreibgeschützt</string>
+    <string name="server_read_only_summary">Andere Geräte können nur ansehen und herunterladen</string>
+    <string name="server_show_hidden">Versteckte Dateien anzeigen</string>
+    <string name="server_follow_links">Links nach außen folgen</string>
+    <string name="server_follow_links_summary">Symbolische Links, die aus dem freigegebenen Ordner herausführen, gewähren Zugriff auf ihr Ziel</string>
+    <string name="file_link">Link</string>
+    <string name="props_link_target">Linkziel</string>
+    <string name="props_link_target_unknown">Unbekannt</string>
+    <string name="server_anonymous">Zugriff ohne Passwort erlauben</string>
+    <string name="server_anonymous_summary">Jeder im Netzwerk kann sich verbinden</string>
+    <string name="server_username">Benutzername</string>
+    <string name="server_password">Passwort</string>
+    <string name="server_password_generate">Neues Passwort erzeugen</string>
+    <string name="server_section_behavior">Verhalten</string>
+    <string name="server_stay_awake">Bei ausgeschaltetem Bildschirm erreichbar bleiben</string>
+    <string name="server_stay_awake_summary">Hält WLAN und Prozessor während der Freigabe wach. Verbraucht mehr Akku.</string>
+    <string name="server_share_folder">Im Netzwerk freigeben</string>
+    <string name="server_channel">Netzwerkzugriff</string>
+    <string name="server_notification_title">Dateien werden im Netzwerk freigegeben</string>
+
+    <!-- Storage tools -->
+    <string name="storage_tools">Speicher-Tools</string>
+    <string name="storage_tools_subtitle">Speicheranalyse, größte Dateien, Duplikate</string>
+    <string name="storage_tools_location">Speicherort</string>
+    <string name="storage_tools_tools">Tools</string>
+    <string name="storage_analysis">Speicheranalyse</string>
+    <string name="storage_analysis_desc">Was den Platz belegt, Ordner für Ordner</string>
+    <string name="storage_large_files">Größte Dateien</string>
+    <string name="storage_large_files_desc">Die größten Dateien überall an diesem Speicherort</string>
+    <string name="storage_scanning">Wird gescannt…</string>
+    <string name="storage_scan_progress">%1$s · %2$s</string>
+    <string name="storage_scan_failed">Dieser Speicherort konnte nicht gescannt werden</string>
+    <string name="storage_rescan">Erneut scannen</string>
+    <string name="storage_show_chart">Ringdiagramm</string>
+    <string name="storage_chart">Ringdiagramm des Ordnerinhalts nach Größe</string>
+    <string name="storage_chart_up">Tippen, um eine Ebene höher zu gehen</string>
+    <string name="storage_open_in_browser">Im Browser öffnen</string>
+    <string name="storage_analyze_folder">Diesen Ordner analysieren</string>
+    <string name="storage_show_in_folder">Im Ordner anzeigen</string>
+    <string name="action_open">Öffnen</string>
+    <string name="storage_tab_contents">Inhalt</string>
+    <string name="storage_tab_types">Dateitypen</string>
+    <string name="storage_folder_empty">Hier ist nichts</string>
+    <string name="storage_no_files">Keine Dateien dieses Typs</string>
+    <string name="storage_part_files">Gefundene Dateien</string>
+    <string name="storage_part_other">System, Apps und nicht lesbare Ordner</string>
+    <string name="storage_part_free">Frei</string>
+    <string name="storage_moved_to_trash">In den Papierkorb verschoben</string>
+    <string name="storage_filter_other">Andere</string>
+    <string name="storage_kind_pdf">PDFs</string>
+    <string name="storage_kind_text">Text</string>
+    <string name="storage_kind_document">Dokumente</string>
+    <string name="storage_kind_spreadsheet">Tabellen</string>
+    <string name="storage_kind_presentation">Präsentationen</string>
+    <string name="storage_kind_code">Code</string>
+    <plurals name="storage_files">
+        <item quantity="one">%s Datei</item>
+        <item quantity="other">%s Dateien</item>
+    </plurals>
+    <plurals name="storage_folders">
+        <item quantity="one">%s Ordner</item>
+        <item quantity="other">%s Ordner</item>
+    </plurals>
+    <plurals name="storage_unreadable">
+        <item quantity="one">%d Ordner konnte nicht gelesen werden, sein Inhalt fehlt</item>
+        <item quantity="other">%d Ordner konnten nicht gelesen werden, ihr Inhalt fehlt</item>
+    </plurals>
+    <plurals name="storage_show_count">
+        <item quantity="one">%d Datei anzeigen</item>
+        <item quantity="other">%d Dateien anzeigen</item>
+    </plurals>
+    <string name="storage_duplicates">Doppelte Dateien</string>
+    <string name="storage_duplicates_desc">Mehrfach gespeicherte Dateien, nach Inhalt verglichen</string>
+    <string name="storage_just_now">gerade eben</string>
+    <string name="storage_scanned_at">Gescannt %s</string>
+    <string name="storage_scan_kept">Gescannt %s, Ergebnisse werden weiterverwendet</string>
+    <string name="storage_outdated">Dateien wurden hier nach dem Scan (%s) geändert, daher stimmen diese Ergebnisse möglicherweise nicht mehr.</string>
+    <string name="storage_dup_none">Keine Duplikate gefunden</string>
+    <string name="storage_dup_freeable">%s können freigegeben werden</string>
+    <string name="storage_dup_candidates">Suche nach möglicherweise gleichen Dateien…</string>
+    <string name="storage_dup_comparing">Dateiinhalte werden verglichen…</string>
+    <string name="storage_dup_progress">%1$s von %2$s Dateien · %3$s von %4$s</string>
+    <string name="storage_dup_keep_one">Mindestens eine Kopie jeder Datei bleibt erhalten</string>
+    <string name="storage_dup_keep_oldest">Alle außer der ältesten auswählen</string>
+    <string name="storage_dup_keep_newest">Alle außer der neuesten auswählen</string>
+    <string name="storage_dup_clear">Auswahl aufheben</string>
+    <string name="storage_dup_all_sizes">Dateien jeder Größe einbeziehen</string>
+    <string name="storage_dup_min_size">Dateien unter %s überspringen</string>
+    <plurals name="storage_dup_groups">
+        <item quantity="one">%d Datei mit Kopien</item>
+        <item quantity="other">%d Dateien mit Kopien</item>
+    </plurals>
+    <plurals name="storage_dup_copies">
+        <item quantity="one">%1$d Kopie von %2$s</item>
+        <item quantity="other">%1$d Kopien von %2$s</item>
+    </plurals>
+    <plurals name="storage_dup_selected">
+        <item quantity="one">%d ausgewählt</item>
+        <item quantity="other">%d ausgewählt</item>
+    </plurals>
+    <plurals name="storage_minutes_ago">
+        <item quantity="one">vor %d Minute</item>
+        <item quantity="other">vor %d Minuten</item>
+    </plurals>
+    <plurals name="storage_hours_ago">
+        <item quantity="one">vor %d Stunde</item>
+        <item quantity="other">vor %d Stunden</item>
+    </plurals>
+    <plurals name="storage_days_ago">
+        <item quantity="one">vor %d Tag</item>
+        <item quantity="other">vor %d Tagen</item>
+    </plurals>
+
+    <!-- Built-in viewers -->
+    <string name="viewer_text_editor">Texteditor</string>
+    <string name="viewer_image_viewer">Bildbetrachter</string>
+    <string name="viewer_player">Player</string>
+    <string name="viewer_hex_editor">Hex-Editor</string>
+    <string name="settings_section_system_viewers">Anderen Apps anbieten</string>
+    <string name="settings_system_viewers_summary">Andere Apps können Dateien mit den Betrachtern von File Explorer öffnen (sie erscheinen in deren „Öffnen mit“-Auswahl)</string>
+    <string name="open_with_built_in">File Explorer</string>
+    <string name="open_with_other_apps">Andere Apps</string>
+    <string name="action_ok">OK</string>
+    <string name="action_done">Fertig</string>
+
+    <!-- Text editor -->
+    <string name="editor_saved">Gespeichert</string>
+    <string name="editor_save_failed">Konnte nicht gespeichert werden: %1$s</string>
+    <string name="editor_load_failed">Datei konnte nicht geöffnet werden: %1$s</string>
+    <string name="editor_read_failed">Datei konnte nicht gelesen werden: %1$s</string>
+    <string name="editor_unmappable">„%1$s“ kann nicht in %2$s gespeichert werden</string>
+    <string name="editor_use_utf8">Als UTF-8 speichern</string>
+    <string name="editor_read_only">Nur Lesen</string>
+    <string name="editor_undo">Rückgängig</string>
+    <string name="editor_redo">Wiederholen</string>
+    <string name="editor_save">Speichern</string>
+    <string name="editor_discard">Verwerfen</string>
+    <string name="editor_find">Suchen</string>
+    <string name="editor_find_exact">Suchen (Groß-/Kleinschreibung)</string>
+    <string name="editor_find_replace">Suchen und Ersetzen</string>
+    <string name="editor_replace">Ersetzen</string>
+    <string name="editor_replace_all">Alle</string>
+    <string name="editor_replace_with">Ersetzen durch</string>
+    <string name="editor_match_case">Groß-/Kleinschreibung beachten</string>
+    <string name="editor_previous">Vorheriger</string>
+    <string name="editor_next">Nächster</string>
+    <string name="editor_go_to_line">Gehe zu Zeile</string>
+    <string name="editor_line">Zeile</string>
+    <string name="editor_go">Öffnen</string>
+    <string name="editor_word_wrap">Zeilenumbruch</string>
+    <string name="editor_line_numbers">Zeilennummern</string>
+    <string name="editor_font_size">Textgröße %1$d</string>
+    <string name="editor_encoding">Kodierung</string>
+    <string name="editor_encoding_windows">Windows-1252 (Westeuropäisch)</string>
+    <string name="editor_encoding_help">Neu öffnen: Datei erneut mit dieser Kodierung lesen. Konvertieren: Text behalten und in dieser Kodierung speichern.</string>
+    <string name="editor_encoding_help_dirty">Neu öffnen: Datei erneut mit dieser Kodierung lesen (deine Änderungen gehen verloren). Konvertieren: Text behalten und in dieser Kodierung speichern.</string>
+    <string name="editor_reopen">Neu öffnen</string>
+    <string name="editor_convert">Konvertieren</string>
+    <string name="editor_line_endings">Zeilenenden</string>
+    <string name="editor_open_hex">Im Hex-Editor öffnen</string>
+    <string name="editor_open_anyway">Trotzdem öffnen</string>
+    <string name="editor_binary">Das sieht nicht nach einer Textdatei aus.</string>
+    <string name="editor_too_large">Große UTF-16-Dateien (diese ist %1$s groß) können nicht als Text angezeigt werden. Der Hex-Editor zeigt Dateien jeder Größe an.</string>
+    <string name="editor_indexing">Zeilen werden gelesen… %1$d%%</string>
+    <string name="editor_malformed">Einige Bytes sind kein gültiges %1$s und werden als � angezeigt. Beim Speichern werden sie ersetzt.</string>
+    <string name="editor_unsaved_title">Ungespeicherte Änderungen</string>
+    <string name="editor_unsaved_text">Änderungen an %1$s speichern?</string>
+
+    <!-- Hex editor -->
+    <string name="hex_edit">Bearbeiten</string>
+    <string name="hex_stop_editing">Bearbeitung beenden</string>
+    <string name="hex_go_to">Gehe zu Offset</string>
+    <string name="hex_offset_hint">Offset (hexadezimal oder dezimal mit Punkt am Ende)</string>
+    <string name="hex_open_text">Im Texteditor öffnen</string>
+    <string name="hex_type_text">Text eingeben</string>
+    <string name="hex_type_text_hint">Überschreibt ab dem ausgewählten Byte</string>
+    <string name="hex_tap_byte">Tippe auf ein Byte, um seinen Wert zu sehen</string>
+    <string name="hex_find_text">Text</string>
+    <string name="hex_find_hex">Hex</string>
+    <string name="hex_find_text_hint">Zu suchender Text</string>
+    <string name="hex_find_hex_hint">Bytes, z. B. 4F 6B</string>
+    <string name="hex_not_found">Nicht gefunden</string>
+    <string name="hex_invalid">Paare aus Hex-Ziffern eingeben</string>
+    <string name="backup_legacy_connections">Dieses ältere Backup enthält keine Verbindungs-IDs. Seine Netzwerk-Lesezeichen und Ordnerverweise werden übersprungen, um nicht den falschen Server zu öffnen.</string>
+    <string name="external_conflict_title">„%1$s“ wurde auf dem Server geändert</string>
+    <string name="external_conflict_text">Die Datei wurde dort geändert oder gelöscht, seit du sie geöffnet hast, daher wurde deine bearbeitete Version nicht hochgeladen. Sie befindet sich noch auf diesem Gerät.</string>
+    <string name="external_conflict_keep_both">Beide behalten</string>
+    <string name="external_conflict_overwrite">Datei auf dem Server ersetzen</string>
+    <string name="external_conflict_discard">Meine Änderungen verwerfen</string>
+    <string name="external_conflict_later">Später entscheiden</string>
+    <string name="external_edited_name">%1$s (bearbeitet)</string>
+    <string name="external_edited_name_numbered">%1$s (bearbeitet %2$d)</string>
+    <string name="settings_cache_unsaved_title">Änderungen nicht hochgeladen</string>
+    <plurals name="settings_cache_unsaved">
+        <item quantity="one">%d bearbeitete Datei hat Änderungen, die den Server nie erreicht haben. Auch löschen?</item>
+        <item quantity="other">%d bearbeitete Dateien haben Änderungen, die den Server nie erreicht haben. Auch löschen?</item>
+    </plurals>
+    <string name="settings_cache_unsaved_delete">Auch löschen</string>
+    <string name="settings_cache_unsaved_keep">Behalten</string>
+</resources>

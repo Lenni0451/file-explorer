@@ -1,0 +1,1201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">File Explorer</string>
+
+    <!-- Common -->
+    <string name="action_back">Quay lại</string>
+    <string name="action_settings">Cài đặt</string>
+    <string name="action_cancel">Hủy</string>
+    <string name="action_create">Tạo</string>
+    <string name="action_rename">Đổi tên</string>
+    <string name="action_delete">Xóa</string>
+    <string name="action_reset">Đặt lại</string>
+    <string name="action_refresh">Làm mới</string>
+    <string name="action_more">Tùy chọn khác</string>
+    <string name="action_more_short">Thêm</string>
+
+    <!-- Home -->
+    <string name="home_section_storage">Bộ nhớ</string>
+    <string name="home_section_folders">Thư mục</string>
+    <!-- File sizes in binary units; %1$s is the number -->
+    <string name="size_bytes">%1$s B</string>
+    <string name="size_kib">%1$s KiB</string>
+    <string name="size_mib">%1$s MiB</string>
+    <string name="size_gib">%1$s GiB</string>
+    <string name="size_tib">%1$s TiB</string>
+    <string name="size_pib">%1$s PiB</string>
+    <string name="home_storage_free">Còn trống %1$s / %2$s</string>
+    <!-- Free space line of a USB drive or SD card followed by its file system, e.g. "12 GB free of 31 GB · FAT32" -->
+    <string name="home_storage_with_fs">%1$s · %2$s</string>
+    <string name="home_system_root">Thư mục gốc hệ thống</string>
+    <string name="home_edit_layout">Chỉnh sửa màn hình chính</string>
+    <string name="home_layout_reset_title">Đặt lại màn hình chính?</string>
+    <string name="home_layout_reset_text">Các danh mục gốc sẽ trở lại với toàn bộ mục theo thứ tự ban đầu. Các danh mục bạn tự tạo sẽ bị xóa.</string>
+    <string name="home_remove_entry">Gỡ %1$s khỏi màn hình chính</string>
+    <string name="home_add_to">Thêm vào %1$s</string>
+    <string name="home_add_nothing">Mọi thứ đều đã có trên màn hình chính. Các mục bạn gỡ sẽ hiện ở đây.</string>
+    <string name="home_new_category">Danh mục mới</string>
+    <string name="home_rename_category">Đổi tên danh mục</string>
+    <string name="home_delete_category">Xóa danh mục</string>
+    <string name="home_move_category">Di chuyển danh mục</string>
+    <string name="home_category_name">Tên</string>
+    <string name="home_category_name_default">Để trống để dùng tên gốc.</string>
+    <string name="home_delete_category_title">Xóa “%1$s”?</string>
+    <plurals name="home_delete_category_text">
+        <item quantity="other">%1$d mục trong danh mục này sẽ bị gỡ khỏi màn hình chính. Bạn có thể thêm lại bằng nút + ở bất kỳ danh mục nào.</item>
+    </plurals>
+    <string name="home_permission_title">Cần quyền truy cập bộ nhớ</string>
+    <string name="home_permission_text">Để duyệt và quản lý tất cả tệp của bạn, hãy cho phép File Explorer truy cập toàn bộ tệp trên thiết bị này.</string>
+    <string name="home_permission_grant">Cho phép truy cập</string>
+    <string name="home_folder_download">Tải xuống</string>
+    <string name="home_folder_dcim">Máy ảnh</string>
+    <string name="home_folder_pictures">Hình ảnh</string>
+    <string name="home_folder_music">Nhạc</string>
+    <string name="home_folder_movies">Phim</string>
+    <string name="home_folder_documents">Tài liệu</string>
+
+    <!-- Browser -->
+    <string name="browser_view_options">Tùy chọn hiển thị</string>
+    <string name="browser_new_folder">Thư mục mới</string>
+    <string name="browser_new_file">Tệp mới</string>
+    <string name="browser_empty">Thư mục này trống</string>
+    <string name="browser_error_not_found">Thư mục này không còn tồn tại</string>
+    <string name="browser_error_volume_removed">Thiết bị lưu trữ đã bị tháo. Thư mục này sẽ mở lại khi được kết nối.</string>
+    <string name="browser_error_access_denied">Không thể mở thư mục này</string>
+    <string name="browser_error_restricted_hint">Android hạn chế quyền truy cập vào thư mục dữ liệu của các ứng dụng khác.</string>
+    <string name="elevated_set_up">Mở bằng Shizuku hoặc root</string>
+    <string name="backup_title">Sao lưu và khôi phục</string>
+    <string name="backup_summary">Lưu cài đặt, kết nối và dấu trang vào một tệp</string>
+    <string name="backup_intro">Bản sao lưu chứa tất cả cài đặt, kết nối, dấu trang, tùy chọn hiển thị của từng thư mục và các ứng dụng đã chọn trong “Mở bằng”. Bạn có thể khôi phục trên thiết bị này hoặc thiết bị khác.</string>
+    <string name="backup_save">Lưu bản sao lưu</string>
+    <string name="backup_save_summary">Vào tệp bạn chọn</string>
+    <string name="backup_restore">Khôi phục bản sao lưu</string>
+    <string name="backup_restore_summary">Từ một tệp sao lưu</string>
+    <string name="backup_password_explained">Mật khẩu của các kết nối và quyền truy cập từ PC chỉ được lưu khi có mật khẩu sao lưu và được mã hóa bằng mật khẩu đó. Nếu không đặt, chúng sẽ bị bỏ qua.</string>
+    <string name="backup_password_optional">Mật khẩu sao lưu (tùy chọn)</string>
+    <string name="backup_password_repeat">Nhập lại mật khẩu</string>
+    <string name="backup_password_mismatch">Mật khẩu không khớp</string>
+    <string name="backup_save_action">Lưu</string>
+    <string name="backup_save_without_passwords">Lưu không kèm mật khẩu</string>
+    <string name="backup_contents">Bản sao lưu ngày %1$s: %2$s, %3$s, %4$s, %5$s.</string>
+    <plurals name="backup_settings"><item quantity="other">%d cài đặt</item></plurals>
+    <plurals name="backup_connections"><item quantity="other">%d kết nối</item></plurals>
+    <plurals name="backup_bookmarks"><item quantity="other">%d dấu trang</item></plurals>
+    <plurals name="backup_folder_views"><item quantity="other">%d tùy chọn hiển thị thư mục</item></plurals>
+    <string name="backup_restore_explained">Cài đặt sẽ được thay thế. Kết nối, dấu trang và tùy chọn hiển thị thư mục sẽ được thêm vào; kết nối trùng máy chủ và tài khoản sẽ được cập nhật.</string>
+    <string name="backup_password_restore">Mật khẩu sao lưu</string>
+    <string name="backup_password_restore_hint">Để trống để khôi phục không kèm mật khẩu</string>
+    <string name="backup_restore_action">Khôi phục</string>
+    <string name="backup_saved">Đã lưu bản sao lưu</string>
+    <string name="backup_restored">Đã khôi phục bản sao lưu</string>
+    <string name="backup_failed">Sao lưu thất bại: %1$s</string>
+    <string name="elevated_title">Quyền truy cập mở rộng</string>
+    <string name="elevated_summary">Thư mục dữ liệu của ứng dụng khác qua Shizuku hoặc root</string>
+    <string name="elevated_intro">Android chặn tất cả ứng dụng truy cập thư mục dữ liệu của ứng dụng khác (Android/data và Android/obb), kể cả trình quản lý tệp. Với Shizuku hoặc root, File Explorer có thể mở chúng như bất kỳ thư mục nào khác, cũng như các thư mục hệ thống bị hạn chế.</string>
+    <string name="elevated_mode">Truy cập qua</string>
+    <string name="elevated_mode_off">Tắt</string>
+    <string name="elevated_mode_off_summary">Chỉ truy cập những gì Android cho phép</string>
+    <string name="elevated_mode_shizuku">Shizuku</string>
+    <string name="elevated_mode_shizuku_summary">Hoạt động không cần root. Khởi chạy Shizuku bằng gỡ lỗi không dây (cần bật lại sau mỗi lần khởi động lại điện thoại).</string>
+    <string name="elevated_mode_root">Root</string>
+    <string name="elevated_mode_root_summary">Dành cho điện thoại đã root (Magisk, KernelSU, …). Trình quản lý root phải cho phép File Explorer: một số sẽ hỏi khi kết nối, số khác (như Magisk mới) chỉ cho phép các ứng dụng bạn đã cấp quyền trước.</string>
+    <string name="elevated_state_connecting">Đang kết nối…</string>
+    <string name="elevated_state_connected">Đã kết nối. Android/data và Android/obb sẽ mở như thư mục bình thường.</string>
+    <string name="elevated_state_shizuku_missing">Chưa cài đặt Shizuku.</string>
+    <string name="elevated_state_shizuku_stopped">Shizuku chưa chạy. Hãy khởi chạy trong ứng dụng Shizuku; File Explorer sẽ tự kết nối ngay khi Shizuku hoạt động.</string>
+    <string name="elevated_state_shizuku_permission">File Explorer cần quyền từ Shizuku.</string>
+    <string name="elevated_state_shizuku_denied">Quyền Shizuku đã bị từ chối.</string>
+    <string name="elevated_state_no_root">Không có quyền root hoặc đã bị từ chối. Hãy cấp quyền cho File Explorer trong trình quản lý root (trong Magisk: thẻ Siêu người dùng), rồi thử lại.</string>
+    <string name="elevated_state_failed">Không thể kết nối: %1$s</string>
+    <string name="elevated_get_shizuku">Tải Shizuku</string>
+    <string name="elevated_open_shizuku">Mở Shizuku</string>
+    <string name="elevated_grant">Cấp quyền</string>
+    <string name="browser_error_generic">Không thể tải thư mục này: %1$s</string>
+    <plurals name="browser_item_count">
+        <item quantity="other">%d mục</item>
+    </plurals>
+    <plurals name="browser_selected_count">
+        <item quantity="other">Đã chọn %d</item>
+    </plurals>
+    <string name="browser_select_all">Chọn tất cả</string>
+    <string name="browser_select_invert">Đảo ngược lựa chọn</string>
+    <string name="browser_deselect_all">Bỏ chọn tất cả</string>
+    <string name="browser_clear_selection">Xóa lựa chọn</string>
+    <string name="browser_name_label">Tên</string>
+    <string name="browser_name_invalid">Tên này không hợp lệ</string>
+    <string name="browser_delete_title">Xóa vĩnh viễn?</string>
+    <plurals name="browser_delete_message">
+        <item quantity="other">%d mục sẽ bị xóa. Hành động này không thể hoàn tác.</item>
+    </plurals>
+    <string name="browser_msg_already_exists">“%1$s” đã tồn tại</string>
+    <string name="browser_msg_failed">Thao tác thất bại: %1$s</string>
+    <string name="browser_no_app">Không tìm thấy ứng dụng để mở tệp này</string>
+    <string name="browser_size_and_date">%1$s · %2$s</string>
+
+    <!-- View options -->
+    <string name="view_tab_global">Chung</string>
+    <string name="view_tab_folder">Thư mục này</string>
+    <string name="view_folder_follows_global">Thư mục này đang dùng tùy chọn chung. Thay đổi tùy chọn tại đây sẽ tạo thiết lập riêng cho thư mục.</string>
+    <string name="view_folder_custom">Thư mục này có tùy chọn hiển thị riêng.</string>
+    <string name="view_use_global">Dùng tùy chọn chung</string>
+    <string name="view_global_overridden_hint">Thư mục này có tùy chọn riêng nên các thay đổi tại đây không ảnh hưởng đến nó.</string>
+    <string name="view_layout">Bố cục</string>
+    <string name="view_layout_list">Danh sách</string>
+    <string name="view_layout_grid">Lưới</string>
+    <string name="view_layout_detailed">Chi tiết</string>
+    <string name="view_sort_by">Sắp xếp theo</string>
+    <string name="view_sort_name">Tên</string>
+    <string name="view_sort_date">Ngày</string>
+    <string name="view_sort_size">Kích thước</string>
+    <string name="view_sort_type">Loại</string>
+    <string name="view_order">Thứ tự</string>
+    <string name="view_order_ascending">Tăng dần</string>
+    <string name="view_order_descending">Giảm dần</string>
+    <string name="view_folders_first">Thư mục lên đầu</string>
+    <string name="view_show_hidden">Hiện tệp ẩn</string>
+    <string name="view_show_thumbnails">Hiện hình thu nhỏ</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Cài đặt</string>
+    <string name="settings_search">Tìm cài đặt</string>
+    <string name="settings_search_hint">Tìm cài đặt</string>
+    <string name="settings_search_none">Không tìm thấy cài đặt nào</string>
+    <string name="settings_search_location">%1$s › %2$s</string>
+    <string name="settings_section_appearance">Giao diện</string>
+    <string name="settings_theme">Chủ đề</string>
+    <string name="settings_theme_system">Theo hệ thống</string>
+    <string name="settings_theme_light">Sáng</string>
+    <string name="settings_theme_dark">Tối</string>
+    <string name="settings_amoled">Chủ đề tối đen thuần</string>
+    <string name="settings_amoled_summary">Dùng nền đen ở chế độ tối (tiết kiệm pin trên màn hình OLED)</string>
+    <string name="settings_dynamic_color">Màu động</string>
+    <string name="settings_dynamic_color_summary">Dùng màu sắc từ hình nền của bạn</string>
+    <string name="settings_language">Ngôn ngữ</string>
+    <string name="settings_language_summary">Thay đổi ngôn ngữ ứng dụng trong cài đặt hệ thống</string>
+    <string name="settings_section_browser">Trình duyệt tệp</string>
+    <string name="settings_default_view">Tùy chọn hiển thị mặc định</string>
+    <string name="settings_default_view_summary">Áp dụng cho mọi thư mục không có tùy chọn riêng</string>
+    <string name="settings_view_sheet_tab">Tùy chọn hiển thị mở ở thẻ</string>
+    <string name="settings_folder_overrides">Tùy chọn hiển thị thư mục</string>
+    <plurals name="settings_folder_overrides_summary">
+        <item quantity="other">%d thư mục có tùy chọn hiển thị riêng</item>
+    </plurals>
+    <string name="settings_back_behavior">Nút quay lại</string>
+    <string name="settings_back_history">Thư mục trước đó</string>
+    <string name="settings_back_parent">Thư mục cha</string>
+
+    <!-- Folder overrides -->
+    <string name="overrides_title">Tùy chọn hiển thị thư mục</string>
+    <string name="overrides_empty">Chưa có thư mục nào có tùy chọn hiển thị riêng. Hãy đổi tùy chọn trong thẻ “Thư mục này” của một thư mục để tạo.</string>
+    <string name="overrides_reset_all">Đặt lại tất cả</string>
+    <string name="overrides_reset_all_title">Đặt lại tất cả thư mục?</string>
+    <string name="overrides_reset_all_message">Tất cả thư mục sẽ dùng lại tùy chọn hiển thị chung.</string>
+    <string name="overrides_reset_one">Dùng tùy chọn chung</string>
+    <string name="overrides_summary_hidden">đang hiện tệp ẩn</string>
+    <string name="overrides_summary_separator">" · "</string>
+
+    <!-- Common (M3) -->
+    <string name="action_copy">Sao chép</string>
+    <string name="action_move">Di chuyển</string>
+    <string name="action_paste">Dán vào đây</string>
+    <string name="action_share">Chia sẻ</string>
+    <string name="action_open_with">Mở bằng</string>
+    <string name="action_open_as">Mở dưới dạng</string>
+    <string name="action_properties">Thuộc tính</string>
+    <string name="action_bookmark">Thêm dấu trang</string>
+    <string name="action_remove_bookmark">Gỡ dấu trang</string>
+    <string name="action_add_to_home">Thêm vào màn hình chính</string>
+    <string name="action_search">Tìm kiếm</string>
+    <string name="action_restore">Khôi phục</string>
+    <string name="action_undo">Hoàn tác</string>
+    <string name="action_pause">Tạm dừng</string>
+    <string name="action_resume">Tiếp tục</string>
+    <string name="action_dismiss">Bỏ qua</string>
+
+    <!-- Operations -->
+    <string name="ops_panel_title">Thao tác</string>
+    <string name="ops_clear_finished">Xóa mục đã xong</string>
+    <string name="ops_cancel_all">Hủy tất cả</string>
+    <string name="ops_pause_all">Tạm dừng tất cả</string>
+    <plurals name="batch_rename_title">
+        <item quantity="other">Đổi tên %d mục</item>
+    </plurals>
+    <string name="batch_rename_hint">Nhập nội dung cần tìm, nội dung thay thế, hoặc cả hai. Để trống “Tìm” sẽ đại diện cho toàn bộ tên.</string>
+    <string name="batch_rename_find">Tìm</string>
+    <string name="batch_rename_find_hint">Để trống: toàn bộ tên</string>
+    <string name="batch_rename_replace">Thay bằng</string>
+    <string name="batch_rename_replace_hint">{n} chèn số thứ tự (1, 2, 3, …)</string>
+    <string name="batch_rename_replace_hint_regex">{n} chèn số thứ tự, $1 là nhóm đầu tiên</string>
+    <string name="batch_rename_regex">Biểu thức chính quy</string>
+    <string name="batch_rename_match_case">Phân biệt chữ hoa/thường</string>
+    <string name="batch_rename_include_extension">Bao gồm phần mở rộng</string>
+    <string name="batch_rename_bad_pattern">Biểu thức chính quy không hợp lệ (hoặc chuỗi thay thế dùng nhóm không tồn tại)</string>
+    <string name="batch_rename_unchanged">Không đổi</string>
+    <string name="batch_rename_problem_invalid">Tên không hợp lệ</string>
+    <string name="batch_rename_problem_duplicate">Trùng tên với một mục khác</string>
+    <string name="batch_rename_problem_exists">Đã có tệp mang tên này</string>
+    <plurals name="batch_rename_changes">
+        <item quantity="other">%d mục sẽ được đổi tên</item>
+    </plurals>
+    <plurals name="batch_rename_problems">
+        <item quantity="other">%d tên không dùng được</item>
+    </plurals>
+    <plurals name="msg_rename_failed">
+        <item quantity="other">Không thể đổi tên %1$d mục: %2$s</item>
+    </plurals>
+    <string name="ops_resume_all">Tiếp tục tất cả</string>
+    <string name="ops_indicator">Thao tác tệp</string>
+    <string name="ops_to_folder">vào %1$s</string>
+    <plurals name="ops_copy"><item quantity="other">Đang sao chép %d mục</item></plurals>
+    <plurals name="ops_copy_done"><item quantity="other">Đã sao chép %d mục</item></plurals>
+    <plurals name="ops_move"><item quantity="other">Đang di chuyển %d mục</item></plurals>
+    <plurals name="ops_move_done"><item quantity="other">Đã di chuyển %d mục</item></plurals>
+    <plurals name="ops_delete"><item quantity="other">Đang xóa %d mục</item></plurals>
+    <plurals name="ops_delete_done"><item quantity="other">Đã xóa %d mục</item></plurals>
+    <plurals name="ops_trash"><item quantity="other">Đang chuyển %d mục vào thùng rác</item></plurals>
+    <plurals name="ops_trash_done"><item quantity="other">Đã chuyển %d mục vào thùng rác</item></plurals>
+    <plurals name="ops_restore"><item quantity="other">Đang khôi phục %d mục</item></plurals>
+    <plurals name="ops_restore_done"><item quantity="other">Đã khôi phục %d mục</item></plurals>
+    <plurals name="ops_purge"><item quantity="other">Đang xóa %d mục khỏi thùng rác</item></plurals>
+    <plurals name="ops_purge_done"><item quantity="other">Đã xóa %d mục khỏi thùng rác</item></plurals>
+    <string name="ops_status_queued">Đang chờ thao tác khác</string>
+    <string name="ops_status_scanning">Đang chuẩn bị…</string>
+    <string name="ops_status_paused">Đã tạm dừng</string>
+    <string name="ops_status_waiting">Đang chờ bạn chọn</string>
+    <string name="ops_status_cancelled">Đã hủy</string>
+    <string name="ops_status_done">Xong</string>
+    <string name="ops_error_no_space">Không đủ dung lượng: cần %1$s, còn trống %2$s</string>
+    <string name="ops_error_file_too_large">%1$s quá lớn đối với ổ đĩa này: FAT32 không lưu được tệp từ 4 GB trở lên. Hãy định dạng ổ đĩa sang exFAT để lưu tệp lớn hơn.</string>
+    <plurals name="ops_status_errors"><item quantity="other">Hoàn tất với %d lỗi</item></plurals>
+    <plurals name="ops_status_skipped"><item quantity="other">Xong, đã bỏ qua %d mục</item></plurals>
+    <string name="ops_progress_bytes">%1$s / %2$s</string>
+    <plurals name="ops_progress_items"><item quantity="other">%1$d / %2$d mục</item></plurals>
+    <string name="ops_speed">%1$s/s</string>
+    <string name="ops_eta">Còn %1$s</string>
+    <string name="ops_channel_progress">Thao tác tệp</string>
+    <string name="ops_channel_done">Thao tác tệp đã xong</string>
+    <plurals name="ops_notification_multiple"><item quantity="other">%d thao tác đang chạy</item></plurals>
+    <string name="ops_timeout_title">Thao tác tệp đã tạm dừng</string>
+    <string name="ops_timeout_text">Android giới hạn thời gian chạy ngầm của quá trình truyền tệp. Hãy mở ứng dụng để tiếp tục.</string>
+    <string name="ops_no_operations">Không có thao tác nào</string>
+
+    <!-- Conflicts -->
+    <string name="conflict_title">Đã tồn tại</string>
+    <string name="conflict_message">“%1$s” đã tồn tại trong %2$s.</string>
+    <string name="conflict_folder_message">Thư mục có tên “%1$s” đã tồn tại trong %2$s.</string>
+    <string name="conflict_replace">Thay thế</string>
+    <string name="conflict_keep_both">Giữ cả hai</string>
+    <string name="conflict_skip">Bỏ qua</string>
+    <string name="conflict_apply_all">Áp dụng cho mọi xung đột</string>
+    <string name="conflict_cancel_operation">Hủy thao tác</string>
+
+    <!-- Clipboard -->
+    <plurals name="clipboard_copy"><item quantity="other">%d mục để sao chép</item></plurals>
+    <plurals name="clipboard_move"><item quantity="other">%d mục để di chuyển</item></plurals>
+
+    <!-- Delete -->
+    <string name="delete_trash_title">Chuyển vào thùng rác?</string>
+    <plurals name="delete_trash_message"><item quantity="other">%d mục sẽ được chuyển vào thùng rác.</item></plurals>
+    <string name="delete_permanently">Xóa vĩnh viễn</string>
+    <plurals name="msg_queued"><item quantity="other">Đã thêm %d tệp vào hàng đợi</item></plurals>
+    <plurals name="msg_trashed"><item quantity="other">Đã chuyển %d mục vào thùng rác</item></plurals>
+
+    <!-- Recycle bin -->
+    <string name="trash_title">Thùng rác</string>
+    <string name="trash_empty">Thùng rác trống</string>
+    <string name="trash_empty_action">Dọn sạch thùng rác</string>
+    <string name="trash_empty_title">Dọn sạch thùng rác?</string>
+    <plurals name="trash_empty_message"><item quantity="other">%d mục sẽ bị xóa vĩnh viễn.</item></plurals>
+    <string name="trash_restore_all">Khôi phục tất cả</string>
+    <string name="trash_delete_message">“%1$s” sẽ bị xóa vĩnh viễn.</string>
+    <string name="trash_deleted_at">Đã xóa %1$s</string>
+    <string name="trash_from">Từ %1$s</string>
+
+    <!-- Properties -->
+    <string name="props_location">Vị trí</string>
+    <string name="props_type">Loại</string>
+    <string name="props_type_folder">Thư mục</string>
+    <string name="props_size">Kích thước</string>
+    <string name="props_size_exact">%1$s (%2$s byte)</string>
+    <string name="props_contents">Nội dung</string>
+    <string name="props_contents_value">%1$s, %2$s</string>
+    <plurals name="props_files"><item quantity="other">%d tệp</item></plurals>
+    <plurals name="props_folders"><item quantity="other">%d thư mục</item></plurals>
+    <string name="props_modified">Sửa đổi</string>
+    <string name="props_access">Quyền truy cập</string>
+    <string name="props_file_system">Hệ thống tệp</string>
+    <string name="props_access_rw">Đọc và ghi</string>
+    <string name="props_access_ro">Chỉ đọc</string>
+    <string name="props_calculating">Đang tính toán…</string>
+    <string name="photo_details">Chi tiết ảnh</string>
+    <string name="photo_dimensions">Kích thước ảnh</string>
+    <string name="photo_taken">Ngày chụp</string>
+    <string name="photo_camera">Máy ảnh</string>
+    <string name="photo_lens">Ống kính</string>
+    <string name="photo_exposure">Phơi sáng</string>
+    <string name="photo_aperture">Khẩu độ</string>
+    <string name="photo_iso">ISO</string>
+    <string name="photo_focal_length">Tiêu cự</string>
+    <string name="photo_flash">Đèn flash</string>
+    <string name="photo_location">Vị trí</string>
+    <string name="props_checksums">Mã kiểm tra</string>
+    <string name="props_calculate">Tính toán</string>
+    <plurals name="props_selected"><item quantity="other">%d mục</item></plurals>
+    <string name="props_copied">Đã sao chép vào bảng nhớ tạm</string>
+
+    <!-- Search -->
+    <string name="search_in_contents">Nội dung</string>
+    <string name="search_hint_contents">Văn bản trong tệp ở %1$s</string>
+    <string name="search_match_line">Dòng %1$d: %2$s</string>
+    <string name="search_hint">Tìm trong %1$s</string>
+    <string name="search_searching">Đang tìm…</string>
+    <plurals name="search_results"><item quantity="other">%d kết quả</item></plurals>
+    <string name="search_no_results">Không có kết quả</string>
+    <string name="search_filter_all">Tất cả</string>
+    <string name="search_filter_folders">Thư mục</string>
+    <string name="search_filter_images">Hình ảnh</string>
+    <string name="search_filter_videos">Video</string>
+    <string name="search_filter_audio">Âm thanh</string>
+    <string name="search_filter_documents">Tài liệu</string>
+    <string name="search_filter_archives">Tệp nén</string>
+    <string name="search_filter_apks">APK</string>
+
+    <!-- Open with -->
+    <string name="open_with_title">Mở bằng</string>
+    <string name="open_with_always">Luôn dùng cho %1$s</string>
+    <string name="open_with_no_apps">Không có ứng dụng nào mở được tệp này</string>
+    <string name="open_as_text">Văn bản</string>
+    <string name="open_as_image">Hình ảnh</string>
+    <string name="open_as_audio">Âm thanh</string>
+    <string name="open_as_video">Video</string>
+    <string name="open_as_other">Khác</string>
+
+    <!-- Bookmarks / shortcuts -->
+    <string name="home_section_bookmarks">Dấu trang</string>
+    <string name="home_recycle_bin">Thùng rác</string>
+    <string name="msg_bookmark_added">Đã thêm dấu trang</string>
+    <string name="msg_bookmark_removed">Đã gỡ dấu trang</string>
+    <string name="msg_shortcut_unsupported">Trình khởi chạy của bạn không hỗ trợ lối tắt</string>
+
+    <!-- Settings (M3) -->
+    <string name="settings_section_operations">Thao tác tệp</string>
+    <string name="settings_use_recycle_bin">Dùng thùng rác</string>
+    <string name="settings_use_recycle_bin_summary">Tệp xóa trên thiết bị này sẽ được chuyển vào thùng rác trước</string>
+    <string name="settings_confirm_delete">Xác nhận trước khi xóa</string>
+    <string name="settings_trash_max_age">Tự dọn thùng rác sau</string>
+    <string name="settings_trash_keep_forever">Không bao giờ</string>
+    <plurals name="settings_trash_days">
+        <item quantity="other">%d ngày</item>
+    </plurals>
+    <string name="settings_trash_max_size">Dung lượng thùng rác tối đa</string>
+    <string name="settings_size_no_limit">Không giới hạn</string>
+    <string name="settings_size_limit">Giới hạn dung lượng</string>
+    <string name="settings_size_label">Kích thước</string>
+    <string name="unit_mib">MiB</string>
+    <string name="unit_gib">GiB</string>
+    <string name="unit_milliseconds">%1$s ms</string>
+    <string name="unit_seconds_short">%1$s giây</string>
+    <string name="unit_minutes_short">%1$s phút</string>
+    <string name="settings_time_limit_value_summary">%1$s · %2$s</string>
+    <string name="settings_time_limit_millis">Mili giây</string>
+    <string name="settings_time_limit_range">Từ %1$s đến %2$s</string>
+    <string name="settings_progress_display">Khi thao tác bắt đầu</string>
+    <string name="settings_progress_minimized">Hiện chỉ báo nhỏ, tiếp tục duyệt</string>
+    <string name="settings_progress_panel">Mở bảng thao tác</string>
+    <string name="settings_conflict_default">Khi tệp đã tồn tại</string>
+    <string name="settings_conflict_ask">Hỏi</string>
+    <string name="settings_conflict_skip">Bỏ qua</string>
+    <string name="settings_conflict_replace">Thay thế</string>
+    <string name="settings_conflict_keep_both">Giữ cả hai</string>
+    <string name="settings_section_open_with">Mở bằng</string>
+    <string name="settings_open_with_ranking">Thứ tự ứng dụng</string>
+    <string name="settings_ranking_most_used">Dùng nhiều nhất</string>
+    <string name="settings_ranking_last_used">Dùng gần đây</string>
+    <string name="settings_ranking_alphabetical">Theo bảng chữ cái</string>
+    <string name="settings_system_chooser">Dùng trình chọn ứng dụng hệ thống</string>
+    <string name="settings_system_chooser_summary">Thay vì danh sách riêng của File Explorer</string>
+    <string name="settings_default_apps">Ứng dụng mặc định</string>
+    <plurals name="settings_default_apps_summary"><item quantity="other">%d loại tệp mở mà không cần hỏi</item></plurals>
+    <string name="default_apps_empty">Chưa có ứng dụng mặc định. Bật “Luôn dùng” trong danh sách Mở bằng để thêm.</string>
+
+    <!-- Viewers (M4) -->
+    <string name="action_close">Đóng</string>
+    <string name="image_rotate_left">Xoay trái</string>
+    <string name="image_rotate_right">Xoay phải</string>
+    <string name="image_set_as">Đặt làm…</string>
+    <string name="download_cancelled">Đã hủy tải xuống</string>
+    <string name="fetch_failed">Không thể lấy tệp: %1$s</string>
+    <string name="image_rotate_failed">Không thể xoay: %1$s</string>
+    <string name="image_position">%1$d / %2$d</string>
+    <string name="settings_section_viewers">Trình xem</string>
+    <string name="settings_section_opening">Mở tệp</string>
+    <string name="settings_section_cache">Bộ nhớ đệm</string>
+    <string name="settings_cache_summary">Bản sao của tệp mở từ chia sẻ mạng và tệp nén</string>
+    <string name="settings_section_timings">Thời gian chờ và độ trễ</string>
+    <string name="settings_timings_summary">Thời gian chờ mạng, quét mạng, trình phát</string>
+    <string name="settings_timings_section_network">Mạng</string>
+    <string name="settings_timings_section_player">Trình phát</string>
+    <string name="settings_timing_network_connect">Thời gian chờ kết nối</string>
+    <string name="settings_timing_network_connect_summary">Thời gian thử kết nối tới máy chủ (FTP, SFTP, WebDAV)</string>
+    <string name="settings_timing_network_response">Thời gian chờ phản hồi</string>
+    <string name="settings_timing_network_response_summary">Thời gian chờ máy chủ phản hồi hoặc gửi thêm dữ liệu</string>
+    <string name="settings_timing_network_idle">Giữ kết nối chưa dùng</string>
+    <string name="settings_timing_network_idle_summary">Thời gian giữ kết nối mở cho yêu cầu tiếp theo (FTP, SMB, SFTP)</string>
+    <string name="settings_timing_scan_probe">Quét mạng: chờ mỗi thiết bị</string>
+    <string name="settings_timing_scan_probe_summary">Lâu hơn sẽ tìm thấy thiết bị chậm, ngắn hơn sẽ quét xong nhanh hơn</string>
+    <string name="settings_timing_scan_listen">Quét mạng: lắng nghe thông báo</string>
+    <string name="settings_timing_scan_listen_summary">Thời gian chờ các máy chủ tự công bố sự hiện diện</string>
+    <string name="settings_timing_controls_hide">Ẩn điều khiển video sau</string>
+    <string name="settings_timing_controls_hide_summary">Khi không chạm vào màn hình lúc video đang phát</string>
+    <string name="settings_timing_sleep_fade">Giảm âm lượng hẹn giờ tắt</string>
+    <string name="settings_timing_sleep_fade_summary">Âm lượng giảm dần trong khoảng thời gian này trước khi dừng phát</string>
+    <string name="settings_timing_resume_min">Ghi nhớ vị trí sau</string>
+    <string name="settings_timing_resume_min_summary">Tệp phát ngắn hơn mức này sẽ phát lại từ đầu ở lần sau</string>
+    <string name="settings_timing_resume_end">Tính là đã phát xong trong khoảng</string>
+    <string name="settings_timing_resume_end_summary">Tệp dừng gần cuối trong khoảng này sẽ phát lại từ đầu ở lần sau</string>
+    <string name="settings_cache_intro">Tệp từ chia sẻ mạng và tệp nén được sao chép về điện thoại để ứng dụng khác và trình xem có thể mở. Các bản sao này tự động bị xóa theo quy tắc bên dưới.</string>
+    <string name="settings_cache_usage">Đang dùng</string>
+    <string name="settings_cache_clear">Xóa ngay</string>
+    <string name="settings_section_cache_cleanup">Tự động dọn dẹp</string>
+    <string name="settings_cache_max_age">Xóa bản sao không dùng sau</string>
+    <string name="settings_cache_keep">Giữ lại</string>
+    <plurals name="settings_cache_hours">
+        <item quantity="other">%d giờ</item>
+    </plurals>
+    <string name="settings_cache_max_size">Dung lượng bộ nhớ đệm tối đa</string>
+    <string name="settings_opening_summary">Trình xem, tệp nén và trình chọn ứng dụng</string>
+    <string name="settings_appearance_summary">Chủ đề, màu sắc, đơn vị kích thước và ngôn ngữ</string>
+    <string name="settings_browser_summary">Tùy chọn hiển thị, đếm số mục và nút quay lại</string>
+    <string name="settings_operations_summary">Thùng rác, tệp trùng tên và tiến trình</string>
+    <string name="settings_server_summary">Máy chủ FTP và web cho máy tính của bạn</string>
+    <string name="settings_section_view">Hiển thị</string>
+    <string name="settings_size_units">Đơn vị kích thước</string>
+    <string name="settings_size_units_binary">Nhị phân: KiB, MiB, GiB (1 KiB = 1024 byte)</string>
+    <string name="settings_size_units_decimal">Thập phân: kB, MB, GB (1 kB = 1000 byte)</string>
+    <string name="settings_dim_hidden">Làm mờ tệp ẩn</string>
+    <string name="settings_dim_hidden_summary">Tệp và thư mục bắt đầu bằng dấu chấm được hiển thị nhạt màu hơn</string>
+    <string name="settings_section_navigation">Điều hướng</string>
+    <string name="settings_section_deleting">Xóa</string>
+    <string name="settings_section_copy_move">Sao chép và di chuyển</string>
+    <string name="settings_viewer_images">Trình xem ảnh tích hợp</string>
+    <string name="settings_viewer_images_summary">Vuốt để xem các ảnh trong thư mục</string>
+    <string name="settings_viewer_player">Trình phát đa phương tiện tích hợp</string>
+    <string name="settings_viewer_player_summary">Phát âm thanh và video bằng File Explorer</string>
+    <string name="settings_viewer_text">Trình soạn thảo văn bản tích hợp</string>
+    <string name="settings_viewer_pdf">Trình xem PDF tích hợp</string>
+    <string name="settings_viewer_pdf_summary">Mở tài liệu PDF trong File Explorer</string>
+    <string name="viewer_pdf">Trình xem PDF</string>
+    <string name="settings_viewer_pdf_position">Mở lại PDF tại vị trí đang đọc</string>
+    <string name="settings_viewer_pdf_position_summary">Ghi nhớ số trang và mức thu phóng của từng tài liệu</string>
+    <string name="pdf_go_to_page">Đi đến trang</string>
+    <string name="pdf_search">Tìm trong tài liệu</string>
+    <string name="pdf_search_hint">Tìm trong tài liệu</string>
+    <string name="pdf_search_previous">Kết quả trước</string>
+    <string name="pdf_search_next">Kết quả tiếp theo</string>
+    <string name="pdf_search_count">%1$d / %2$d</string>
+    <string name="pdf_search_none">Không có kết quả</string>
+    <string name="pdf_contents">Mục lục</string>
+    <string name="pdf_contents_page">tr. %1$d</string>
+    <string name="pdf_pages">Trang</string>
+    <string name="pdf_page_number">Trang %1$d</string>
+    <string name="pdf_select_page">Chọn trang</string>
+    <string name="pdf_scroll_handle">Kéo để di chuyển trong tài liệu</string>
+    <string name="pdf_expand">Mở rộng</string>
+    <string name="pdf_collapse">Thu gọn</string>
+    <string name="pdf_link_failed">Không có ứng dụng nào mở được liên kết này</string>
+    <string name="pdf_go">Đi</string>
+    <string name="pdf_page_range">Trang (1–%1$d)</string>
+    <string name="pdf_page_of">%1$d / %2$d</string>
+    <string name="pdf_failed">Không thể hiển thị tài liệu: %1$s</string>
+    <string name="pdf_protected">Tài liệu này được bảo vệ bằng mật khẩu.</string>
+    <string name="pdf_password_title">Mật khẩu cho tài liệu này</string>
+    <string name="pdf_protected_unsupported">Tài liệu này được bảo vệ bằng mật khẩu, phiên bản Android trước 15 không thể mở tại đây. Một ứng dụng khác có thể mở được.</string>
+    <string name="settings_viewer_text_summary">Mở tệp văn bản và mã nguồn bằng trình soạn thảo của File Explorer</string>
+    <string name="settings_viewer_archives">Duyệt tệp nén</string>
+    <string name="settings_viewer_archives_summary">Mở tệp zip, 7z, tar và rar như thư mục</string>
+    <string name="action_show">Hiển thị</string>
+    <string name="settings_two_panes">Hai khung trên màn hình rộng</string>
+    <string name="settings_two_panes_summary">Hiển thị song song hai thư mục trên máy tính bảng, điện thoại gập và điện thoại xoay ngang</string>
+    <string name="action_copy_to_other_pane">Sao chép sang khung kia</string>
+    <string name="action_move_to_other_pane">Di chuyển sang khung kia</string>
+    <string name="apps_title">Ứng dụng</string>
+    <string name="apps_subtitle">Ứng dụng đã cài, lưu APK</string>
+    <string name="apps_search_hint">Tìm ứng dụng</string>
+    <string name="apps_sort">Sắp xếp</string>
+    <string name="apps_sort_name">Tên</string>
+    <string name="apps_sort_size">Kích thước</string>
+    <string name="apps_sort_installed">Ngày cài đặt</string>
+    <string name="apps_sort_updated">Cập nhật gần nhất</string>
+    <string name="apps_filter_user">Ứng dụng đã cài</string>
+    <string name="apps_filter_system">Ứng dụng hệ thống</string>
+    <string name="apps_filter_all">Tất cả</string>
+    <string name="apps_none">Không có ứng dụng nào</string>
+    <string name="apps_disabled">Đã tắt</string>
+    <string name="apps_save_apk">Lưu APK</string>
+    <string name="apps_share_apk">Chia sẻ APK</string>
+    <string name="apps_browse_apk">Duyệt nội dung APK</string>
+    <string name="apps_data_folder">Thư mục dữ liệu</string>
+    <string name="apps_private_data">Dữ liệu riêng tư</string>
+    <string name="apps_install_advanced">Cài đặt nâng cao</string>
+    <string name="apps_install_advanced_hint">Cài đặt qua quyền truy cập mở rộng, không cần xác nhận của Android.</string>
+    <string name="apps_install_no_access">Chưa kết nối quyền truy cập mở rộng.</string>
+    <string name="apps_as_system">Cài làm ứng dụng hệ thống</string>
+    <string name="apps_as_system_hint">Tạo mô-đun Magisk để thêm ứng dụng vào hệ thống. Ứng dụng sẽ xuất hiện sau khi khởi động lại; xóa mô-đun trong Magisk để hoàn tác.</string>
+    <string name="apps_system_added">Khởi động lại để hoàn tất</string>
+    <string name="apps_system_added_text">%1$s sẽ trở thành ứng dụng hệ thống ở lần khởi động tới. Để hoàn tác, hãy xóa mô-đun của nó trong ứng dụng Magisk.</string>
+    <string name="apps_remove_system">Gỡ ứng dụng hệ thống</string>
+    <string name="apps_remove_system_title">Gỡ cài đặt %1$s?</string>
+    <string name="apps_remove_system_text">Ứng dụng chỉ bị gỡ cho riêng bạn; dữ liệu vẫn được giữ lại và bạn có thể khôi phục trong mục “Ứng dụng hệ thống đã gỡ” ở danh sách ứng dụng. Gỡ thành phần hệ thống có thể gây lỗi.</string>
+    <string name="apps_remove_system_confirm">Gỡ cài đặt</string>
+    <string name="apps_remove_system_failed">Không thể gỡ cài đặt %1$s</string>
+    <string name="apps_remove_from_system">Xóa khỏi hệ thống (root)</string>
+    <string name="apps_remove_from_system_text">Một mô-đun Magisk sẽ ẩn ứng dụng khỏi hệ thống cho mọi người dùng sau khi khởi động lại. Khôi phục hoặc xóa mô-đun sẽ đưa nó trở lại. Xóa nhầm ứng dụng có thể khiến máy không khởi động được: chế độ an toàn của Magisk sẽ vô hiệu hóa lại các mô-đun.</string>
+    <string name="apps_system_removed_text">%1$s sẽ bị gỡ sau lần khởi động tới.</string>
+    <string name="apps_removed_from_system">Đã xóa khỏi hệ thống</string>
+    <string name="apps_restart_to_restore">Ứng dụng sẽ trở lại ở lần khởi động tới.</string>
+    <string name="apps_removed_title">Ứng dụng hệ thống đã gỡ</string>
+    <string name="apps_removed_hint">Khôi phục sẽ đưa ứng dụng trở lại.</string>
+    <string name="apps_removed_none">Chưa có ứng dụng hệ thống nào bị gỡ.</string>
+    <string name="apps_restore">Khôi phục</string>
+    <string name="apps_restore_failed">Không thể khôi phục %1$s</string>
+    <string name="apps_installing">Đang cài đặt %1$s…</string>
+    <string name="apps_installed">Đã cài đặt %1$s</string>
+    <string name="apps_install_failed">Không thể cài đặt %1$s</string>
+    <string name="apps_bundle_variants">Gói ứng dụng này được tạo cho nhiều phiên bản Android cùng lúc nên không thể cài đặt tại đây.</string>
+    <string name="apps_bundle_processor">Gói ứng dụng này chỉ chứa mã cho bộ xử lý khác với thiết bị này.</string>
+    <string name="elevated_install">Cài đặt ứng dụng</string>
+    <string name="elevated_install_silent">Cài đặt không cần hỏi</string>
+    <string name="elevated_install_silent_summary">Các tệp APK bạn cài tại đây sẽ được cài ngay qua quyền truy cập mở rộng, không cần xác nhận của Android</string>
+    <string name="elevated_install_downgrade">Cho phép hạ phiên bản</string>
+    <string name="elevated_install_downgrade_summary">Thay thế ứng dụng bằng phiên bản cũ hơn. Thường cần quyền root.</string>
+    <string name="elevated_install_test">Cho phép bản thử nghiệm</string>
+    <string name="elevated_install_test_summary">Cài đặt các tệp APK được đánh dấu chỉ dành cho thử nghiệm</string>
+    <string name="elevated_install_permissions">Cấp tất cả quyền</string>
+    <string name="elevated_install_permissions_summary">Ứng dụng được cài sẽ tự động nhận mọi quyền mà nó yêu cầu khi chạy</string>
+    <string name="elevated_install_old">Cho phép ứng dụng rất cũ</string>
+    <string name="elevated_install_old_summary">Cài đặt các ứng dụng bị Android chặn vì được tạo cho phiên bản cũ</string>
+    <string name="apps_store_page">Trang cửa hàng</string>
+    <string name="apps_uninstall">Gỡ cài đặt</string>
+    <string name="apps_uninstall_updates">Gỡ bản cập nhật</string>
+    <string name="apps_system_info">Thông tin ứng dụng</string>
+    <string name="apps_save_folder">Lưu APK vào</string>
+    <string name="apps_save_folder_hint">Thư mục trong bộ nhớ trong (hoặc đường dẫn đầy đủ bắt đầu bằng /)</string>
+    <plurals name="apps_saving">
+        <item quantity="other">Đang lưu %1$d ứng dụng vào %2$s</item>
+    </plurals>
+    <string name="apps_usage_access_title">Dung lượng dữ liệu và bộ nhớ đệm</string>
+    <string name="apps_usage_access_summary">Android chỉ cung cấp dung lượng dữ liệu của ứng dụng khác khi có quyền truy cập mức sử dụng. Nếu không, chỉ hiển thị dung lượng APK.</string>
+    <string name="apps_usage_access_allow">Cho phép</string>
+    <string name="apps_not_installed">Ứng dụng này không còn được cài đặt.</string>
+    <string name="apps_size_total">Tổng cộng</string>
+    <string name="apps_size_app">Ứng dụng</string>
+    <string name="apps_size_data">Dữ liệu</string>
+    <string name="apps_size_cache">Bộ nhớ đệm</string>
+    <string name="apps_size_apk">Kích thước APK</string>
+    <string name="apps_split_apks">Tệp APK (chia tách)</string>
+    <string name="apps_installed_on">Đã cài đặt</string>
+    <string name="apps_updated_on">Đã cập nhật</string>
+    <string name="apps_installer">Cài đặt bởi</string>
+    <string name="apps_min_android">Yêu cầu tối thiểu</string>
+    <string name="apps_target_android">Dành cho</string>
+    <string name="apps_kind">Loại</string>
+    <string name="apps_kind_user">Ứng dụng đã cài</string>
+    <string name="apps_kind_system">Ứng dụng hệ thống</string>
+    <string name="apps_kind_updated_system">Ứng dụng hệ thống, đã cập nhật</string>
+    <string name="apps_android_version">Android %1$s (API %2$d)</string>
+    <string name="apps_api_level">API %1$d</string>
+    <plurals name="apps_permissions">
+        <item quantity="other">%d quyền</item>
+    </plurals>
+    <string name="apps_permission_granted">Đã cấp</string>
+    <string name="apps_permission_denied">Chưa cấp</string>
+    <string name="apps_apk_invalid">Đây không phải là tệp APK mà Android có thể đọc.</string>
+    <string name="apps_apk_not_installed">Chưa cài đặt</string>
+    <string name="apps_apk_same_version">Đã cài đặt phiên bản này</string>
+    <string name="apps_apk_update">Mới hơn phiên bản đã cài (%1$s)</string>
+    <string name="apps_apk_older">Cũ hơn phiên bản đã cài (%1$s)</string>
+    <string name="apps_install">Cài đặt</string>
+    <string name="apps_update">Cập nhật</string>
+    <string name="apps_reinstall">Cài đặt lại</string>
+    <string name="apps_installed_app">Ứng dụng đã cài</string>
+    <string name="settings_viewer_apk">Khi chạm vào APK</string>
+    <string name="settings_apk_details">Xem chi tiết trước</string>
+    <string name="settings_apk_install">Mở trình cài đặt hệ thống</string>
+    <string name="settings_apk_open_with">Hỏi ứng dụng để mở</string>
+
+    <!-- Library -->
+    <string name="home_section_library">Thư viện</string>
+    <string name="library_images">Hình ảnh</string>
+    <string name="library_audio">Âm thanh</string>
+    <string name="library_videos">Video</string>
+    <string name="library_documents">Tài liệu</string>
+    <string name="library_apks">APK</string>
+    <string name="library_archives">Tệp nén</string>
+    <string name="library_recent">Gần đây</string>
+
+    <!-- Archives -->
+    <string name="action_extract">Giải nén</string>
+    <string name="action_extract_dots">Giải nén…</string>
+    <string name="action_extract_all">Giải nén tất cả…</string>
+    <string name="action_compress">Nén</string>
+    <string name="action_compress_dots">Nén…</string>
+    <string name="action_browse_archive">Duyệt nội dung</string>
+    <string name="action_play">Phát</string>
+    <string name="action_play_next">Phát tiếp theo</string>
+    <string name="action_add_to_queue">Thêm vào hàng đợi</string>
+    <string name="archive_extract_title">Giải nén tệp nén</string>
+    <string name="archive_extract_destination">Đích đến: %1$s</string>
+    <string name="archive_extract_into_folder">Vào thư mục mới “%1$s”</string>
+    <string name="archive_extract_here">Trực tiếp tại đây, không tạo thư mục mới</string>
+    <string name="archive_compress_title">Nén</string>
+    <string name="archive_compress_encrypt">Bảo vệ bằng mật khẩu</string>
+    <string name="archive_compress_encrypt_hint">AES-256. Tên tệp vẫn đọc được.</string>
+    <string name="archive_compress_format">Định dạng</string>
+    <string name="archive_compress_level">Mức nén</string>
+    <string name="archive_compress_no_password">Chỉ tệp nén zip mới đặt được mật khẩu.</string>
+    <string name="archive_format_zip">ZIP (.zip)</string>
+    <string name="archive_format_7z">7-Zip (.7z)</string>
+    <string name="archive_format_tar">TAR, không nén (.tar)</string>
+    <string name="archive_format_tar_gz">TAR + gzip (.tar.gz)</string>
+    <string name="archive_format_tar_bz2">TAR + bzip2 (.tar.bz2)</string>
+    <string name="archive_format_tar_xz">TAR + xz (.tar.xz)</string>
+    <string name="archive_level_store">Chỉ lưu trữ (không nén)</string>
+    <string name="archive_level_fastest">Nhanh nhất</string>
+    <string name="archive_level_fast">Nhanh</string>
+    <string name="archive_level_normal">Bình thường</string>
+    <string name="archive_level_maximum">Tối đa</string>
+    <string name="settings_section_compress">Nén tệp</string>
+    <string name="settings_compress_format">Định dạng tệp nén mặc định</string>
+    <string name="settings_compress_level">Mức nén mặc định</string>
+    <string name="archive_password_title">Cần mật khẩu</string>
+    <string name="archive_password">Mật khẩu</string>
+    <string name="archive_password_show">Hiện mật khẩu</string>
+    <string name="archive_password_hide">Ẩn mật khẩu</string>
+    <string name="archive_password_wrong">Sai mật khẩu</string>
+    <string name="archive_unlock">Mở khóa</string>
+    <string name="archive_locked">Tệp nén này được bảo vệ bằng mật khẩu.</string>
+    <string name="archive_enter_password">Nhập mật khẩu</string>
+    <string name="archive_unsupported">Không thể mở tệp nén này. Tệp nén RAR5 chưa được hỗ trợ.</string>
+    <string name="ops_extract">Đang giải nén %1$s</string>
+    <string name="ops_extract_done">Đã giải nén %1$s</string>
+    <plurals name="ops_compress">
+        <item quantity="other">Đang nén %d mục</item>
+    </plurals>
+    <plurals name="ops_compress_done">
+        <item quantity="other">Đã nén %d mục</item>
+    </plurals>
+
+    <!-- Picker / Save to -->
+    <string name="external_pick_file">Chọn một tệp</string>
+    <string name="external_pick_files">Chọn các tệp</string>
+    <string name="external_select">Chọn</string>
+    <string name="external_no_matching">Không có tệp nào thuộc loại được yêu cầu ở đây</string>
+    <string name="external_pick_failed">Không thể chuyển giao tệp này</string>
+    <string name="external_save_label">Lưu vào File Explorer</string>
+    <string name="external_save_to">Lưu vào</string>
+    <string name="external_save_here">Lưu tại đây</string>
+    <plurals name="external_save_count">
+        <item quantity="other">%d tệp cần lưu</item>
+    </plurals>
+    <string name="external_save_read_only">Không thể lưu tệp tại đây</string>
+    <string name="external_saving_to">Đang lưu vào %1$s</string>
+    <string name="external_saved">Đã lưu</string>
+    <string name="external_save_failed">Không thể lưu</string>
+    <string name="external_shared_text_name">Văn bản đã chia sẻ</string>
+    <plurals name="ops_import">
+        <item quantity="other">Đang lưu %d tệp</item>
+    </plurals>
+    <plurals name="ops_import_done">
+        <item quantity="other">Đã lưu %d tệp</item>
+    </plurals>
+
+    <!-- Player -->
+    <string name="player_play">Phát</string>
+    <string name="player_pause">Tạm dừng</string>
+    <string name="player_next">Tiếp theo</string>
+    <string name="player_previous">Trước đó</string>
+    <plurals name="player_rewind">
+        <item quantity="other">Tua lại %d giây</item>
+    </plurals>
+    <plurals name="player_forward">
+        <item quantity="other">Tua tới %d giây</item>
+    </plurals>
+    <string name="player_close">Dừng phát</string>
+    <string name="player_queue">Hàng đợi</string>
+    <string name="player_queue_remove">Xóa khỏi hàng đợi</string>
+    <string name="player_queue_reorder">Kéo để sắp xếp lại</string>
+    <string name="player_tracks">Âm thanh và phụ đề</string>
+    <string name="player_tracks_audio">Âm thanh</string>
+    <string name="player_tracks_subtitles">Phụ đề</string>
+    <string name="player_tracks_off">Tắt</string>
+    <string name="player_track_mono">Đơn âm</string>
+    <string name="player_track_stereo">Âm thanh nổi</string>
+    <string name="player_track_number">Rãnh %1$d</string>
+    <string name="player_popup">Trình phát cửa sổ nổi</string>
+    <string name="player_sound_only">Chỉ âm thanh</string>
+    <string name="player_mode">Chế độ phát: %1$s</string>
+    <string name="player_mode_choose">Chọn chế độ phát</string>
+    <string name="player_shuffle_on">Đang bật phát ngẫu nhiên</string>
+    <string name="player_shuffle_off">Đang tắt phát ngẫu nhiên</string>
+    <string name="player_speed">Tốc độ phát</string>
+    <string name="player_speed_value">%1$s×</string>
+    <string name="player_sleep_timer">Hẹn giờ tắt</string>
+    <plurals name="player_sleep_minutes">
+        <item quantity="other">%d phút</item>
+    </plurals>
+    <string name="player_sleep_end_of_item">Hết mục hiện tại</string>
+    <string name="player_sleep_remaining">Tạm dừng sau %1$s</string>
+    <string name="player_sleep_end_active">Tạm dừng khi hết mục hiện tại</string>
+    <string name="player_sleep_cancel">Tắt hẹn giờ</string>
+    <string name="player_brightness">Độ sáng</string>
+    <string name="player_volume">Âm lượng</string>
+    <string name="player_error">Không thể phát tệp này</string>
+    <string name="player_error_unsupported">Trình phát không hỗ trợ định dạng này</string>
+    <string name="player_error_damaged">Tệp có vẻ bị hỏng</string>
+    <string name="player_error_not_found">Tệp không còn ở đó nữa</string>
+    <string name="player_error_no_permission">Không thể đọc tệp</string>
+    <string name="player_error_network">Không thể kết nối máy chủ</string>
+    <string name="player_error_other">Đã xảy ra lỗi khi phát tệp</string>
+    <string name="player_skip">Chuyển sang mục tiếp theo</string>
+    <string name="player_info">Thông tin</string>
+    <string name="media_info_unreadable">Không thể đọc nội dung của tệp này</string>
+    <string name="media_info_general">Tệp</string>
+    <string name="media_info_name">Tên</string>
+    <string name="media_info_container">Định dạng</string>
+    <string name="media_info_duration">Thời lượng</string>
+    <string name="media_info_overall_bitrate">Tổng tốc độ bit</string>
+    <string name="media_info_video">Video</string>
+    <string name="media_info_audio">Âm thanh</string>
+    <string name="media_info_subtitles">Phụ đề</string>
+    <string name="media_info_track_title">%1$s %2$d</string>
+    <string name="media_info_playing">%1$s · đang phát</string>
+    <string name="media_info_codec">Bộ giải mã</string>
+    <string name="media_info_profile">Hồ sơ</string>
+    <string name="media_info_resolution">Độ phân giải</string>
+    <string name="media_info_frame_rate">Tốc độ khung hình</string>
+    <string name="media_info_frame_rate_value">%1$s fps</string>
+    <string name="media_info_bitrate">Tốc độ bit</string>
+    <string name="media_info_dynamic_range">Dải tương phản động</string>
+    <string name="media_info_color">Màu sắc</string>
+    <string name="media_info_rotation">Góc xoay</string>
+    <string name="media_info_channels">Kênh</string>
+    <string name="media_info_sample_rate">Tần số lấy mẫu</string>
+    <string name="media_info_bit_depth">Độ sâu bit</string>
+    <string name="media_info_bit_depth_value">%1$d bit</string>
+    <string name="media_info_language">Ngôn ngữ</string>
+    <string name="media_info_label">Nhãn</string>
+    <string name="media_info_decoder">Trình giải mã</string>
+    <string name="media_info_tags">Thẻ</string>
+    <string name="media_info_cover">Ảnh bìa</string>
+    <string name="media_info_recorded">Ngày ghi</string>
+    <string name="tag_title">Tiêu đề</string>
+    <string name="tag_artist">Nghệ sĩ</string>
+    <string name="tag_album">Album</string>
+    <string name="tag_album_artist">Nghệ sĩ album</string>
+    <string name="tag_composer">Nhà soạn nhạc</string>
+    <string name="tag_genre">Thể loại</string>
+    <string name="tag_date">Ngày</string>
+    <string name="tag_track">Bài số</string>
+    <string name="tag_disc">Đĩa</string>
+    <string name="tag_comment">Bình luận</string>
+    <string name="tag_encoder">Trình mã hóa</string>
+    <string name="tag_copyright">Bản quyền</string>
+    <string name="tag_publisher">Nhà phát hành</string>
+    <string name="tag_bpm">BPM</string>
+    <string name="tag_lyrics">Lời bài hát</string>
+    <string name="play_mode_one">Phát một mục rồi dừng</string>
+    <string name="play_mode_queue">Phát hết hàng đợi rồi dừng</string>
+    <string name="play_mode_repeat_one">Lặp lại một mục</string>
+    <string name="play_mode_repeat_queue">Lặp lại hàng đợi</string>
+
+    <!-- Player settings -->
+    <string name="settings_player">Trình phát</string>
+    <string name="settings_player_summary">Phát lại, cửa sổ nổi và cử chỉ</string>
+    <string name="settings_player_section_playback">Phát lại</string>
+    <string name="settings_player_section_video">Video</string>
+    <string name="settings_player_section_data">Dữ liệu đã lưu</string>
+    <string name="settings_player_mode">Chế độ phát</string>
+    <string name="settings_player_close_finished">Đóng trình phát khi phát xong</string>
+    <string name="settings_player_close_finished_summary">Khi “Phát một mục” hoặc “Phát hết hàng đợi” kết thúc, dừng hẳn thay vì ở trạng thái tạm dừng</string>
+    <string name="settings_player_shuffle">Phát ngẫu nhiên</string>
+    <string name="settings_player_queue">Hàng đợi</string>
+    <string name="settings_player_queue_same">Các tệp cùng loại trong thư mục</string>
+    <string name="settings_player_queue_all">Tất cả âm thanh và video trong thư mục</string>
+    <string name="settings_player_queue_none">Chỉ tệp đang mở</string>
+    <string name="settings_player_resume">Phát tiếp tại vị trí cũ</string>
+    <string name="settings_player_resume_off">Không bao giờ</string>
+    <string name="settings_player_resume_videos">Video</string>
+    <string name="settings_player_resume_all">Video và âm thanh</string>
+    <string name="settings_player_seek_step">Bước tua</string>
+    <plurals name="settings_player_seconds">
+        <item quantity="other">%d giây</item>
+    </plurals>
+    <string name="settings_player_open_for_audio">Mở trình phát cho âm thanh</string>
+    <string name="settings_player_open_for_audio_summary">Nếu tắt, âm thanh chỉ phát bằng trình phát thu gọn</string>
+    <string name="settings_player_pause_disconnect">Tạm dừng khi ngắt tai nghe</string>
+    <string name="settings_player_pause_disconnect_summary">Áp dụng cả khi thiết bị Bluetooth ngắt kết nối</string>
+    <string name="settings_player_background_video">Phát nền cho video</string>
+    <string name="settings_player_background_video_summary">Tiếp tục phát âm thanh khi tắt màn hình hoặc thu nhỏ ứng dụng</string>
+    <string name="settings_player_keep_video_decoding">Tiếp tục giải mã hình ảnh</string>
+    <string name="settings_player_keep_video_decoding_summary">Video phát nền hoặc chỉ âm thanh sẽ quay lại mượt mà không giật, nhưng tốn pin hơn</string>
+    <string name="settings_player_auto_pip">Cửa sổ nổi khi rời ứng dụng</string>
+    <string name="settings_player_auto_pip_summary">Video đang phát tiếp tục chạy trong cửa sổ nhỏ khi bạn về màn hình chính</string>
+    <string name="settings_player_pip_sound_only">Nút chỉ âm thanh trong cửa sổ nổi</string>
+    <string name="settings_player_pip_sound_only_summary">Đóng cửa sổ nổi và tiếp tục phát âm thanh</string>
+    <string name="settings_player_back_action">Nút quay lại trong trình phát video</string>
+    <string name="settings_player_back_stop">Dừng video</string>
+    <string name="settings_player_back_popup">Tiếp tục trong cửa sổ nổi</string>
+    <string name="settings_player_back_audio">Tiếp tục phát âm thanh</string>
+    <string name="settings_player_gestures">Cử chỉ vuốt</string>
+    <string name="settings_player_gestures_summary">Độ sáng bên trái, âm lượng bên phải, tua theo chiều ngang</string>
+    <string name="settings_player_controls_on_open">Hiện điều khiển khi mở video</string>
+    <string name="settings_player_controls_on_open_summary">Nếu tắt, video phát ngay không hiện điều khiển; chạm để hiển thị</string>
+    <string name="settings_player_clear_positions">Quên vị trí đã phát</string>
+    <string name="settings_player_clear_positions_summary">Mọi tệp sẽ phát lại từ đầu</string>
+    <string name="settings_player_positions_cleared">Đã xóa vị trí đã phát</string>
+
+    <!-- Remote connections -->
+    <string name="home_section_network">Mạng</string>
+    <string name="home_add_connection">Thêm kết nối</string>
+    <string name="action_edit">Chỉnh sửa</string>
+    <string name="action_duplicate">Nhân bản</string>
+    <string name="action_save">Lưu</string>
+    <string name="action_retry">Thử lại</string>
+    <string name="connection_new">Kết nối mới</string>
+    <string name="connection_edit">Sửa kết nối</string>
+    <string name="connection_protocol_smb">SMB</string>
+    <string name="connection_protocol_ftp">FTP</string>
+    <string name="connection_protocol_sftp">SFTP</string>
+    <string name="connection_protocol_webdav">WebDAV</string>
+    <string name="connection_label">Tên hiển thị</string>
+    <string name="connection_label_hint">Tùy chọn, nếu để trống sẽ hiện địa chỉ máy chủ</string>
+    <string name="connection_host">Máy chủ</string>
+    <string name="connection_find_servers">Tìm trong mạng</string>
+    <string name="connection_found_title">Máy chủ trong mạng này</string>
+    <string name="connection_found_again">Tìm lại</string>
+    <string name="connection_found_none">Không tìm thấy máy chủ nào. Bạn vẫn có thể kết nối bằng địa chỉ của máy chủ.</string>
+    <string name="connection_host_hint">Tên máy chủ hoặc địa chỉ IP</string>
+    <string name="connection_host_hint_webdav">Tên máy chủ hoặc toàn bộ địa chỉ (https://cloud.example.com/remote.php/dav/files/name)</string>
+    <string name="connection_webdav_https">HTTPS</string>
+    <string name="connection_webdav_https_summary">Kết nối được mã hóa (cổng 443); tắt để dùng HTTP thường (cổng 80)</string>
+    <string name="connection_port">Cổng</string>
+    <string name="connection_port_default">Mặc định: %1$d</string>
+    <string name="connection_path">Thư mục</string>
+    <string name="connection_path_hint_smb">chia-sẻ/thư-mục, hoặc để trống để liệt kê tất cả chia sẻ</string>
+    <string name="connection_path_hint">Để trống: thư mục mặc định khi đăng nhập</string>
+    <string name="connection_path_hint_webdav">Thư mục bắt đầu, nằm bên dưới địa chỉ</string>
+    <string name="connection_anonymous_smb">Truy cập khách</string>
+    <string name="connection_anonymous_ftp">Đăng nhập ẩn danh</string>
+    <string name="connection_username">Tên người dùng</string>
+    <string name="connection_password">Mật khẩu</string>
+    <string name="connection_password_optional">Mật khẩu (tùy chọn khi dùng khóa)</string>
+    <string name="connection_domain">Miền</string>
+    <string name="connection_domain_hint">Thường để trống</string>
+    <string name="connection_smb_version">Phiên bản SMB</string>
+    <string name="connection_smb_auto">Tự động</string>
+    <string name="connection_smb_2">Chỉ SMB 2</string>
+    <string name="connection_smb_3">Chỉ SMB 3</string>
+    <string name="connection_ftp_security">Mã hóa</string>
+    <string name="connection_ftp_none">Không (FTP thường)</string>
+    <string name="connection_ftp_explicit">TLS tường minh (FTPES)</string>
+    <string name="connection_ftp_implicit">TLS ngầm định (FTPS)</string>
+    <string name="connection_ftp_passive">Chế độ thụ động</string>
+    <string name="connection_ftp_passive_summary">Cần thiết sau hầu hết bộ định tuyến và tường lửa</string>
+    <string name="connection_ftp_encoding">Bảng mã tên tệp</string>
+    <string name="connection_ftp_encoding_hint">Để trống: tự động (UTF-8)</string>
+    <string name="connection_private_key">Khóa riêng tư</string>
+    <string name="connection_key_none">Không có khóa, đăng nhập bằng mật khẩu</string>
+    <string name="connection_key_loaded">Đã nhập khóa</string>
+    <string name="connection_key_import">Nhập tệp khóa</string>
+    <string name="connection_key_remove">Xóa khóa</string>
+    <string name="connection_key_invalid">Tệp đó không phải là khóa riêng tư</string>
+    <string name="connection_key_passphrase">Cụm mật khẩu khóa (nếu có)</string>
+    <string name="connection_advanced">Nâng cao</string>
+    <string name="connection_trusted">Danh tính máy chủ đáng tin cậy</string>
+    <string name="connection_trusted_forget">Quên</string>
+    <string name="connection_test">Kiểm tra kết nối</string>
+    <string name="connection_testing">Đang kết nối…</string>
+    <string name="connection_test_ok">Kết nối thành công</string>
+    <string name="connection_delete_title">Xóa %1$s?</string>
+    <string name="connection_delete_text">Chỉ xóa kết nối đã lưu, không xóa gì trên máy chủ.</string>
+    <string name="connection_trust_title">Tin cậy máy chủ này?</string>
+    <string name="connection_trust_new">%1$s xác định danh tính bằng dấu vân tay dưới đây. Nếu không chắc chắn, hãy so sánh với dấu vân tay hiển thị trên máy chủ.</string>
+    <string name="connection_trust_changed">Danh tính của %1$s đã thay đổi kể từ lần kết nối trước. Điều này bình thường nếu máy chủ vừa được cài lại, nhưng cũng có thể là dấu hiệu ai đó đang chặn kết nối.</string>
+    <string name="connection_trust_accept">Tin cậy</string>
+    <string name="error_remote_auth_credentials">Đăng nhập thất bại: sai tên người dùng hoặc mật khẩu</string>
+    <string name="error_remote_auth">Đăng nhập thất bại: %1$s</string>
+    <string name="error_remote_unreachable">Không thể kết nối máy chủ: %1$s</string>
+    <string name="error_remote_untrusted">Cần xác nhận danh tính máy chủ trước</string>
+    <string name="error_access_denied">Bị từ chối truy cập</string>
+    <string name="error_not_found">Không tìm thấy</string>
+    <string name="permission_local_network_denied">Không có quyền “mạng cục bộ” thì không thể kết nối tới các máy chủ trong mạng của bạn</string>
+    <string name="remote_downloading">Đang tải xuống…</string>
+    <string name="remote_upload_done">Đã lưu các thay đổi của %1$s lên máy chủ</string>
+    <string name="remote_upload_failed">Không thể lưu %1$s lên máy chủ: %2$s</string>
+    <string name="settings_section_thumbnails">Hình thu nhỏ</string>
+    <string name="settings_thumbnails_summary">Chọn loại tệp hiển thị ảnh xem trước thay cho biểu tượng</string>
+    <string name="settings_thumbnails_show">Hiện hình thu nhỏ</string>
+    <string name="settings_thumbnails_show_summary">Bật hoặc tắt cho tất cả thư mục ở chế độ mặc định; từng thư mục có thể chỉnh riêng</string>
+    <string name="settings_section_thumbnail_types">Hiện hình thu nhỏ cho</string>
+    <string name="settings_thumbnails_images">Ảnh chụp và hình ảnh</string>
+    <string name="settings_thumbnails_images_summary">Phiên bản thu nhỏ của hình ảnh</string>
+    <string name="settings_thumbnails_videos">Video</string>
+    <string name="settings_thumbnails_videos_summary">Một khung hình từ video</string>
+    <string name="settings_thumbnails_audio">Nhạc</string>
+    <string name="settings_thumbnails_audio_summary">Ảnh bìa album, lấy từ bài hát hoặc thư mục chứa nó</string>
+    <string name="settings_thumbnails_pdf">Tài liệu PDF</string>
+    <string name="settings_thumbnails_pdf_summary">Trang đầu tiên</string>
+    <string name="settings_thumbnails_documents">Sách điện tử và tài liệu văn phòng</string>
+    <string name="settings_thumbnails_documents_summary">Ảnh bìa của tệp EPUB hoặc ảnh xem trước đi kèm tài liệu văn phòng</string>
+    <string name="settings_thumbnails_apk">Tệp ứng dụng (APK)</string>
+    <string name="settings_thumbnails_apk_summary">Biểu tượng của ứng dụng</string>
+    <string name="settings_thumbnails_app_folders">Thư mục ứng dụng</string>
+    <string name="settings_thumbnails_app_folders_summary">Biểu tượng của ứng dụng tương ứng với thư mục trong Android/data hoặc /data/data</string>
+    <string name="settings_viewer_network_thumbnails">Xem trước trên chia sẻ mạng</string>
+    <string name="settings_viewer_network_thumbnails_summary">Tạo hình thu nhỏ ảnh cần tải từng ảnh về; nên tắt khi mạng chậm</string>
+    <string name="settings_network_folder_counts">Đếm số mục trên chia sẻ mạng</string>
+    <string name="settings_network_folder_counts_summary">Đọc lại từng thư mục hiển thị để đếm số mục bên trong; có thể chậm trên máy chủ tốc độ thấp</string>
+    <string name="settings_network_folder_count_limit">Giới hạn thời gian mỗi thư mục</string>
+
+    <!-- Network access (FTP / web server) -->
+    <string name="server_title">Truy cập qua mạng</string>
+    <string name="server_title_short">Truy cập PC</string>
+    <string name="tile_server_on">Bật</string>
+    <string name="tile_server_off">Tắt</string>
+    <string name="tile_server_starting">Đang khởi chạy…</string>
+    <!-- The web page of "PC access", shown in the computer's browser -->
+    <string name="web_language">vi</string>
+    <string name="web_home">Trang chủ</string>
+    <string name="web_upload">Tải lên</string>
+    <string name="web_new_folder">Thư mục mới</string>
+    <string name="web_download">Tải xuống</string>
+    <string name="web_download_zip">Tải xuống dạng zip</string>
+    <string name="web_rename">Đổi tên</string>
+    <string name="web_delete">Xóa</string>
+    <string name="web_select_all">Chọn tất cả</string>
+    <string name="web_name">Tên</string>
+    <string name="web_size">Kích thước</string>
+    <string name="web_modified">Sửa đổi</string>
+    <string name="web_empty">Thư mục này trống</string>
+    <string name="web_drop">Thả tệp vào đây để tải lên</string>
+    <string name="web_open_failed">Không thể mở thư mục: %1$s</string>
+    <string name="web_folder_name">Tên thư mục</string>
+    <string name="web_new_name">Tên mới</string>
+    <string name="web_delete_one">Xóa vĩnh viễn “%1$s”?</string>
+    <string name="web_trash_one">Chuyển “%1$s” vào thùng rác?</string>
+    <string name="web_replace">“%1$s” đã tồn tại. Thay thế không?</string>
+    <string name="web_already_exists">Đã tồn tại</string>
+    <string name="web_failed">Thất bại (%1$s)</string>
+    <string name="web_connection_lost">Mất kết nối</string>
+    <string name="web_close">Đóng</string>
+    <string name="web_open_anyway">Vẫn mở</string>
+    <!-- %1$s is the file size -->
+    <string name="web_no_preview">%1$s · Trình duyệt của bạn không thể hiển thị tệp này.</string>
+    <plurals name="web_delete_many">
+        <item quantity="other">Xóa vĩnh viễn %1$d mục?</item>
+    </plurals>
+    <plurals name="web_trash_many">
+        <item quantity="other">Chuyển %1$d mục vào thùng rác?</item>
+    </plurals>
+    <string name="server_recycle_bin">Xóa sẽ chuyển vào thùng rác</string>
+    <string name="server_recycle_bin_summary">Tệp xóa từ máy tính có thể khôi phục tại đây (chỉ áp dụng cho thư mục trên thiết bị này)</string>
+    <string name="server_view_in_browser">Mở tệp trong trình duyệt</string>
+    <string name="server_view_in_browser_summary">Trang web hiển thị tệp trực tiếp thay vì tải xuống; lưu bằng Ctrl+S</string>
+    <string name="server_on">Bật</string>
+    <string name="server_off">Tắt</string>
+    <string name="server_status_running">Đang chia sẻ</string>
+    <string name="server_status_stopped">Đã tắt chia sẻ</string>
+    <string name="server_status_folder">Thư mục: %1$s</string>
+    <string name="server_explanation">Máy tính và điện thoại trong cùng mạng Wi-Fi (hoặc kết nối điểm phát sóng của điện thoại này) có thể mở thư mục này bằng trình duyệt web hoặc ứng dụng FTP.</string>
+    <string name="server_start">Bắt đầu</string>
+    <string name="server_stop">Dừng</string>
+    <string name="server_starting">Đang khởi chạy…</string>
+    <string name="server_none_enabled">Hãy bật máy chủ FTP hoặc máy chủ web ở bên dưới.</string>
+    <string name="server_no_network">Không có kết nối Wi-Fi. Hãy kết nối Wi-Fi hoặc bật điểm phát sóng.</string>
+    <string name="server_copy_address">Sao chép địa chỉ</string>
+    <string name="server_login">Người dùng: %1$s · Mật khẩu: %2$s</string>
+    <string name="server_login_none">Không cần đăng nhập</string>
+    <string name="server_read_only_active">Chỉ đọc: thiết bị khác không thể thay đổi gì.</string>
+    <string name="server_error_port">Cổng %1$d đang được sử dụng. Hãy chọn cổng khác bên dưới.</string>
+    <string name="server_error">Không thể khởi chạy: %1$s</string>
+    <string name="server_section_servers">Máy chủ</string>
+    <string name="server_ftp">Máy chủ FTP</string>
+    <string name="server_ftp_summary">Dành cho trình quản lý tệp và ứng dụng FTP (ví dụ: Windows Explorer, FileZilla)</string>
+    <string name="server_ftp_port">Cổng FTP</string>
+    <string name="server_http">Máy chủ web</string>
+    <string name="server_http_summary">Duyệt, tải xuống và tải lên trên mọi trình duyệt web</string>
+    <string name="server_http_port">Cổng máy chủ web</string>
+    <string name="server_port_range">Từ %1$d đến %2$d</string>
+    <string name="server_port_taken">Máy chủ kia đang dùng cổng này</string>
+    <string name="server_section_access">Truy cập</string>
+    <string name="server_root">Thư mục chia sẻ</string>
+    <string name="server_root_hint">Để chia sẻ thư mục khác, hãy mở thư mục đó và chọn “Chia sẻ qua mạng” trong menu.</string>
+    <string name="server_read_only">Chỉ đọc</string>
+    <string name="server_read_only_summary">Thiết bị khác chỉ có thể xem và tải xuống</string>
+    <string name="server_show_hidden">Hiện tệp ẩn</string>
+    <string name="server_follow_links">Theo liên kết ra bên ngoài</string>
+    <string name="server_follow_links_summary">Liên kết tượng trưng trỏ ra ngoài thư mục chia sẻ sẽ cho phép truy cập đích đến của nó</string>
+    <string name="file_link">Liên kết</string>
+    <string name="props_link_target">Đích liên kết</string>
+    <string name="props_link_target_unknown">Không xác định</string>
+    <string name="server_anonymous">Cho phép truy cập không cần mật khẩu</string>
+    <string name="server_anonymous_summary">Bất kỳ ai trong mạng đều có thể kết nối</string>
+    <string name="server_username">Tên người dùng</string>
+    <string name="server_password">Mật khẩu</string>
+    <string name="server_password_generate">Tạo mật khẩu mới</string>
+    <string name="server_section_behavior">Hoạt động</string>
+    <string name="server_stay_awake">Giữ kết nối khi tắt màn hình</string>
+    <string name="server_stay_awake_summary">Giữ Wi-Fi và bộ xử lý hoạt động khi đang chia sẻ. Tốn pin hơn.</string>
+    <string name="server_share_folder">Chia sẻ qua mạng</string>
+    <string name="server_channel">Truy cập qua mạng</string>
+    <string name="server_notification_title">Đang chia sẻ tệp qua mạng</string>
+
+    <!-- Storage tools -->
+    <string name="storage_tools">Công cụ bộ nhớ</string>
+    <string name="storage_tools_subtitle">Phân tích bộ nhớ, tệp lớn nhất, tệp trùng lặp</string>
+    <string name="storage_tools_location">Vị trí</string>
+    <string name="storage_tools_tools">Công cụ</string>
+    <string name="storage_analysis">Phân tích bộ nhớ</string>
+    <string name="storage_analysis_desc">Xem thứ gì đang chiếm dung lượng theo từng thư mục</string>
+    <string name="storage_large_files">Tệp lớn nhất</string>
+    <string name="storage_large_files_desc">Những tệp có dung lượng lớn nhất tại vị trí này</string>
+    <string name="storage_scanning">Đang quét…</string>
+    <string name="storage_scan_progress">%1$s · %2$s</string>
+    <string name="storage_scan_failed">Không thể quét vị trí này</string>
+    <string name="storage_rescan">Quét lại</string>
+    <string name="storage_show_chart">Biểu đồ vòng</string>
+    <string name="storage_chart">Biểu đồ vòng nội dung thư mục theo dung lượng</string>
+    <string name="storage_chart_up">Chạm để lên thư mục cha</string>
+    <string name="storage_open_in_browser">Mở trong trình duyệt tệp</string>
+    <string name="storage_analyze_folder">Phân tích thư mục này</string>
+    <string name="storage_show_in_folder">Hiện trong thư mục</string>
+    <string name="action_open">Mở</string>
+    <string name="storage_tab_contents">Nội dung</string>
+    <string name="storage_tab_types">Loại tệp</string>
+    <string name="storage_folder_empty">Không có gì ở đây</string>
+    <string name="storage_no_files">Không có tệp thuộc loại này</string>
+    <string name="storage_part_files">Tệp đã tìm thấy</string>
+    <string name="storage_part_other">Hệ thống, ứng dụng và thư mục không đọc được</string>
+    <string name="storage_part_free">Còn trống</string>
+    <string name="storage_moved_to_trash">Đã chuyển vào thùng rác</string>
+    <string name="storage_filter_other">Khác</string>
+    <string name="storage_kind_pdf">PDF</string>
+    <string name="storage_kind_text">Văn bản</string>
+    <string name="storage_kind_document">Tài liệu</string>
+    <string name="storage_kind_spreadsheet">Bảng tính</string>
+    <string name="storage_kind_presentation">Bản trình chiếu</string>
+    <string name="storage_kind_code">Mã nguồn</string>
+    <plurals name="storage_files"><item quantity="other">%s tệp</item></plurals>
+    <plurals name="storage_folders"><item quantity="other">%s thư mục</item></plurals>
+    <plurals name="storage_unreadable"><item quantity="other">Không thể đọc %d thư mục, nội dung bên trong bị thiếu</item></plurals>
+    <plurals name="storage_show_count"><item quantity="other">Hiện %d tệp</item></plurals>
+    <string name="storage_duplicates">Tệp trùng lặp</string>
+    <string name="storage_duplicates_desc">Các tệp được lưu nhiều hơn một lần, so sánh theo nội dung</string>
+    <string name="storage_just_now">vừa xong</string>
+    <string name="storage_scanned_at">Đã quét %s</string>
+    <string name="storage_scan_kept">Đã quét %s, đang dùng lại kết quả</string>
+    <string name="storage_outdated">Tệp tại đây đã thay đổi kể từ lần quét (%s), nên kết quả này có thể không còn chính xác.</string>
+    <string name="storage_dup_none">Không tìm thấy tệp trùng lặp</string>
+    <string name="storage_dup_freeable">Có thể giải phóng %s</string>
+    <string name="storage_dup_candidates">Đang tìm các tệp có thể giống nhau…</string>
+    <string name="storage_dup_comparing">Đang so sánh nội dung tệp…</string>
+    <string name="storage_dup_progress">%1$s / %2$s tệp · %3$s / %4$s</string>
+    <string name="storage_dup_keep_one">Luôn giữ lại ít nhất một bản sao của mỗi tệp</string>
+    <string name="storage_dup_keep_oldest">Chọn tất cả trừ bản cũ nhất</string>
+    <string name="storage_dup_keep_newest">Chọn tất cả trừ bản mới nhất</string>
+    <string name="storage_dup_clear">Xóa lựa chọn</string>
+    <string name="storage_dup_all_sizes">Bao gồm tệp mọi kích thước</string>
+    <string name="storage_dup_min_size">Bỏ qua tệp dưới %s</string>
+    <plurals name="storage_dup_groups"><item quantity="other">%d tệp có bản sao</item></plurals>
+    <plurals name="storage_dup_copies"><item quantity="other">%1$d bản sao của %2$s</item></plurals>
+    <plurals name="storage_dup_selected"><item quantity="other">Đã chọn %d</item></plurals>
+    <plurals name="storage_minutes_ago"><item quantity="other">%d phút trước</item></plurals>
+    <plurals name="storage_hours_ago"><item quantity="other">%d giờ trước</item></plurals>
+    <plurals name="storage_days_ago"><item quantity="other">%d ngày trước</item></plurals>
+
+    <!-- Built-in viewers -->
+    <string name="viewer_text_editor">Trình soạn thảo văn bản</string>
+    <string name="viewer_image_viewer">Trình xem ảnh</string>
+    <string name="viewer_player">Trình phát</string>
+    <string name="viewer_hex_editor">Trình chỉnh sửa Hex</string>
+    <string name="settings_section_system_viewers">Cung cấp cho ứng dụng khác</string>
+    <string name="settings_system_viewers_summary">Ứng dụng khác có thể mở tệp bằng trình xem của File Explorer (hiện trong mục “Mở bằng” của chúng)</string>
+    <string name="open_with_built_in">File Explorer</string>
+    <string name="open_with_other_apps">Ứng dụng khác</string>
+    <string name="action_ok">OK</string>
+    <string name="action_done">Xong</string>
+
+    <!-- Text editor -->
+    <string name="editor_saved">Đã lưu</string>
+    <string name="editor_save_failed">Không thể lưu: %1$s</string>
+    <string name="editor_load_failed">Không thể mở tệp: %1$s</string>
+    <string name="editor_read_failed">Không thể đọc tệp: %1$s</string>
+    <string name="editor_unmappable">Không thể lưu “%1$s” trong bảng mã %2$s</string>
+    <string name="editor_use_utf8">Lưu dưới dạng UTF-8</string>
+    <string name="editor_read_only">Chỉ đọc</string>
+    <string name="editor_undo">Hoàn tác</string>
+    <string name="editor_redo">Làm lại</string>
+    <string name="editor_save">Lưu</string>
+    <string name="editor_discard">Hủy bỏ</string>
+    <string name="editor_find">Tìm</string>
+    <string name="editor_find_exact">Tìm (phân biệt hoa/thường)</string>
+    <string name="editor_find_replace">Tìm và thay thế</string>
+    <string name="editor_replace">Thay thế</string>
+    <string name="editor_replace_all">Tất cả</string>
+    <string name="editor_replace_with">Thay bằng</string>
+    <string name="editor_match_case">Phân biệt chữ hoa/thường</string>
+    <string name="editor_previous">Trước</string>
+    <string name="editor_next">Tiếp</string>
+    <string name="editor_go_to_line">Đi đến dòng</string>
+    <string name="editor_line">Dòng</string>
+    <string name="editor_go">Đi</string>
+    <string name="editor_word_wrap">Xuống dòng tự động</string>
+    <string name="editor_line_numbers">Số dòng</string>
+    <string name="editor_font_size">Cỡ chữ %1$d</string>
+    <string name="editor_encoding">Bảng mã</string>
+    <string name="editor_encoding_windows">Windows-1252 (Tây Âu)</string>
+    <string name="editor_encoding_help">Mở lại: đọc lại tệp theo bảng mã này. Chuyển đổi: giữ nguyên văn bản và lưu theo bảng mã này.</string>
+    <string name="editor_encoding_help_dirty">Mở lại: đọc lại tệp theo bảng mã này (các thay đổi của bạn sẽ mất). Chuyển đổi: giữ nguyên văn bản và lưu theo bảng mã này.</string>
+    <string name="editor_reopen">Mở lại</string>
+    <string name="editor_convert">Chuyển đổi</string>
+    <string name="editor_line_endings">Ký tự xuống dòng</string>
+    <string name="editor_open_hex">Mở trong trình chỉnh sửa Hex</string>
+    <string name="editor_open_anyway">Vẫn mở</string>
+    <string name="editor_binary">Đây có vẻ không phải là tệp văn bản.</string>
+    <string name="editor_too_large">Tệp UTF-16 lớn (tệp này %1$s) không thể hiển thị dạng văn bản. Trình chỉnh sửa Hex mở được tệp mọi kích thước.</string>
+    <string name="editor_indexing">Đang đọc dòng… %1$d%%</string>
+    <string name="editor_malformed">Một số byte không hợp lệ trong %1$s và được hiển thị thành �. Lưu tệp sẽ thay thế chúng.</string>
+    <string name="editor_unsaved_title">Thay đổi chưa lưu</string>
+    <string name="editor_unsaved_text">Lưu các thay đổi vào %1$s?</string>
+
+    <!-- Hex editor -->
+    <string name="hex_edit">Chỉnh sửa</string>
+    <string name="hex_stop_editing">Dừng chỉnh sửa</string>
+    <string name="hex_go_to">Đi đến vị trí (offset)</string>
+    <string name="hex_offset_hint">Vị trí (hex, hoặc thập phân có dấu chấm ở cuối)</string>
+    <string name="hex_open_text">Mở trong trình soạn thảo văn bản</string>
+    <string name="hex_type_text">Nhập văn bản</string>
+    <string name="hex_type_text_hint">Ghi đè từ byte đang chọn</string>
+    <string name="hex_tap_byte">Chạm vào một byte để xem giá trị</string>
+    <string name="hex_find_text">Văn bản</string>
+    <string name="hex_find_hex">Hex</string>
+    <string name="hex_find_text_hint">Văn bản cần tìm</string>
+    <string name="hex_find_hex_hint">Các byte, ví dụ: 4F 6B</string>
+    <string name="hex_not_found">Không tìm thấy</string>
+    <string name="hex_invalid">Hãy nhập các cặp chữ số hex</string>
+    <string name="backup_legacy_connections">Bản sao lưu cũ này không có ID kết nối. Các dấu trang từ xa và tham chiếu thư mục sẽ bị bỏ qua để tránh mở nhầm máy chủ.</string>
+    <string name="external_conflict_title">“%1$s” đã thay đổi trên máy chủ</string>
+    <string name="external_conflict_text">Tệp đã bị sửa đổi hoặc xóa trên máy chủ kể từ khi bạn mở, nên phiên bản bạn chỉnh sửa chưa được tải lên. Bản này vẫn còn trên điện thoại.</string>
+    <string name="external_conflict_keep_both">Giữ cả hai</string>
+    <string name="external_conflict_overwrite">Thay thế tệp trên máy chủ</string>
+    <string name="external_conflict_discard">Hủy thay đổi của tôi</string>
+    <string name="external_conflict_later">Quyết định sau</string>
+    <string name="external_edited_name">%1$s (đã sửa)</string>
+    <string name="external_edited_name_numbered">%1$s (đã sửa %2$d)</string>
+    <string name="settings_cache_unsaved_title">Thay đổi chưa được tải lên</string>
+    <plurals name="settings_cache_unsaved">
+        <item quantity="other">%d tệp đã chỉnh sửa có thay đổi chưa được tải lên máy chủ. Xóa luôn không?</item>
+    </plurals>
+    <string name="settings_cache_unsaved_delete">Xóa luôn</string>
+    <string name="settings_cache_unsaved_keep">Giữ lại</string>
+</resources>

@@ -1,0 +1,1350 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">File Explorer</string>
+
+    <!-- Common -->
+    <string name="action_back">Terug</string>
+    <string name="action_settings">Instellingen</string>
+    <string name="action_cancel">Annuleren</string>
+    <string name="action_create">Maken</string>
+    <string name="action_rename">Naam wijzigen</string>
+    <string name="action_delete">Verwijderen</string>
+    <string name="action_reset">Opnieuw instellen</string>
+    <string name="action_refresh">Vernieuwen</string>
+    <string name="action_more">Meer opties</string>
+    <string name="action_more_short">Meer</string>
+
+    <!-- Home -->
+    <string name="home_section_storage">Opslag</string>
+    <string name="home_section_folders">Mappen</string>
+    <!-- File sizes in binary units; %1$s is the number -->
+    <string name="size_bytes">%1$s B</string>
+    <string name="size_kib">%1$s KiB</string>
+    <string name="size_mib">%1$s MiB</string>
+    <string name="size_gib">%1$s GiB</string>
+    <string name="size_tib">%1$s TiB</string>
+    <string name="size_pib">%1$s PiB</string>
+    <string name="home_storage_free">%1$s vrij van %2$s</string>
+    <!-- Free space line of a USB drive or SD card followed by its file system, e.g. "12 GB free of 31 GB · FAT32" -->
+    <string name="home_storage_with_fs">%1$s · %2$s</string>
+    <string name="home_system_root">Systeemroot</string>
+    <string name="home_edit_layout">Startscherm bewerken</string>
+    <string name="home_layout_reset_title">Startscherm opnieuw instellen?</string>
+    <string name="home_layout_reset_text">De oorspronkelijke categorieën komen terug met alle items in hun oorspronkelijke volgorde. Je eigen categorieën worden verwijderd.</string>
+    <string name="home_remove_entry">%1$s van het startscherm verwijderen</string>
+    <string name="home_add_to">Toevoegen aan %1$s</string>
+    <string name="home_add_nothing">Alles staat al op het startscherm. Items die je verwijdert, verschijnen hier.</string>
+    <string name="home_new_category">Nieuwe categorie</string>
+    <string name="home_rename_category">Categorie hernoemen</string>
+    <string name="home_delete_category">Categorie verwijderen</string>
+    <string name="home_move_category">Categorie verplaatsen</string>
+    <string name="home_category_name">Naam</string>
+    <string name="home_category_name_default">Laat leeg voor de oorspronkelijke naam.</string>
+    <string name="home_delete_category_title">“%1$s” verwijderen?</string>
+    <plurals name="home_delete_category_text">
+        <item quantity="one">Het item wordt van het startscherm verwijderd. Je kunt het met + weer toevoegen aan een categorie.</item>
+        <item quantity="other">De %1$d items worden van het startscherm verwijderd. Je kunt ze met + weer toevoegen aan een categorie.</item>
+    </plurals>
+    <string name="home_permission_title">Opslagtoegang vereist</string>
+    <string name="home_permission_text">Om al je bestanden te bekijken en beheren, geef je File Explorer toegang tot alle bestanden op dit apparaat.</string>
+    <string name="home_permission_grant">Toegang verlenen</string>
+    <string name="home_folder_download">Downloads</string>
+    <string name="home_folder_dcim">Camera</string>
+    <string name="home_folder_pictures">Afbeeldingen</string>
+    <string name="home_folder_music">Muziek</string>
+    <string name="home_folder_movies">Video\'s</string>
+    <string name="home_folder_documents">Documenten</string>
+
+    <!-- Browser -->
+    <string name="browser_view_options">Weergaveopties</string>
+    <string name="browser_new_folder">Nieuwe map</string>
+    <string name="browser_new_file">Nieuw bestand</string>
+    <string name="browser_empty">Deze map is leeg</string>
+    <string name="browser_error_not_found">Deze map bestaat niet meer</string>
+    <string name="browser_error_volume_removed">Het opslagapparaat is verwijderd. Deze map gaat weer open zodra het opnieuw is aangesloten.</string>
+    <string name="browser_error_access_denied">Deze map kan niet worden geopend</string>
+    <string name="browser_error_restricted_hint">Android beperkt de toegang tot de gegevensmappen van andere apps.</string>
+    <string name="elevated_set_up">Openen met Shizuku of root</string>
+    <string name="backup_title">Back-up en herstel</string>
+    <string name="backup_summary">Instellingen, verbindingen en bladwijzers in een bestand</string>
+    <string name="backup_intro">Een back-up bevat alle instellingen, verbindingen, bladwijzers, de weergaveopties van afzonderlijke mappen en de apps gekozen in “Openen met”. Deze kan op dit of een ander apparaat worden hersteld.</string>
+    <string name="backup_save">Back-up opslaan</string>
+    <string name="backup_save_summary">Naar een bestand naar keuze</string>
+    <string name="backup_restore">Back-up herstellen</string>
+    <string name="backup_restore_summary">Uit een back-upbestand</string>
+    <string name="backup_password_explained">Wachtwoorden van verbindingen en pc-toegang worden alleen opgeslagen met een back-upwachtwoord, waarmee ze worden versleuteld. Zonder wachtwoord worden ze weggelaten.</string>
+    <string name="backup_password_optional">Back-upwachtwoord (optioneel)</string>
+    <string name="backup_password_repeat">Herhaal het wachtwoord</string>
+    <string name="backup_password_mismatch">De wachtwoorden komen niet overeen</string>
+    <string name="backup_save_action">Opslaan</string>
+    <string name="backup_save_without_passwords">Opslaan zonder wachtwoorden</string>
+    <string name="backup_contents">Back-up van %1$s: %2$s, %3$s, %4$s, %5$s.</string>
+    <plurals name="backup_settings">
+        <item quantity="one">%d instelling</item>
+        <item quantity="other">%d instellingen</item>
+    </plurals>
+    <plurals name="backup_connections">
+        <item quantity="one">%d verbinding</item>
+        <item quantity="other">%d verbindingen</item>
+    </plurals>
+    <plurals name="backup_bookmarks">
+        <item quantity="one">%d bladwijzer</item>
+        <item quantity="other">%d bladwijzers</item>
+    </plurals>
+    <plurals name="backup_folder_views">
+        <item quantity="one">%d mapweergaveoptie</item>
+        <item quantity="other">%d mapweergaveopties</item>
+    </plurals>
+    <string name="backup_restore_explained">Instellingen worden vervangen. Verbindingen, bladwijzers en mapweergaveopties worden toegevoegd; een verbinding met dezelfde server en hetzelfde account wordt bijgewerkt.</string>
+    <string name="backup_password_restore">Back-upwachtwoord</string>
+    <string name="backup_password_restore_hint">Laat leeg om zonder wachtwoorden te herstellen</string>
+    <string name="backup_restore_action">Herstellen</string>
+    <string name="backup_saved">Back-up opgeslagen</string>
+    <string name="backup_restored">Back-up hersteld</string>
+    <string name="backup_failed">Back-up mislukt: %1$s</string>
+    <string name="elevated_title">Uitgebreide toegang</string>
+    <string name="elevated_summary">Gegevensmappen van andere apps via Shizuku of root</string>
+    <string name="elevated_intro">Android houdt alle apps buiten de gegevensmappen van andere apps (Android/data en Android/obb), zelfs bestandsbeheerders. Met Shizuku of root kan File Explorer ze openen zoals elke andere map, evenals systeemmappen die voor apps gesloten zijn.</string>
+    <string name="elevated_mode">Toegang via</string>
+    <string name="elevated_mode_off">Uit</string>
+    <string name="elevated_mode_off_summary">Alleen wat Android apps toestaat</string>
+    <string name="elevated_mode_shizuku">Shizuku</string>
+    <string name="elevated_mode_shizuku_summary">Werkt zonder root. Start Shizuku met draadloze foutopsporing (opnieuw na elke herstart van de telefoon).</string>
+    <string name="elevated_mode_root">Root</string>
+    <string name="elevated_mode_root_summary">Voor geroote telefoons (Magisk, KernelSU, …). De rootmanager moet File Explorer toestaan: sommige vragen dit bij verbinding, andere (zoals recente Magisk) laten alleen apps toe die je daar vooraf hebt toegestaan.</string>
+    <string name="elevated_state_connecting">Verbinden…</string>
+    <string name="elevated_state_connected">Verbonden. Android/data en Android/obb gaan open zoals elke andere map.</string>
+    <string name="elevated_state_shizuku_missing">Shizuku is niet geïnstalleerd.</string>
+    <string name="elevated_state_shizuku_stopped">Shizuku draait niet. Start het in de Shizuku-app; File Explorer verbindt zodra het draait.</string>
+    <string name="elevated_state_shizuku_permission">File Explorer heeft toestemming van Shizuku nodig.</string>
+    <string name="elevated_state_shizuku_denied">Toestemming van Shizuku is geweigerd.</string>
+    <string name="elevated_state_no_root">Roottoegang is niet beschikbaar of is geweigerd. Sta File Explorer toe in je rootmanager (in Magisk: het tabblad Superuser) en probeer het opnieuw.</string>
+    <string name="elevated_state_failed">Kan niet verbinden: %1$s</string>
+    <string name="elevated_get_shizuku">Shizuku downloaden</string>
+    <string name="elevated_open_shizuku">Shizuku openen</string>
+    <string name="elevated_grant">Toestemming verlenen</string>
+    <string name="browser_error_generic">Kan deze map niet laden: %1$s</string>
+    <plurals name="browser_item_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <plurals name="browser_selected_count">
+        <item quantity="one">%d geselecteerd</item>
+        <item quantity="other">%d geselecteerd</item>
+    </plurals>
+    <string name="browser_select_all">Alles selecteren</string>
+    <string name="browser_select_invert">Selectie omkeren</string>
+    <string name="browser_deselect_all">Alles deselecteren</string>
+    <string name="browser_clear_selection">Selectie wissen</string>
+    <string name="browser_name_label">Naam</string>
+    <string name="browser_name_invalid">Deze naam is niet toegestaan</string>
+    <string name="browser_delete_title">Definitief verwijderen?</string>
+    <plurals name="browser_delete_message">
+        <item quantity="one">%d item wordt verwijderd. Dit kan niet ongedaan worden gemaakt.</item>
+        <item quantity="other">%d items worden verwijderd. Dit kan niet ongedaan worden gemaakt.</item>
+    </plurals>
+    <string name="browser_msg_already_exists">\"%1$s\" bestaat al</string>
+    <string name="browser_msg_failed">Bewerking mislukt: %1$s</string>
+    <string name="browser_no_app">Geen app gevonden om dit bestand te openen</string>
+    <string name="browser_size_and_date">%1$s · %2$s</string>
+
+    <!-- View options -->
+    <string name="view_tab_global">Globaal</string>
+    <string name="view_tab_folder">Deze map</string>
+    <string name="view_folder_follows_global">Deze map gebruikt de globale opties. Als je hier een optie wijzigt, krijgt de map eigen opties.</string>
+    <string name="view_folder_custom">Deze map heeft eigen weergaveopties.</string>
+    <string name="view_use_global">Globaal gebruiken</string>
+    <string name="view_global_overridden_hint">Deze map heeft eigen opties, dus wijzigingen hier hebben er geen invloed op.</string>
+    <string name="view_layout">Indeling</string>
+    <string name="view_layout_list">Lijst</string>
+    <string name="view_layout_grid">Raster</string>
+    <string name="view_layout_detailed">Details</string>
+    <string name="view_sort_by">Sorteren op</string>
+    <string name="view_sort_name">Naam</string>
+    <string name="view_sort_date">Datum</string>
+    <string name="view_sort_size">Grootte</string>
+    <string name="view_sort_type">Type</string>
+    <string name="view_order">Volgorde</string>
+    <string name="view_order_ascending">Oplopend</string>
+    <string name="view_order_descending">Aflopend</string>
+    <string name="view_folders_first">Mappen eerst</string>
+    <string name="view_show_hidden">Verborgen bestanden tonen</string>
+    <string name="view_show_thumbnails">Miniaturen tonen</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Instellingen</string>
+    <string name="settings_search">Instellingen zoeken</string>
+    <string name="settings_search_hint">Instellingen zoeken</string>
+    <string name="settings_search_none">Geen instellingen gevonden</string>
+    <string name="settings_search_location">%1$s › %2$s</string>
+    <string name="settings_section_appearance">Weergave</string>
+    <string name="settings_theme">Thema</string>
+    <string name="settings_theme_system">Systeem</string>
+    <string name="settings_theme_light">Licht</string>
+    <string name="settings_theme_dark">Donker</string>
+    <string name="settings_amoled">Pikzwart donker thema</string>
+    <string name="settings_amoled_summary">Gebruik een zwarte achtergrond in de donkere modus (bespaart stroom op OLED-schermen)</string>
+    <string name="settings_dynamic_color">Dynamische kleuren</string>
+    <string name="settings_dynamic_color_summary">Gebruik kleuren van je achtergrond</string>
+    <string name="settings_language">Taal</string>
+    <string name="settings_language_summary">Wijzig de app-taal in de systeeminstellingen</string>
+    <string name="settings_section_browser">Browser</string>
+    <string name="settings_default_view">Standaard weergaveopties</string>
+    <string name="settings_default_view_summary">Gebruikt door elke map zonder eigen opties</string>
+    <string name="settings_view_sheet_tab">Weergaveopties openen op</string>
+    <string name="settings_folder_overrides">Mapweergaveopties</string>
+    <plurals name="settings_folder_overrides_summary">
+        <item quantity="one">%d map heeft eigen weergaveopties</item>
+        <item quantity="other">%d mappen hebben eigen weergaveopties</item>
+    </plurals>
+    <string name="settings_back_behavior">Terugknop</string>
+    <string name="settings_back_history">Vorige map</string>
+    <string name="settings_back_parent">Bovenliggende map</string>
+
+    <!-- Folder overrides -->
+    <string name="overrides_title">Mapweergaveopties</string>
+    <string name="overrides_empty">Geen enkele map heeft eigen weergaveopties. Wijzig opties in het tabblad \"Deze map\" van een map om ze aan te maken.</string>
+    <string name="overrides_reset_all">Alles opnieuw instellen</string>
+    <string name="overrides_reset_all_title">Alle mappen opnieuw instellen?</string>
+    <string name="overrides_reset_all_message">Alle mappen gebruiken weer de globale weergaveopties.</string>
+    <string name="overrides_reset_one">Globale opties gebruiken</string>
+    <string name="overrides_summary_hidden">verborgen bestanden getoond</string>
+    <string name="overrides_summary_separator">" · "</string>
+
+    <!-- Common (M3) -->
+    <string name="action_copy">Kopiëren</string>
+    <string name="action_move">Verplaatsen</string>
+    <string name="action_paste">Hier plakken</string>
+    <string name="action_share">Delen</string>
+    <string name="action_open_with">Openen met</string>
+    <string name="action_open_as">Openen als</string>
+    <string name="action_properties">Eigenschappen</string>
+    <string name="action_bookmark">Bladwijzer toevoegen</string>
+    <string name="action_remove_bookmark">Bladwijzer verwijderen</string>
+    <string name="action_add_to_home">Toevoegen aan startscherm</string>
+    <string name="action_search">Zoeken</string>
+    <string name="action_restore">Herstellen</string>
+    <string name="action_undo">Ongedaan maken</string>
+    <string name="action_pause">Pauzeren</string>
+    <string name="action_resume">Hervatten</string>
+    <string name="action_dismiss">Sluiten</string>
+
+    <!-- Operations -->
+    <string name="ops_panel_title">Bewerkingen</string>
+    <string name="ops_clear_finished">Voltooide wissen</string>
+    <string name="ops_cancel_all">Alles annuleren</string>
+    <string name="ops_pause_all">Alles pauzeren</string>
+    <plurals name="batch_rename_title">
+        <item quantity="one">Naam van %d item wijzigen</item>
+        <item quantity="other">Naam van %d items wijzigen</item>
+    </plurals>
+    <string name="batch_rename_hint">Voer in wat je wilt zoeken, waarmee je het wilt vervangen, of beide. Een leeg veld “Zoeken” staat voor de hele naam.</string>
+    <string name="batch_rename_find">Zoeken</string>
+    <string name="batch_rename_find_hint">Leeg: de hele naam</string>
+    <string name="batch_rename_replace">Vervangen door</string>
+    <string name="batch_rename_replace_hint">{n} voegt een nummer in (1, 2, 3, …)</string>
+    <string name="batch_rename_replace_hint_regex">{n} voegt een nummer in, $1 de eerste groep</string>
+    <string name="batch_rename_regex">Reguliere expressie</string>
+    <string name="batch_rename_match_case">Hoofdlettergevoelig</string>
+    <string name="batch_rename_include_extension">Extensie meenemen</string>
+    <string name="batch_rename_bad_pattern">Geen geldige reguliere expressie (of de vervanging gebruikt een ontbrekende groep)</string>
+    <string name="batch_rename_unchanged">Ongewijzigd</string>
+    <string name="batch_rename_problem_invalid">Geen geldige naam</string>
+    <string name="batch_rename_problem_duplicate">Een ander item krijgt dezelfde naam</string>
+    <string name="batch_rename_problem_exists">Er bestaat al een bestand met deze naam</string>
+    <plurals name="batch_rename_changes">
+        <item quantity="one">%d item wordt hernoemd</item>
+        <item quantity="other">%d items worden hernoemd</item>
+    </plurals>
+    <plurals name="batch_rename_problems">
+        <item quantity="one">%d naam werkt niet</item>
+        <item quantity="other">%d namen werken niet</item>
+    </plurals>
+    <plurals name="msg_rename_failed">
+        <item quantity="one">Kan %1$d item niet hernoemen: %2$s</item>
+        <item quantity="other">Kan %1$d items niet hernoemen: %2$s</item>
+    </plurals>
+    <string name="ops_resume_all">Alles hervatten</string>
+    <string name="ops_indicator">Bestandsbewerkingen</string>
+    <string name="ops_to_folder">naar %1$s</string>
+    <plurals name="ops_copy">
+        <item quantity="one">%d item kopiëren</item>
+        <item quantity="other">%d items kopiëren</item>
+    </plurals>
+    <plurals name="ops_copy_done">
+        <item quantity="one">%d item gekopieerd</item>
+        <item quantity="other">%d items gekopieerd</item>
+    </plurals>
+    <plurals name="ops_move">
+        <item quantity="one">%d item verplaatsen</item>
+        <item quantity="other">%d items verplaatsen</item>
+    </plurals>
+    <plurals name="ops_move_done">
+        <item quantity="one">%d item verplaatst</item>
+        <item quantity="other">%d items verplaatst</item>
+    </plurals>
+    <plurals name="ops_delete">
+        <item quantity="one">%d item verwijderen</item>
+        <item quantity="other">%d items verwijderen</item>
+    </plurals>
+    <plurals name="ops_delete_done">
+        <item quantity="one">%d item verwijderd</item>
+        <item quantity="other">%d items verwijderd</item>
+    </plurals>
+    <plurals name="ops_trash">
+        <item quantity="one">%d item naar prullenbak verplaatsen</item>
+        <item quantity="other">%d items naar prullenbak verplaatsen</item>
+    </plurals>
+    <plurals name="ops_trash_done">
+        <item quantity="one">%d item naar prullenbak verplaatst</item>
+        <item quantity="other">%d items naar prullenbak verplaatst</item>
+    </plurals>
+    <plurals name="ops_restore">
+        <item quantity="one">%d item herstellen</item>
+        <item quantity="other">%d items herstellen</item>
+    </plurals>
+    <plurals name="ops_restore_done">
+        <item quantity="one">%d item hersteld</item>
+        <item quantity="other">%d items hersteld</item>
+    </plurals>
+    <plurals name="ops_purge">
+        <item quantity="one">%d item uit prullenbak verwijderen</item>
+        <item quantity="other">%d items uit prullenbak verwijderen</item>
+    </plurals>
+    <plurals name="ops_purge_done">
+        <item quantity="one">%d item uit prullenbak verwijderd</item>
+        <item quantity="other">%d items uit prullenbak verwijderd</item>
+    </plurals>
+    <string name="ops_status_queued">Wachten op een andere bewerking</string>
+    <string name="ops_status_scanning">Voorbereiden…</string>
+    <string name="ops_status_paused">Gepauzeerd</string>
+    <string name="ops_status_waiting">Wachten op jouw keuze</string>
+    <string name="ops_status_cancelled">Geannuleerd</string>
+    <string name="ops_status_done">Klaar</string>
+    <string name="ops_error_no_space">Onvoldoende ruimte: %1$s nodig, %2$s vrij</string>
+    <string name="ops_error_file_too_large">%1$s is te groot voor deze schijf: FAT32 kan geen bestanden van 4 GB of groter opslaan. Formatteer de schijf als exFAT om grotere bestanden op te slaan.</string>
+    <plurals name="ops_status_errors">
+        <item quantity="one">Voltooid met %d fout</item>
+        <item quantity="other">Voltooid met %d fouten</item>
+    </plurals>
+    <plurals name="ops_status_skipped">
+        <item quantity="one">Klaar, %d overgeslagen</item>
+        <item quantity="other">Klaar, %d overgeslagen</item>
+    </plurals>
+    <string name="ops_progress_bytes">%1$s van %2$s</string>
+    <plurals name="ops_progress_items">
+        <item quantity="one">%1$d van %2$d item</item>
+        <item quantity="other">%1$d van %2$d items</item>
+    </plurals>
+    <string name="ops_speed">%1$s/s</string>
+    <string name="ops_eta">nog %1$s</string>
+    <string name="ops_channel_progress">Bestandsbewerkingen</string>
+    <string name="ops_channel_done">Voltooide bestandsbewerkingen</string>
+    <plurals name="ops_notification_multiple">
+        <item quantity="one">%d bewerking actief</item>
+        <item quantity="other">%d bewerkingen actief</item>
+    </plurals>
+    <string name="ops_timeout_title">Bestandsbewerkingen gepauzeerd</string>
+    <string name="ops_timeout_text">Android beperkt hoe lang overdrachten op de achtergrond mogen draaien. Open de app om door te gaan.</string>
+    <string name="ops_no_operations">Geen bewerkingen</string>
+
+    <!-- Conflicts -->
+    <string name="conflict_title">Bestaat al</string>
+    <string name="conflict_message">\"%1$s\" bestaat al in %2$s.</string>
+    <string name="conflict_folder_message">Een map met de naam \"%1$s\" bestaat al in %2$s.</string>
+    <string name="conflict_replace">Vervangen</string>
+    <string name="conflict_keep_both">Beide behouden</string>
+    <string name="conflict_skip">Overslaan</string>
+    <string name="conflict_apply_all">Dit toepassen op alle conflicten</string>
+    <string name="conflict_cancel_operation">Bewerking annuleren</string>
+
+    <!-- Clipboard -->
+    <plurals name="clipboard_copy">
+        <item quantity="one">%d item om te kopiëren</item>
+        <item quantity="other">%d items om te kopiëren</item>
+    </plurals>
+    <plurals name="clipboard_move">
+        <item quantity="one">%d item om te verplaatsen</item>
+        <item quantity="other">%d items om te verplaatsen</item>
+    </plurals>
+
+    <!-- Delete -->
+    <string name="delete_trash_title">Naar prullenbak verplaatsen?</string>
+    <plurals name="delete_trash_message">
+        <item quantity="one">%d item wordt naar de prullenbak verplaatst.</item>
+        <item quantity="other">%d items worden naar de prullenbak verplaatst.</item>
+    </plurals>
+    <string name="delete_permanently">Definitief verwijderen</string>
+    <plurals name="msg_queued">
+        <item quantity="one">%d bestand aan de wachtrij toegevoegd</item>
+        <item quantity="other">%d bestanden aan de wachtrij toegevoegd</item>
+    </plurals>
+    <plurals name="msg_trashed">
+        <item quantity="one">%d item naar prullenbak verplaatst</item>
+        <item quantity="other">%d items naar prullenbak verplaatst</item>
+    </plurals>
+
+    <!-- Recycle bin -->
+    <string name="trash_title">Prullenbak</string>
+    <string name="trash_empty">De prullenbak is leeg</string>
+    <string name="trash_empty_action">Prullenbak legen</string>
+    <string name="trash_empty_title">Prullenbak legen?</string>
+    <plurals name="trash_empty_message">
+        <item quantity="one">%d item wordt definitief verwijderd.</item>
+        <item quantity="other">%d items worden definitief verwijderd.</item>
+    </plurals>
+    <string name="trash_restore_all">Alles herstellen</string>
+    <string name="trash_delete_message">“%1$s” wordt definitief verwijderd.</string>
+    <string name="trash_deleted_at">Verwijderd op %1$s</string>
+    <string name="trash_from">Uit %1$s</string>
+
+    <!-- Properties -->
+    <string name="props_location">Locatie</string>
+    <string name="props_type">Type</string>
+    <string name="props_type_folder">Map</string>
+    <string name="props_size">Grootte</string>
+    <string name="props_size_exact">%1$s (%2$s bytes)</string>
+    <string name="props_contents">Inhoud</string>
+    <string name="props_contents_value">%1$s, %2$s</string>
+    <plurals name="props_files">
+        <item quantity="one">%d bestand</item>
+        <item quantity="other">%d bestanden</item>
+    </plurals>
+    <plurals name="props_folders">
+        <item quantity="one">%d map</item>
+        <item quantity="other">%d mappen</item>
+    </plurals>
+    <string name="props_modified">Gewijzigd</string>
+    <string name="props_access">Toegang</string>
+    <string name="props_file_system">Bestandssysteem</string>
+    <string name="props_access_rw">Lezen en schrijven</string>
+    <string name="props_access_ro">Alleen-lezen</string>
+    <string name="props_calculating">Berekenen…</string>
+    <string name="photo_details">Fotogegevens</string>
+    <string name="photo_dimensions">Afmetingen</string>
+    <string name="photo_taken">Gemaakt op</string>
+    <string name="photo_camera">Camera</string>
+    <string name="photo_lens">Lens</string>
+    <string name="photo_exposure">Belichting</string>
+    <string name="photo_aperture">Diafragma</string>
+    <string name="photo_iso">ISO</string>
+    <string name="photo_focal_length">Brandpuntsafstand</string>
+    <string name="photo_flash">Flitser</string>
+    <string name="photo_location">Locatie</string>
+    <string name="props_checksums">Controlesommen</string>
+    <string name="props_calculate">Berekenen</string>
+    <plurals name="props_selected">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <string name="props_copied">Gekopieerd naar klembord</string>
+
+    <!-- Search -->
+    <string name="search_in_contents">Inhoud</string>
+    <string name="search_hint_contents">Tekst in bestanden in %1$s</string>
+    <string name="search_match_line">Regel %1$d: %2$s</string>
+    <string name="search_hint">Zoeken in %1$s</string>
+    <string name="search_searching">Zoeken…</string>
+    <plurals name="search_results">
+        <item quantity="one">%d resultaat</item>
+        <item quantity="other">%d resultaten</item>
+    </plurals>
+    <string name="search_no_results">Geen resultaten</string>
+    <string name="search_filter_all">Alles</string>
+    <string name="search_filter_folders">Mappen</string>
+    <string name="search_filter_images">Afbeeldingen</string>
+    <string name="search_filter_videos">Video\'s</string>
+    <string name="search_filter_audio">Audio</string>
+    <string name="search_filter_documents">Documenten</string>
+    <string name="search_filter_archives">Archieven</string>
+    <string name="search_filter_apks">APK\'s</string>
+
+    <!-- Open with -->
+    <string name="open_with_title">Openen met</string>
+    <string name="open_with_always">Altijd gebruiken voor %1$s</string>
+    <string name="open_with_no_apps">Geen enkele app kan dit bestand openen</string>
+    <string name="open_as_text">Tekst</string>
+    <string name="open_as_image">Afbeelding</string>
+    <string name="open_as_audio">Audio</string>
+    <string name="open_as_video">Video</string>
+    <string name="open_as_other">Overig</string>
+
+    <!-- Bookmarks / shortcuts -->
+    <string name="home_section_bookmarks">Bladwijzers</string>
+    <string name="home_recycle_bin">Prullenbak</string>
+    <string name="msg_bookmark_added">Bladwijzer toegevoegd</string>
+    <string name="msg_bookmark_removed">Bladwijzer verwijderd</string>
+    <string name="msg_shortcut_unsupported">Je startscherm ondersteunt geen snelkoppelingen</string>
+
+    <!-- Settings (M3) -->
+    <string name="settings_section_operations">Bestandsbewerkingen</string>
+    <string name="settings_use_recycle_bin">Prullenbak gebruiken</string>
+    <string name="settings_use_recycle_bin_summary">Verwijderde bestanden op dit apparaat gaan eerst naar de prullenbak</string>
+    <string name="settings_confirm_delete">Bevestigen vóór verwijderen</string>
+    <string name="settings_trash_max_age">Prullenbak legen na</string>
+    <string name="settings_trash_keep_forever">Nooit</string>
+    <plurals name="settings_trash_days">
+        <item quantity="one">%d dag</item>
+        <item quantity="other">%d dagen</item>
+    </plurals>
+    <string name="settings_trash_max_size">Maximale prullenbakgrootte</string>
+    <string name="settings_size_no_limit">Geen limiet</string>
+    <string name="settings_size_limit">Grootte beperken</string>
+    <string name="settings_size_label">Grootte</string>
+    <string name="unit_mib">MiB</string>
+    <string name="unit_gib">GiB</string>
+    <string name="unit_milliseconds">%1$s ms</string>
+    <string name="unit_seconds_short">%1$s s</string>
+    <string name="unit_minutes_short">%1$s min</string>
+    <string name="settings_time_limit_value_summary">%1$s · %2$s</string>
+    <string name="settings_time_limit_millis">Milliseconden</string>
+    <string name="settings_time_limit_range">Van %1$s tot %2$s</string>
+    <string name="settings_progress_display">Wanneer een bewerking start</string>
+    <string name="settings_progress_minimized">Kleine indicator, blijf bladeren</string>
+    <string name="settings_progress_panel">Bewerkingenpaneel openen</string>
+    <string name="settings_conflict_default">Wanneer een bestand al bestaat</string>
+    <string name="settings_conflict_ask">Vragen</string>
+    <string name="settings_conflict_skip">Overslaan</string>
+    <string name="settings_conflict_replace">Vervangen</string>
+    <string name="settings_conflict_keep_both">Beide behouden</string>
+    <string name="settings_section_open_with">Openen met</string>
+    <string name="settings_open_with_ranking">Volgorde van apps</string>
+    <string name="settings_ranking_most_used">Meest gebruikt</string>
+    <string name="settings_ranking_last_used">Recent gebruikt</string>
+    <string name="settings_ranking_alphabetical">Alfabetisch</string>
+    <string name="settings_system_chooser">App-kiezer van het systeem gebruiken</string>
+    <string name="settings_system_chooser_summary">In plaats van de eigen lijst van File Explorer</string>
+    <string name="settings_default_apps">Standaardapps</string>
+    <plurals name="settings_default_apps_summary">
+        <item quantity="one">%d bestandstype opent zonder te vragen</item>
+        <item quantity="other">%d bestandstypen openen zonder te vragen</item>
+    </plurals>
+    <string name="default_apps_empty">Geen standaardapps. Schakel \"Altijd gebruiken\" in bij de lijst Openen met om er een toe te voegen.</string>
+
+    <!-- Viewers (M4) -->
+    <string name="action_close">Sluiten</string>
+    <string name="image_rotate_left">Linksom draaien</string>
+    <string name="image_rotate_right">Rechtsom draaien</string>
+    <string name="image_set_as">Instellen als…</string>
+    <string name="download_cancelled">Download geannuleerd</string>
+    <string name="fetch_failed">Kan bestand niet ophalen: %1$s</string>
+    <string name="image_rotate_failed">Kan niet draaien: %1$s</string>
+    <string name="image_position">%1$d van %2$d</string>
+    <string name="settings_section_viewers">Viewers</string>
+    <string name="settings_section_opening">Bestanden openen</string>
+    <string name="settings_section_cache">Cache</string>
+    <string name="settings_cache_summary">Kopieën van bestanden geopend vanuit netwerkmappen en archieven</string>
+    <string name="settings_section_timings">Time-outs en vertragingen</string>
+    <string name="settings_timings_summary">Netwerktime-outs, netwerkscan, speler</string>
+    <string name="settings_timings_section_network">Netwerk</string>
+    <string name="settings_timings_section_player">Speler</string>
+    <string name="settings_timing_network_connect">Verbindingstime-out</string>
+    <string name="settings_timing_network_connect_summary">Hoe lang er wordt geprobeerd een server te bereiken (FTP, SFTP, WebDAV)</string>
+    <string name="settings_timing_network_response">Reactietime-out</string>
+    <string name="settings_timing_network_response_summary">Hoe lang er wordt gewacht op een antwoord of verdere gegevens van een server</string>
+    <string name="settings_timing_network_idle">Ongebruikte verbindingen behouden</string>
+    <string name="settings_timing_network_idle_summary">Hoe lang een verbinding open blijft voor het volgende verzoek (FTP, SMB, SFTP)</string>
+    <string name="settings_timing_scan_probe">Netwerkscan: wachttijd per apparaat</string>
+    <string name="settings_timing_scan_probe_summary">Langer vindt trage apparaten, korter is sneller klaar</string>
+    <string name="settings_timing_scan_listen">Netwerkscan: luisteren naar aankondigingen</string>
+    <string name="settings_timing_scan_listen_summary">Hoe lang er wordt gewacht op servers die zichzelf aankondigen</string>
+    <string name="settings_timing_controls_hide">Videobediening verbergen na</string>
+    <string name="settings_timing_controls_hide_summary">Zonder aanraking tijdens het afspelen van de video</string>
+    <string name="settings_timing_sleep_fade">Uitfaden van slaaptimer</string>
+    <string name="settings_timing_sleep_fade_summary">Het volume wordt gedurende deze tijd verlaagd voordat het afspelen stopt</string>
+    <string name="settings_timing_resume_min">Positie onthouden na</string>
+    <string name="settings_timing_resume_min_summary">Bestanden die korter zijn afgespeeld, starten de volgende keer vanaf het begin</string>
+    <string name="settings_timing_resume_end">Als voltooid beschouwen binnen</string>
+    <string name="settings_timing_resume_end_summary">Bestanden die zo dicht bij het einde zijn gestopt, starten de volgende keer vanaf het begin</string>
+    <string name="settings_cache_intro">Bestanden uit netwerkmappen en archieven worden naar de telefoon gekopieerd zodat andere apps en de viewers ze kunnen openen. Deze kopieën worden automatisch verwijderd volgens de onderstaande regels.</string>
+    <string name="settings_cache_usage">In gebruik</string>
+    <string name="settings_cache_clear">Nu wissen</string>
+    <string name="settings_section_cache_cleanup">Automatisch opschonen</string>
+    <string name="settings_cache_max_age">Ongebruikte kopieën verwijderen na</string>
+    <string name="settings_cache_keep">Behouden</string>
+    <plurals name="settings_cache_hours">
+        <item quantity="one">%d uur</item>
+        <item quantity="other">%d uur</item>
+    </plurals>
+    <string name="settings_cache_max_size">Maximale cachegrootte</string>
+    <string name="settings_opening_summary">Viewers, archieven en de app-kiezer</string>
+    <string name="settings_appearance_summary">Thema, kleuren, grootte-eenheden en taal</string>
+    <string name="settings_browser_summary">Weergaveopties, aantal items en de terugknop</string>
+    <string name="settings_operations_summary">Prullenbak, bestaande bestanden en voortgang</string>
+    <string name="settings_server_summary">FTP- en webserver voor je computer</string>
+    <string name="settings_section_view">Weergave</string>
+    <string name="settings_size_units">Grootte-eenheden</string>
+    <string name="settings_size_units_binary">Binair: KiB, MiB, GiB (1 KiB = 1024 bytes)</string>
+    <string name="settings_size_units_decimal">Decimaal: kB, MB, GB (1 kB = 1000 bytes)</string>
+    <string name="settings_dim_hidden">Verborgen bestanden vervagen</string>
+    <string name="settings_dim_hidden_summary">Bestanden en mappen die met een punt beginnen, worden lichter weergegeven wanneer ze getoond worden</string>
+    <string name="settings_section_navigation">Navigatie</string>
+    <string name="settings_section_deleting">Verwijderen</string>
+    <string name="settings_section_copy_move">Kopiëren en verplaatsen</string>
+    <string name="settings_viewer_images">Ingebouwde afbeeldingsviewer</string>
+    <string name="settings_viewer_images_summary">Veeg door de afbeeldingen in een map</string>
+    <string name="settings_viewer_player">Ingebouwde mediaspeler</string>
+    <string name="settings_viewer_player_summary">Speel audio en video af met File Explorer</string>
+    <string name="settings_viewer_text">Ingebouwde teksteditor</string>
+    <string name="settings_viewer_pdf">Ingebouwde PDF-viewer</string>
+    <string name="settings_viewer_pdf_summary">Open PDF-documenten in File Explorer</string>
+    <string name="viewer_pdf">PDF-viewer</string>
+    <string name="settings_viewer_pdf_position">PDF\'s heropenen waar je gebleven was</string>
+    <string name="settings_viewer_pdf_position_summary">Onthoud de pagina en zoom van elk document</string>
+    <string name="pdf_go_to_page">Ga naar pagina</string>
+    <string name="pdf_search">Zoeken in document</string>
+    <string name="pdf_search_hint">Zoeken in document</string>
+    <string name="pdf_search_previous">Vorige overeenkomst</string>
+    <string name="pdf_search_next">Volgende overeenkomst</string>
+    <string name="pdf_search_count">%1$d / %2$d</string>
+    <string name="pdf_search_none">Geen overeenkomsten</string>
+    <string name="pdf_contents">Inhoud</string>
+    <string name="pdf_contents_page">p. %1$d</string>
+    <string name="pdf_pages">Pagina\'s</string>
+    <string name="pdf_page_number">Pagina %1$d</string>
+    <string name="pdf_select_page">Pagina kiezen</string>
+    <string name="pdf_scroll_handle">Sleep om door het document te bewegen</string>
+    <string name="pdf_expand">Uitvouwen</string>
+    <string name="pdf_collapse">Samenvouwen</string>
+    <string name="pdf_link_failed">Geen enkele app kan deze link openen</string>
+    <string name="pdf_go">Ga</string>
+    <string name="pdf_page_range">Pagina (1–%1$d)</string>
+    <string name="pdf_page_of">%1$d / %2$d</string>
+    <string name="pdf_failed">Het document kan niet worden weergegeven: %1$s</string>
+    <string name="pdf_protected">Dit document is beveiligd met een wachtwoord.</string>
+    <string name="pdf_password_title">Wachtwoord voor dit document</string>
+    <string name="pdf_protected_unsupported">Dit document is beveiligd met een wachtwoord, wat Android vóór versie 15 hier niet kan openen. Een andere app kan dit mogelijk wel.</string>
+    <string name="settings_viewer_text_summary">Open tekst- en codebestanden in de editor van File Explorer</string>
+    <string name="settings_viewer_archives">Archieven verkennen</string>
+    <string name="settings_viewer_archives_summary">Open zip-, 7z-, tar- en rar-bestanden zoals mappen</string>
+    <string name="action_show">Tonen</string>
+    <string name="settings_two_panes">Twee panelen op brede schermen</string>
+    <string name="settings_two_panes_summary">Toon twee mappen naast elkaar op tablets, vouwbare apparaten en telefoons in liggende stand</string>
+    <string name="action_copy_to_other_pane">Kopiëren naar andere zijde</string>
+    <string name="action_move_to_other_pane">Verplaatsen naar andere zijde</string>
+    <string name="apps_title">Apps</string>
+    <string name="apps_subtitle">Geïnstalleerde apps, APK\'s opslaan</string>
+    <string name="apps_search_hint">Apps zoeken</string>
+    <string name="apps_sort">Sorteren</string>
+    <string name="apps_sort_name">Naam</string>
+    <string name="apps_sort_size">Grootte</string>
+    <string name="apps_sort_installed">Geïnstalleerd</string>
+    <string name="apps_sort_updated">Laatst bijgewerkt</string>
+    <string name="apps_filter_user">Geïnstalleerde apps</string>
+    <string name="apps_filter_system">Systeemapps</string>
+    <string name="apps_filter_all">Alle</string>
+    <string name="apps_none">Geen apps</string>
+    <string name="apps_disabled">Uitgeschakeld</string>
+    <string name="apps_save_apk">APK opslaan</string>
+    <string name="apps_share_apk">APK delen</string>
+    <string name="apps_browse_apk">Inhoud van APK bekijken</string>
+    <string name="apps_data_folder">Gegevensmap</string>
+    <string name="apps_private_data">Privégegevens</string>
+    <string name="apps_install_advanced">Geavanceerd installeren</string>
+    <string name="apps_install_advanced_hint">Installeert via uitgebreide toegang, zonder bevestiging van Android.</string>
+    <string name="apps_install_no_access">Uitgebreide toegang is niet verbonden.</string>
+    <string name="apps_as_system">Installeren als systeemapp</string>
+    <string name="apps_as_system_hint">Maakt een Magisk-module die de app aan het systeem toevoegt. Deze verschijnt na een herstart; verwijderen van de module in Magisk maakt dit ongedaan.</string>
+    <string name="apps_system_added">Herstart om te voltooien</string>
+    <string name="apps_system_added_text">%1$s wordt bij de volgende start een systeemapp. Verwijder de module in de Magisk-app om dit ongedaan te maken.</string>
+    <string name="apps_remove_system">Systeemapp verwijderen</string>
+    <string name="apps_remove_system_title">%1$s verwijderen?</string>
+    <string name="apps_remove_system_text">De app wordt alleen voor jou verwijderd; de gegevens blijven behouden en je kunt de app terughalen onder \"Verwijderde systeemapps\" in de app-lijst. Onderdelen van het systeem verwijderen kan problemen veroorzaken.</string>
+    <string name="apps_remove_system_confirm">Verwijderen</string>
+    <string name="apps_remove_system_failed">Kan %1$s niet verwijderen</string>
+    <string name="apps_remove_from_system">Uit systeem verwijderen (root)</string>
+    <string name="apps_remove_from_system_text">Een Magisk-module verbergt de app na een herstart uit het systeem voor alle gebruikers. Herstellen of de module verwijderen brengt de app terug. De verkeerde app verwijderen kan voorkomen dat de telefoon opstart: de veilige modus van Magisk schakelt modules weer uit.</string>
+    <string name="apps_system_removed_text">%1$s is verdwenen na de volgende start.</string>
+    <string name="apps_removed_from_system">Uit systeem verwijderd</string>
+    <string name="apps_restart_to_restore">Komt terug bij de volgende start.</string>
+    <string name="apps_removed_title">Verwijderde systeemapps</string>
+    <string name="apps_removed_hint">Herstellen brengt een app terug.</string>
+    <string name="apps_removed_none">Er zijn geen systeemapps verwijderd.</string>
+    <string name="apps_restore">Herstellen</string>
+    <string name="apps_restore_failed">Kan %1$s niet herstellen</string>
+    <string name="apps_installing">%1$s installeren…</string>
+    <string name="apps_installed">%1$s is geïnstalleerd</string>
+    <string name="apps_install_failed">Kan %1$s niet installeren</string>
+    <string name="apps_bundle_variants">Deze bundel is gemaakt voor meerdere Android-versies tegelijk en kan hier niet worden geïnstalleerd.</string>
+    <string name="apps_bundle_processor">Deze bundel bevat alleen code voor andere processors dan die van dit apparaat.</string>
+    <string name="elevated_install">Apps installeren</string>
+    <string name="elevated_install_silent">Installeren zonder vragen</string>
+    <string name="elevated_install_silent_summary">APK\'s die je hier installeert, worden direct geïnstalleerd via uitgebreide toegang, zonder bevestiging van Android</string>
+    <string name="elevated_install_downgrade">Downgrades toestaan</string>
+    <string name="elevated_install_downgrade_summary">Een app vervangen door een oudere versie. Vereist meestal root.</string>
+    <string name="elevated_install_test">Testversies toestaan</string>
+    <string name="elevated_install_test_summary">APK\'s installeren die alleen voor testen zijn gemarkeerd</string>
+    <string name="elevated_install_permissions">Alle machtigingen verlenen</string>
+    <string name="elevated_install_permissions_summary">De geïnstalleerde app krijgt elke machtiging waar ze tijdens gebruik om vraagt</string>
+    <string name="elevated_install_old">Zeer oude apps toestaan</string>
+    <string name="elevated_install_old_summary">Apps installeren die Android blokkeert omdat ze voor een oude versie zijn gemaakt</string>
+    <string name="apps_store_page">Winkelpagina</string>
+    <string name="apps_uninstall">Verwijderen</string>
+    <string name="apps_uninstall_updates">Updates verwijderen</string>
+    <string name="apps_system_info">App-info</string>
+    <string name="apps_save_folder">APK\'s opslaan in</string>
+    <string name="apps_save_folder_hint">Map in de interne opslag (of een volledig pad beginnend met /)</string>
+    <plurals name="apps_saving">
+        <item quantity="one">%1$d app opslaan in %2$s</item>
+        <item quantity="other">%1$d apps opslaan in %2$s</item>
+    </plurals>
+    <string name="apps_usage_access_title">Gegevens- en cachegroottes</string>
+    <string name="apps_usage_access_summary">Android geeft de gegevensgroottes van andere apps alleen door met gebruikstoegang. Zonder deze toegang worden alleen de APK-groottes getoond.</string>
+    <string name="apps_usage_access_allow">Toestaan</string>
+    <string name="apps_not_installed">Deze app is niet meer geïnstalleerd.</string>
+    <string name="apps_size_total">Totaal</string>
+    <string name="apps_size_app">App</string>
+    <string name="apps_size_data">Gegevens</string>
+    <string name="apps_size_cache">Cache</string>
+    <string name="apps_size_apk">APK-grootte</string>
+    <string name="apps_split_apks">APK-bestanden (gesplitst)</string>
+    <string name="apps_installed_on">Geïnstalleerd</string>
+    <string name="apps_updated_on">Bijgewerkt</string>
+    <string name="apps_installer">Geïnstalleerd door</string>
+    <string name="apps_min_android">Vereist minstens</string>
+    <string name="apps_target_android">Gemaakt voor</string>
+    <string name="apps_kind">Type</string>
+    <string name="apps_kind_user">Geïnstalleerde app</string>
+    <string name="apps_kind_system">Systeemapp</string>
+    <string name="apps_kind_updated_system">Systeemapp, bijgewerkt</string>
+    <string name="apps_android_version">Android %1$s (API %2$d)</string>
+    <string name="apps_api_level">API %1$d</string>
+    <plurals name="apps_permissions">
+        <item quantity="one">%d machtiging</item>
+        <item quantity="other">%d machtigingen</item>
+    </plurals>
+    <string name="apps_permission_granted">Verleend</string>
+    <string name="apps_permission_denied">Niet verleend</string>
+    <string name="apps_apk_invalid">Dit is geen APK die Android kan lezen.</string>
+    <string name="apps_apk_not_installed">Niet geïnstalleerd</string>
+    <string name="apps_apk_same_version">Deze versie is geïnstalleerd</string>
+    <string name="apps_apk_update">Nieuwer dan de geïnstalleerde versie %1$s</string>
+    <string name="apps_apk_older">Ouder dan de geïnstalleerde versie %1$s</string>
+    <string name="apps_install">Installeren</string>
+    <string name="apps_update">Bijwerken</string>
+    <string name="apps_reinstall">Opnieuw installeren</string>
+    <string name="apps_installed_app">Geïnstalleerde app</string>
+    <string name="settings_viewer_apk">Tikken op een APK</string>
+    <string name="settings_apk_details">Toont eerst de details</string>
+    <string name="settings_apk_install">Opent het installatieprogramma van het systeem</string>
+    <string name="settings_apk_open_with">Vraagt met welke app deze moet worden geopend</string>
+
+    <!-- Library -->
+    <string name="home_section_library">Bibliotheek</string>
+    <string name="library_images">Afbeeldingen</string>
+    <string name="library_audio">Audio</string>
+    <string name="library_videos">Video\'s</string>
+    <string name="library_documents">Documenten</string>
+    <string name="library_apks">APK\'s</string>
+    <string name="library_archives">Archieven</string>
+    <string name="library_recent">Recent</string>
+
+    <!-- Archives -->
+    <string name="action_extract">Uitpakken</string>
+    <string name="action_extract_dots">Uitpakken…</string>
+    <string name="action_extract_all">Alles uitpakken…</string>
+    <string name="action_compress">Comprimeren</string>
+    <string name="action_compress_dots">Comprimeren…</string>
+    <string name="action_browse_archive">Inhoud bekijken</string>
+    <string name="action_play">Afspelen</string>
+    <string name="action_play_next">Hierna afspelen</string>
+    <string name="action_add_to_queue">Aan wachtrij toevoegen</string>
+    <string name="archive_extract_title">Archief uitpakken</string>
+    <string name="archive_extract_destination">Doel: %1$s</string>
+    <string name="archive_extract_into_folder">In een nieuwe map \"%1$s\"</string>
+    <string name="archive_extract_here">Direct, zonder nieuwe map</string>
+    <string name="archive_compress_title">Comprimeren</string>
+    <string name="archive_compress_encrypt">Beveiligen met een wachtwoord</string>
+    <string name="archive_compress_encrypt_hint">AES-256. Bestandsnamen blijven leesbaar.</string>
+    <string name="archive_compress_format">Indeling</string>
+    <string name="archive_compress_level">Compressie</string>
+    <string name="archive_compress_no_password">Alleen zip-archieven kunnen een wachtwoord hebben.</string>
+    <string name="archive_format_zip">ZIP (.zip)</string>
+    <string name="archive_format_7z">7-Zip (.7z)</string>
+    <string name="archive_format_tar">TAR, ongecomprimeerd (.tar)</string>
+    <string name="archive_format_tar_gz">TAR + gzip (.tar.gz)</string>
+    <string name="archive_format_tar_bz2">TAR + bzip2 (.tar.bz2)</string>
+    <string name="archive_format_tar_xz">TAR + xz (.tar.xz)</string>
+    <string name="archive_level_store">Alleen opslaan (geen compressie)</string>
+    <string name="archive_level_fastest">Snelst</string>
+    <string name="archive_level_fast">Snel</string>
+    <string name="archive_level_normal">Normaal</string>
+    <string name="archive_level_maximum">Maximaal</string>
+    <string name="settings_section_compress">Comprimeren</string>
+    <string name="settings_compress_format">Standaard archiefindeling</string>
+    <string name="settings_compress_level">Standaard compressie</string>
+    <string name="archive_password_title">Wachtwoord vereist</string>
+    <string name="archive_password">Wachtwoord</string>
+    <string name="archive_password_show">Wachtwoord tonen</string>
+    <string name="archive_password_hide">Wachtwoord verbergen</string>
+    <string name="archive_password_wrong">Onjuist wachtwoord</string>
+    <string name="archive_unlock">Ontgrendelen</string>
+    <string name="archive_locked">Dit archief is beveiligd met een wachtwoord.</string>
+    <string name="archive_enter_password">Wachtwoord invoeren</string>
+    <string name="archive_unsupported">Dit archief kan niet worden geopend. RAR5-archieven worden nog niet ondersteund.</string>
+    <string name="ops_extract">%1$s uitpakken</string>
+    <string name="ops_extract_done">%1$s uitgepakt</string>
+    <plurals name="ops_compress">
+        <item quantity="one">%d item comprimeren</item>
+        <item quantity="other">%d items comprimeren</item>
+    </plurals>
+    <plurals name="ops_compress_done">
+        <item quantity="one">%d item gecomprimeerd</item>
+        <item quantity="other">%d items gecomprimeerd</item>
+    </plurals>
+
+    <!-- Picker / Save to -->
+    <string name="external_pick_file">Bestand kiezen</string>
+    <string name="external_pick_files">Bestanden kiezen</string>
+    <string name="external_select">Selecteren</string>
+    <string name="external_no_matching">Hier zijn geen bestanden van het gevraagde type</string>
+    <string name="external_pick_failed">Dit bestand kan niet worden doorgegeven</string>
+    <string name="external_save_label">Opslaan in File Explorer</string>
+    <string name="external_save_to">Opslaan in</string>
+    <string name="external_save_here">Hier opslaan</string>
+    <plurals name="external_save_count">
+        <item quantity="one">%d bestand om op te slaan</item>
+        <item quantity="other">%d bestanden om op te slaan</item>
+    </plurals>
+    <string name="external_save_read_only">Hier kunnen geen bestanden worden opgeslagen</string>
+    <string name="external_saving_to">Opslaan in %1$s</string>
+    <string name="external_saved">Opgeslagen</string>
+    <string name="external_save_failed">Kan niet opslaan</string>
+    <string name="external_shared_text_name">Gedeelde tekst</string>
+    <plurals name="ops_import">
+        <item quantity="one">%d bestand opslaan</item>
+        <item quantity="other">%d bestanden opslaan</item>
+    </plurals>
+    <plurals name="ops_import_done">
+        <item quantity="one">%d bestand opgeslagen</item>
+        <item quantity="other">%d bestanden opgeslagen</item>
+    </plurals>
+
+    <!-- Player -->
+    <string name="player_play">Afspelen</string>
+    <string name="player_pause">Pauzeren</string>
+    <string name="player_next">Volgende</string>
+    <string name="player_previous">Vorige</string>
+    <plurals name="player_rewind">
+        <item quantity="one">%d seconde terug</item>
+        <item quantity="other">%d seconden terug</item>
+    </plurals>
+    <plurals name="player_forward">
+        <item quantity="one">%d seconde vooruit</item>
+        <item quantity="other">%d seconden vooruit</item>
+    </plurals>
+    <string name="player_close">Afspelen stoppen</string>
+    <string name="player_queue">Wachtrij</string>
+    <string name="player_queue_remove">Uit wachtrij verwijderen</string>
+    <string name="player_queue_reorder">Sleep om de volgorde te wijzigen</string>
+    <string name="player_tracks">Audio en ondertiteling</string>
+    <string name="player_tracks_audio">Audio</string>
+    <string name="player_tracks_subtitles">Ondertiteling</string>
+    <string name="player_tracks_off">Uit</string>
+    <string name="player_track_mono">Mono</string>
+    <string name="player_track_stereo">Stereo</string>
+    <string name="player_track_number">Spoor %1$d</string>
+    <string name="player_popup">Pop-upspeler</string>
+    <string name="player_sound_only">Alleen geluid</string>
+    <string name="player_mode">Afspeelmodus: %1$s</string>
+    <string name="player_mode_choose">Afspeelmodus kiezen</string>
+    <string name="player_shuffle_on">Shuffle staat aan</string>
+    <string name="player_shuffle_off">Shuffle staat uit</string>
+    <string name="player_speed">Afspeelsnelheid</string>
+    <string name="player_speed_value">%1$s×</string>
+    <string name="player_sleep_timer">Slaaptimer</string>
+    <plurals name="player_sleep_minutes">
+        <item quantity="one">%d minuut</item>
+        <item quantity="other">%d minuten</item>
+    </plurals>
+    <string name="player_sleep_end_of_item">Einde van huidige</string>
+    <string name="player_sleep_remaining">Pauzeert over %1$s</string>
+    <string name="player_sleep_end_active">Pauzeert wanneer het huidige item eindigt</string>
+    <string name="player_sleep_cancel">Timer uitschakelen</string>
+    <string name="player_brightness">Helderheid</string>
+    <string name="player_volume">Volume</string>
+    <string name="player_error">Kan dit bestand niet afspelen</string>
+    <string name="player_error_unsupported">Deze indeling wordt niet ondersteund door de speler</string>
+    <string name="player_error_damaged">Het bestand lijkt beschadigd te zijn</string>
+    <string name="player_error_not_found">Het bestand bestaat niet meer</string>
+    <string name="player_error_no_permission">Het bestand kan niet worden gelezen</string>
+    <string name="player_error_network">De server is niet bereikbaar</string>
+    <string name="player_error_other">Er is iets misgegaan tijdens het afspelen</string>
+    <string name="player_skip">Doorgaan naar volgende</string>
+    <string name="player_info">Info</string>
+    <string name="media_info_unreadable">De inhoud van dit bestand kan niet worden gelezen</string>
+    <string name="media_info_general">Bestand</string>
+    <string name="media_info_name">Naam</string>
+    <string name="media_info_container">Indeling</string>
+    <string name="media_info_duration">Duur</string>
+    <string name="media_info_overall_bitrate">Totale bitsnelheid</string>
+    <string name="media_info_video">Video</string>
+    <string name="media_info_audio">Audio</string>
+    <string name="media_info_subtitles">Ondertiteling</string>
+    <string name="media_info_track_title">%1$s %2$d</string>
+    <string name="media_info_playing">%1$s · speelt af</string>
+    <string name="media_info_codec">Codec</string>
+    <string name="media_info_profile">Profiel</string>
+    <string name="media_info_resolution">Resolutie</string>
+    <string name="media_info_frame_rate">Framerate</string>
+    <string name="media_info_frame_rate_value">%1$s fps</string>
+    <string name="media_info_bitrate">Bitsnelheid</string>
+    <string name="media_info_dynamic_range">Dynamisch bereik</string>
+    <string name="media_info_color">Kleur</string>
+    <string name="media_info_rotation">Rotatie</string>
+    <string name="media_info_channels">Kanalen</string>
+    <string name="media_info_sample_rate">Samplefrequentie</string>
+    <string name="media_info_bit_depth">Bitdiepte</string>
+    <string name="media_info_bit_depth_value">%1$d bit</string>
+    <string name="media_info_language">Taal</string>
+    <string name="media_info_label">Label</string>
+    <string name="media_info_decoder">Decoder</string>
+    <string name="media_info_tags">Tags</string>
+    <string name="media_info_cover">Albumhoes</string>
+    <string name="media_info_recorded">Opgenomen</string>
+    <string name="tag_title">Titel</string>
+    <string name="tag_artist">Artiest</string>
+    <string name="tag_album">Album</string>
+    <string name="tag_album_artist">Albumartiest</string>
+    <string name="tag_composer">Componist</string>
+    <string name="tag_genre">Genre</string>
+    <string name="tag_date">Datum</string>
+    <string name="tag_track">Track</string>
+    <string name="tag_disc">Schijf</string>
+    <string name="tag_comment">Opmerking</string>
+    <string name="tag_encoder">Encoder</string>
+    <string name="tag_copyright">Auteursrecht</string>
+    <string name="tag_publisher">Uitgever</string>
+    <string name="tag_bpm">BPM</string>
+    <string name="tag_lyrics">Songtekst</string>
+    <string name="play_mode_one">Eén afspelen, dan stoppen</string>
+    <string name="play_mode_queue">Wachtrij afspelen, dan stoppen</string>
+    <string name="play_mode_repeat_one">Eén herhalen</string>
+    <string name="play_mode_repeat_queue">Wachtrij herhalen</string>
+
+    <!-- Player settings -->
+    <string name="settings_player">Speler</string>
+    <string name="settings_player_summary">Afspelen, pop-up en gebaren</string>
+    <string name="settings_player_section_playback">Afspelen</string>
+    <string name="settings_player_section_video">Video</string>
+    <string name="settings_player_section_data">Opgeslagen gegevens</string>
+    <string name="settings_player_mode">Afspeelmodus</string>
+    <string name="settings_player_close_finished">Speler sluiten na afloop</string>
+    <string name="settings_player_close_finished_summary">Wanneer \"Eén afspelen\" of \"Wachtrij afspelen\" het einde bereikt, volledig stoppen in plaats van gepauzeerd te blijven</string>
+    <string name="settings_player_shuffle">Shuffle</string>
+    <string name="settings_player_queue">Wachtrij</string>
+    <string name="settings_player_queue_same">Bestanden van hetzelfde type in de map</string>
+    <string name="settings_player_queue_all">Alle audio en video in de map</string>
+    <string name="settings_player_queue_none">Alleen het geopende bestand</string>
+    <string name="settings_player_resume">Verdergaan waar je gebleven was</string>
+    <string name="settings_player_resume_off">Nooit</string>
+    <string name="settings_player_resume_videos">Video\'s</string>
+    <string name="settings_player_resume_all">Video\'s en audio</string>
+    <string name="settings_player_seek_step">Spronggrootte</string>
+    <plurals name="settings_player_seconds">
+        <item quantity="one">%d seconde</item>
+        <item quantity="other">%d seconden</item>
+    </plurals>
+    <string name="settings_player_open_for_audio">Speler openen voor audio</string>
+    <string name="settings_player_open_for_audio_summary">Anders speelt audio af met alleen de minispeler</string>
+    <string name="settings_player_pause_disconnect">Pauzeren bij loskoppelen koptelefoon</string>
+    <string name="settings_player_pause_disconnect_summary">Ook wanneer een Bluetooth-apparaat de verbinding verbreekt</string>
+    <string name="settings_player_background_video">Video afspelen op de achtergrond</string>
+    <string name="settings_player_background_video_summary">Laat het geluid doorspelen met het scherm uit of de app op de achtergrond</string>
+    <string name="settings_player_keep_video_decoding">Beeld blijven decoderen</string>
+    <string name="settings_player_keep_video_decoding_summary">Een video die op de achtergrond of als alleen geluid speelt, keert terug zonder haperen, maar verbruikt meer batterij</string>
+    <string name="settings_player_auto_pip">Pop-up bij verlaten van de app</string>
+    <string name="settings_player_auto_pip_summary">Een afspelende video gaat door in een klein venster wanneer je naar het startscherm gaat</string>
+    <string name="settings_player_pip_sound_only">Knop Alleen geluid in de pop-up</string>
+    <string name="settings_player_pip_sound_only_summary">Sluit de pop-up en laat het geluid doorspelen</string>
+    <string name="settings_player_back_action">Terugknop in de videospeler</string>
+    <string name="settings_player_back_stop">Video stoppen</string>
+    <string name="settings_player_back_popup">Doorgaan in een pop-up</string>
+    <string name="settings_player_back_audio">Doorgaan als audio</string>
+    <string name="settings_player_gestures">Veeggebaren</string>
+    <string name="settings_player_gestures_summary">Helderheid links, volume rechts, horizontaal spoelen</string>
+    <string name="settings_player_controls_on_open">Bediening tonen bij openen van video</string>
+    <string name="settings_player_controls_on_open_summary">Anders start een video zonder; tik om de bediening te tonen</string>
+    <string name="settings_player_clear_positions">Afspeelposities vergeten</string>
+    <string name="settings_player_clear_positions_summary">Elk bestand begint weer vanaf het begin</string>
+    <string name="settings_player_positions_cleared">Afspeelposities gewist</string>
+
+    <!-- Remote connections -->
+    <string name="home_section_network">Netwerk</string>
+    <string name="home_add_connection">Verbinding toevoegen</string>
+    <string name="action_edit">Bewerken</string>
+    <string name="action_duplicate">Dupliceren</string>
+    <string name="action_save">Opslaan</string>
+    <string name="action_retry">Opnieuw proberen</string>
+    <string name="connection_new">Nieuwe verbinding</string>
+    <string name="connection_edit">Verbinding bewerken</string>
+    <string name="connection_protocol_smb">SMB</string>
+    <string name="connection_protocol_ftp">FTP</string>
+    <string name="connection_protocol_sftp">SFTP</string>
+    <string name="connection_protocol_webdav">WebDAV</string>
+    <string name="connection_label">Weergavenaam</string>
+    <string name="connection_label_hint">Optioneel, anders wordt de host getoond</string>
+    <string name="connection_host">Host</string>
+    <string name="connection_find_servers">Zoeken op netwerk</string>
+    <string name="connection_found_title">Servers in dit netwerk</string>
+    <string name="connection_found_again">Opnieuw zoeken</string>
+    <string name="connection_found_none">Geen servers gevonden. Een server kan mogelijk nog steeds bereikbaar zijn via het adres.</string>
+    <string name="connection_host_hint">Servernaam of IP-adres</string>
+    <string name="connection_host_hint_webdav">Servernaam, of het volledige adres (https://cloud.example.com/remote.php/dav/files/name)</string>
+    <string name="connection_webdav_https">HTTPS</string>
+    <string name="connection_webdav_https_summary">Versleutelde verbinding (poort 443); uit voor onversleutelde HTTP (poort 80)</string>
+    <string name="connection_port">Poort</string>
+    <string name="connection_port_default">Standaard: %1$d</string>
+    <string name="connection_path">Map</string>
+    <string name="connection_path_hint_smb">share/map, of leeg om alle shares te tonen</string>
+    <string name="connection_path_hint">Leeg: de map waarin je inlogt</string>
+    <string name="connection_path_hint_webdav">Startmap, onder het adres</string>
+    <string name="connection_anonymous_smb">Gasttoegang</string>
+    <string name="connection_anonymous_ftp">Anoniem inloggen</string>
+    <string name="connection_username">Gebruikersnaam</string>
+    <string name="connection_password">Wachtwoord</string>
+    <string name="connection_password_optional">Wachtwoord (optioneel met een sleutel)</string>
+    <string name="connection_domain">Domein</string>
+    <string name="connection_domain_hint">Meestal leeg</string>
+    <string name="connection_smb_version">SMB-versie</string>
+    <string name="connection_smb_auto">Automatisch</string>
+    <string name="connection_smb_2">Alleen SMB 2</string>
+    <string name="connection_smb_3">Alleen SMB 3</string>
+    <string name="connection_ftp_security">Versleuteling</string>
+    <string name="connection_ftp_none">Geen (standaard FTP)</string>
+    <string name="connection_ftp_explicit">Expliciete TLS (FTPES)</string>
+    <string name="connection_ftp_implicit">Impliciete TLS (FTPS)</string>
+    <string name="connection_ftp_passive">Passieve modus</string>
+    <string name="connection_ftp_passive_summary">Nodig achter de meeste routers en firewalls</string>
+    <string name="connection_ftp_encoding">Bestandsnaamcodering</string>
+    <string name="connection_ftp_encoding_hint">Leeg: automatisch (UTF-8)</string>
+    <string name="connection_private_key">Privésleutel</string>
+    <string name="connection_key_none">Geen sleutel, inloggen met wachtwoord</string>
+    <string name="connection_key_loaded">Sleutel geïmporteerd</string>
+    <string name="connection_key_import">Sleutelbestand importeren</string>
+    <string name="connection_key_remove">Sleutel verwijderen</string>
+    <string name="connection_key_invalid">Dat bestand is geen privésleutel</string>
+    <string name="connection_key_passphrase">Wachtwoordzin voor sleutel (indien van toepassing)</string>
+    <string name="connection_advanced">Geavanceerd</string>
+    <string name="connection_trusted">Vertrouwde serveridentiteit</string>
+    <string name="connection_trusted_forget">Vergeten</string>
+    <string name="connection_test">Verbinding testen</string>
+    <string name="connection_testing">Verbinden…</string>
+    <string name="connection_test_ok">Verbinding werkt</string>
+    <string name="connection_delete_title">%1$s verwijderen?</string>
+    <string name="connection_delete_text">Alleen de opgeslagen verbinding wordt verwijderd, niets op de server.</string>
+    <string name="connection_trust_title">Deze server vertrouwen?</string>
+    <string name="connection_trust_new">%1$s identificeert zich met onderstaande vingerafdruk. Vergelijk deze bij twijfel met de vingerafdruk die de server toont.</string>
+    <string name="connection_trust_changed">De identiteit van %1$s is gewijzigd sinds de laatste verbinding. Dit is normaal na het opnieuw installeren van de server, maar kan ook betekenen dat iemand de verbinding onderschept.</string>
+    <string name="connection_trust_accept">Vertrouwen</string>
+    <string name="error_remote_auth_credentials">Inloggen mislukt: onjuiste gebruikersnaam of wachtwoord</string>
+    <string name="error_remote_auth">Inloggen mislukt: %1$s</string>
+    <string name="error_remote_unreachable">De server is niet bereikbaar: %1$s</string>
+    <string name="error_remote_untrusted">De identiteit van de server moet eerst worden bevestigd</string>
+    <string name="error_access_denied">Toegang geweigerd</string>
+    <string name="error_not_found">Niet gevonden</string>
+    <string name="permission_local_network_denied">Zonder de machtiging \"lokaal netwerk\" kunnen servers in je netwerk niet worden bereikt</string>
+    <string name="remote_downloading">Downloaden…</string>
+    <string name="remote_upload_done">Wijzigingen van %1$s opgeslagen op de server</string>
+    <string name="remote_upload_failed">Kan %1$s niet opslaan op de server: %2$s</string>
+    <string name="settings_section_thumbnails">Miniaturen</string>
+    <string name="settings_thumbnails_summary">Welke bestanden een voorbeeld tonen in plaats van hun pictogram</string>
+    <string name="settings_thumbnails_show">Miniaturen tonen</string>
+    <string name="settings_thumbnails_show_summary">Aan of uit voor alle mappen in de standaardweergave; mappen kunnen afwijken in hun eigen weergaveopties</string>
+    <string name="settings_section_thumbnail_types">Miniaturen tonen voor</string>
+    <string name="settings_thumbnails_images">Foto\'s en afbeeldingen</string>
+    <string name="settings_thumbnails_images_summary">Een kleine versie van de afbeelding</string>
+    <string name="settings_thumbnails_videos">Video\'s</string>
+    <string name="settings_thumbnails_videos_summary">Een beeld uit de video</string>
+    <string name="settings_thumbnails_audio">Muziek</string>
+    <string name="settings_thumbnails_audio_summary">De albumhoes, uit het nummer of de map ervan</string>
+    <string name="settings_thumbnails_pdf">PDF-documenten</string>
+    <string name="settings_thumbnails_pdf_summary">De eerste pagina</string>
+    <string name="settings_thumbnails_documents">E-books en kantoordocumenten</string>
+    <string name="settings_thumbnails_documents_summary">De omslag van een EPUB, of het voorbeeld in een kantoordocument</string>
+    <string name="settings_thumbnails_apk">App-bestanden (APK)</string>
+    <string name="settings_thumbnails_apk_summary">Het pictogram van de app</string>
+    <string name="settings_thumbnails_app_folders">App-mappen</string>
+    <string name="settings_thumbnails_app_folders_summary">Het pictogram van de app waarbij een map in Android/data of /data/data hoort</string>
+    <string name="settings_viewer_network_thumbnails">Voorbeelden op netwerkmappen</string>
+    <string name="settings_viewer_network_thumbnails_summary">Afbeeldingsminiaturen downloaden elke afbeelding; schakel uit bij trage verbindingen</string>
+    <string name="settings_network_folder_counts">Aantal items op netwerkmappen</string>
+    <string name="settings_network_folder_counts_summary">Leest elke getoonde map nogmaals in om de items te tellen; kan lang duren op trage servers</string>
+    <string name="settings_network_folder_count_limit">Tijdslimiet per map</string>
+
+    <!-- Network access (FTP / web server) -->
+    <string name="server_title">Toegang vanaf netwerk</string>
+    <string name="server_title_short">Pc-toegang</string>
+    <string name="tile_server_on">Aan</string>
+    <string name="tile_server_off">Uit</string>
+    <string name="tile_server_starting">Starten…</string>
+    <!-- The web page of "PC access", shown in the computer's browser -->
+    <!-- Translators: the language code of this translation, e.g. "de" or "pt-BR" -->
+    <string name="web_language">nl</string>
+    <string name="web_home">Start</string>
+    <string name="web_upload">Uploaden</string>
+    <string name="web_new_folder">Nieuwe map</string>
+    <string name="web_download">Downloaden</string>
+    <string name="web_download_zip">Zip downloaden</string>
+    <string name="web_rename">Naam wijzigen</string>
+    <string name="web_delete">Verwijderen</string>
+    <string name="web_select_all">Alles selecteren</string>
+    <string name="web_name">Naam</string>
+    <string name="web_size">Grootte</string>
+    <string name="web_modified">Gewijzigd</string>
+    <string name="web_empty">Deze map is leeg</string>
+    <string name="web_drop">Sleep bestanden hierheen om te uploaden</string>
+    <string name="web_open_failed">Kan de map niet openen: %1$s</string>
+    <string name="web_folder_name">Mapnaam</string>
+    <string name="web_new_name">Nieuwe naam</string>
+    <string name="web_delete_one">“%1$s” definitief verwijderen?</string>
+    <string name="web_trash_one">“%1$s” naar de prullenbak verplaatsen?</string>
+    <string name="web_replace">“%1$s” bestaat al. Vervangen?</string>
+    <string name="web_already_exists">Bestaat al</string>
+    <string name="web_failed">Mislukt (%1$s)</string>
+    <string name="web_connection_lost">Verbinding verbroken</string>
+    <string name="web_close">Sluiten</string>
+    <string name="web_open_anyway">Toch openen</string>
+    <!-- %1$s is the file size -->
+    <string name="web_no_preview">%1$s · Je browser kan dit bestand niet tonen.</string>
+    <plurals name="web_delete_many">
+        <item quantity="one">%1$d item definitief verwijderen?</item>
+        <item quantity="other">%1$d items definitief verwijderen?</item>
+    </plurals>
+    <plurals name="web_trash_many">
+        <item quantity="one">%1$d item naar de prullenbak verplaatsen?</item>
+        <item quantity="other">%1$d items naar de prullenbak verplaatsen?</item>
+    </plurals>
+    <string name="server_recycle_bin">Verwijderen gebruikt de prullenbak</string>
+    <string name="server_recycle_bin_summary">Bestanden die vanaf een computer zijn verwijderd, kunnen hier worden hersteld (alleen mappen op dit apparaat)</string>
+    <string name="server_view_in_browser">Bestanden in de browser openen</string>
+    <string name="server_view_in_browser_summary">De webpagina toont bestanden op hun eigen adres in plaats van ze te downloaden; sla ze op met Ctrl+S</string>
+    <string name="server_on">Aan</string>
+    <string name="server_off">Uit</string>
+    <string name="server_status_running">Delen staat aan</string>
+    <string name="server_status_stopped">Delen staat uit</string>
+    <string name="server_status_folder">Map: %1$s</string>
+    <string name="server_explanation">Computers en telefoons op hetzelfde wifinetwerk (of verbonden met de hotspot van deze telefoon) kunnen deze map openen in een webbrowser of een FTP-client.</string>
+    <string name="server_start">Starten</string>
+    <string name="server_stop">Stoppen</string>
+    <string name="server_starting">Starten…</string>
+    <string name="server_none_enabled">Schakel hieronder de FTP- of webserver in.</string>
+    <string name="server_no_network">Geen wifiverbinding. Maak verbinding met een wifinetwerk of schakel de hotspot in.</string>
+    <string name="server_copy_address">Adres kopiëren</string>
+    <string name="server_login">Gebruiker: %1$s · Wachtwoord: %2$s</string>
+    <string name="server_login_none">Geen inlog nodig</string>
+    <string name="server_read_only_active">Alleen-lezen: andere apparaten kunnen niets wijzigen.</string>
+    <string name="server_error_port">Poort %1$d is al in gebruik. Kies hieronder een andere poort.</string>
+    <string name="server_error">Kan niet starten: %1$s</string>
+    <string name="server_section_servers">Servers</string>
+    <string name="server_ftp">FTP-server</string>
+    <string name="server_ftp_summary">Voor bestandsbeheerders en FTP-clients (bijv. Windows Verkenner, FileZilla)</string>
+    <string name="server_ftp_port">FTP-poort</string>
+    <string name="server_http">Webserver</string>
+    <string name="server_http_summary">Bladeren, downloaden en uploaden in elke webbrowser</string>
+    <string name="server_http_port">Webserverpoort</string>
+    <string name="server_port_range">Tussen %1$d en %2$d</string>
+    <string name="server_port_taken">De andere server gebruikt deze poort</string>
+    <string name="server_section_access">Toegang</string>
+    <string name="server_root">Gedeelde map</string>
+    <string name="server_root_hint">Om een andere map te delen, open je die map en kies je “Delen op netwerk” in het menu.</string>
+    <string name="server_read_only">Alleen-lezen</string>
+    <string name="server_read_only_summary">Andere apparaten kunnen alleen bekijken en downloaden</string>
+    <string name="server_show_hidden">Verborgen bestanden tonen</string>
+    <string name="server_follow_links">Links naar buiten volgen</string>
+    <string name="server_follow_links_summary">Symbolische links die buiten de gedeelde map wijzen, geven toegang tot hun doel</string>
+    <string name="file_link">Link</string>
+    <string name="props_link_target">Doel van link</string>
+    <string name="props_link_target_unknown">Onbekend</string>
+    <string name="server_anonymous">Toegang zonder wachtwoord toestaan</string>
+    <string name="server_anonymous_summary">Iedereen in het netwerk kan verbinding maken</string>
+    <string name="server_username">Gebruikersnaam</string>
+    <string name="server_password">Wachtwoord</string>
+    <string name="server_password_generate">Nieuw wachtwoord genereren</string>
+    <string name="server_section_behavior">Gedrag</string>
+    <string name="server_stay_awake">Bereikbaar blijven met het scherm uit</string>
+    <string name="server_stay_awake_summary">Houdt wifi en de processor wakker tijdens het delen. Verbruikt meer batterij.</string>
+    <string name="server_share_folder">Delen op netwerk</string>
+    <string name="server_channel">Netwerktoegang</string>
+    <string name="server_notification_title">Bestanden delen op het netwerk</string>
+
+    <!-- Storage tools -->
+    <string name="storage_tools">Opslaghulpmiddelen</string>
+    <string name="storage_tools_subtitle">Opslaganalyse, grootste bestanden, duplicaten</string>
+    <string name="storage_tools_location">Locatie</string>
+    <string name="storage_tools_tools">Hulpmiddelen</string>
+    <string name="storage_analysis">Opslaganalyse</string>
+    <string name="storage_analysis_desc">Wat ruimte inneemt, map voor map</string>
+    <string name="storage_large_files">Grootste bestanden</string>
+    <string name="storage_large_files_desc">De grootste bestanden overal op de locatie</string>
+    <string name="storage_scanning">Scannen…</string>
+    <string name="storage_scan_progress">%1$s · %2$s</string>
+    <string name="storage_scan_failed">Kan deze locatie niet scannen</string>
+    <string name="storage_rescan">Opnieuw scannen</string>
+    <string name="storage_show_chart">Ringdiagram</string>
+    <string name="storage_chart">Ringdiagram van de mapinhoud op grootte</string>
+    <string name="storage_chart_up">Tik om omhoog te gaan</string>
+    <string name="storage_open_in_browser">Openen in browser</string>
+    <string name="storage_analyze_folder">Deze map analyseren</string>
+    <string name="storage_show_in_folder">Tonen in map</string>
+    <string name="action_open">Openen</string>
+    <string name="storage_tab_contents">Inhoud</string>
+    <string name="storage_tab_types">Bestandstypen</string>
+    <string name="storage_folder_empty">Hier staat niets in</string>
+    <string name="storage_no_files">Geen bestanden van dit type</string>
+    <string name="storage_part_files">Gevonden bestanden</string>
+    <string name="storage_part_other">Systeem, apps en mappen die niet gelezen kunnen worden</string>
+    <string name="storage_part_free">Vrij</string>
+    <string name="storage_moved_to_trash">Verplaatst naar de prullenbak</string>
+    <string name="storage_filter_other">Overig</string>
+    <string name="storage_kind_pdf">PDF\'s</string>
+    <string name="storage_kind_text">Tekst</string>
+    <string name="storage_kind_document">Documenten</string>
+    <string name="storage_kind_spreadsheet">Spreadsheets</string>
+    <string name="storage_kind_presentation">Presentaties</string>
+    <string name="storage_kind_code">Code</string>
+    <plurals name="storage_files">
+        <item quantity="one">%s bestand</item>
+        <item quantity="other">%s bestanden</item>
+    </plurals>
+    <plurals name="storage_folders">
+        <item quantity="one">%s map</item>
+        <item quantity="other">%s mappen</item>
+    </plurals>
+    <plurals name="storage_unreadable">
+        <item quantity="one">%d map kon niet worden gelezen, de inhoud ontbreekt</item>
+        <item quantity="other">%d mappen konden niet worden gelezen, hun inhoud ontbreekt</item>
+    </plurals>
+    <plurals name="storage_show_count">
+        <item quantity="one">%d bestand tonen</item>
+        <item quantity="other">%d bestanden tonen</item>
+    </plurals>
+    <string name="storage_duplicates">Dubbele bestanden</string>
+    <string name="storage_duplicates_desc">Bestanden die meer dan eens zijn opgeslagen, vergeleken op inhoud</string>
+    <string name="storage_just_now">zojuist</string>
+    <string name="storage_scanned_at">Gescand %s</string>
+    <string name="storage_scan_kept">Gescand %s, resultaten worden hergebruikt</string>
+    <string name="storage_outdated">Bestanden hier zijn gewijzigd sinds de scan (%s), dus deze resultaten kunnen afwijken.</string>
+    <string name="storage_dup_none">Geen duplicaten gevonden</string>
+    <string name="storage_dup_freeable">%s kan worden vrijgemaakt</string>
+    <string name="storage_dup_candidates">Zoeken naar mogelijk gelijke bestanden…</string>
+    <string name="storage_dup_comparing">Bestandsinhoud vergelijken…</string>
+    <string name="storage_dup_progress">%1$s van %2$s bestanden · %3$s van %4$s</string>
+    <string name="storage_dup_keep_one">Van elk bestand blijft minstens één kopie behouden</string>
+    <string name="storage_dup_keep_oldest">Alles behalve de oudste selecteren</string>
+    <string name="storage_dup_keep_newest">Alles behalve de nieuwste selecteren</string>
+    <string name="storage_dup_clear">Selectie wissen</string>
+    <string name="storage_dup_all_sizes">Bestanden van elke grootte meenemen</string>
+    <string name="storage_dup_min_size">Bestanden kleiner dan %s overslaan</string>
+    <plurals name="storage_dup_groups">
+        <item quantity="one">%d bestand met kopieën</item>
+        <item quantity="other">%d bestanden met kopieën</item>
+    </plurals>
+    <plurals name="storage_dup_copies">
+        <item quantity="one">%1$d kopie van %2$s</item>
+        <item quantity="other">%1$d kopieën van %2$s</item>
+    </plurals>
+    <plurals name="storage_dup_selected">
+        <item quantity="one">%d geselecteerd</item>
+        <item quantity="other">%d geselecteerd</item>
+    </plurals>
+    <plurals name="storage_minutes_ago">
+        <item quantity="one">%d minuut geleden</item>
+        <item quantity="other">%d minuten geleden</item>
+    </plurals>
+    <plurals name="storage_hours_ago">
+        <item quantity="one">%d uur geleden</item>
+        <item quantity="other">%d uur geleden</item>
+    </plurals>
+    <plurals name="storage_days_ago">
+        <item quantity="one">%d dag geleden</item>
+        <item quantity="other">%d dagen geleden</item>
+    </plurals>
+
+    <!-- Built-in viewers -->
+    <string name="viewer_text_editor">Teksteditor</string>
+    <string name="viewer_image_viewer">Afbeeldingsviewer</string>
+    <string name="viewer_player">Speler</string>
+    <string name="viewer_hex_editor">Hex-editor</string>
+    <string name="settings_section_system_viewers">Aanbieden aan andere apps</string>
+    <string name="settings_system_viewers_summary">Andere apps kunnen bestanden openen met de viewers van File Explorer (ze verschijnen in hun opties voor “Openen met”)</string>
+    <string name="open_with_built_in">File Explorer</string>
+    <string name="open_with_other_apps">Andere apps</string>
+    <string name="action_ok">OK</string>
+    <string name="action_done">Klaar</string>
+
+    <!-- Text editor -->
+    <string name="editor_saved">Opgeslagen</string>
+    <string name="editor_save_failed">Kan niet opslaan: %1$s</string>
+    <string name="editor_load_failed">Kan bestand niet openen: %1$s</string>
+    <string name="editor_read_failed">Kan bestand niet lezen: %1$s</string>
+    <string name="editor_unmappable">“%1$s” kan niet worden opgeslagen in %2$s</string>
+    <string name="editor_use_utf8">Opslaan als UTF-8</string>
+    <string name="editor_read_only">Alleen-lezen</string>
+    <string name="editor_undo">Ongedaan maken</string>
+    <string name="editor_redo">Opnieuw uitvoeren</string>
+    <string name="editor_save">Opslaan</string>
+    <string name="editor_discard">Verwerpen</string>
+    <string name="editor_find">Zoeken</string>
+    <string name="editor_find_exact">Zoeken (hoofdlettergevoelig)</string>
+    <string name="editor_find_replace">Zoeken en vervangen</string>
+    <string name="editor_replace">Vervangen</string>
+    <string name="editor_replace_all">Alle</string>
+    <string name="editor_replace_with">Vervangen door</string>
+    <string name="editor_match_case">Hoofdlettergevoelig</string>
+    <string name="editor_previous">Vorige</string>
+    <string name="editor_next">Volgende</string>
+    <string name="editor_go_to_line">Ga naar regel</string>
+    <string name="editor_line">Regel</string>
+    <string name="editor_go">Ga</string>
+    <string name="editor_word_wrap">Tekstterugloop</string>
+    <string name="editor_line_numbers">Regelnummers</string>
+    <string name="editor_font_size">Tekstgrootte %1$d</string>
+    <string name="editor_encoding">Codering</string>
+    <string name="editor_encoding_windows">Windows-1252 (Westers)</string>
+    <string name="editor_encoding_help">Heropenen: lees het bestand opnieuw in deze codering. Converteren: behoud de tekst en sla deze op in deze codering.</string>
+    <string name="editor_encoding_help_dirty">Heropenen: lees het bestand opnieuw in deze codering (je wijzigingen gaan verloren). Converteren: behoud de tekst en sla deze op in deze codering.</string>
+    <string name="editor_reopen">Heropenen</string>
+    <string name="editor_convert">Converteren</string>
+    <string name="editor_line_endings">Regeleinden</string>
+    <string name="editor_open_hex">Openen in hex-editor</string>
+    <string name="editor_open_anyway">Toch openen</string>
+    <string name="editor_binary">Dit lijkt geen tekstbestand te zijn.</string>
+    <string name="editor_too_large">Grote UTF-16-bestanden (deze is %1$s) kunnen niet als tekst worden weergegeven. De hex-editor toont bestanden van elke grootte.</string>
+    <string name="editor_indexing">Regels lezen… %1$d%%</string>
+    <string name="editor_malformed">Sommige bytes zijn geen geldig %1$s en worden getoond als �. Opslaan vervangt ze.</string>
+    <string name="editor_unsaved_title">Niet-opgeslagen wijzigingen</string>
+    <string name="editor_unsaved_text">Wijzigingen in %1$s opslaan?</string>
+
+    <!-- Hex editor -->
+    <string name="hex_edit">Bewerken</string>
+    <string name="hex_stop_editing">Stoppen met bewerken</string>
+    <string name="hex_go_to">Ga naar offset</string>
+    <string name="hex_offset_hint">Offset (hex, of decimaal met een afsluitende punt)</string>
+    <string name="hex_open_text">Openen in teksteditor</string>
+    <string name="hex_type_text">Tekst typen</string>
+    <string name="hex_type_text_hint">Overschrijft vanaf de geselecteerde byte</string>
+    <string name="hex_tap_byte">Tik op een byte om de waarde te zien</string>
+    <string name="hex_find_text">Tekst</string>
+    <string name="hex_find_hex">Hex</string>
+    <string name="hex_find_text_hint">Te zoeken tekst</string>
+    <string name="hex_find_hex_hint">Bytes, bijv. 4F 6B</string>
+    <string name="hex_not_found">Niet gevonden</string>
+    <string name="hex_invalid">Voer paren van hex-cijfers in</string>
+    <string name="backup_legacy_connections">Deze oudere back-up heeft geen verbindings-ID\'s. De externe bladwijzers en mapverwijzingen worden overgeslagen om te voorkomen dat de verkeerde server wordt geopend.</string>
+    <string name="external_conflict_title">“%1$s” is gewijzigd op de server</string>
+    <string name="external_conflict_text">Het is daar gewijzigd of verwijderd sinds je het opende, dus je bewerkte versie is niet geüpload. Deze staat nog op deze telefoon.</string>
+    <string name="external_conflict_keep_both">Beide behouden</string>
+    <string name="external_conflict_overwrite">Bestand op de server vervangen</string>
+    <string name="external_conflict_discard">Mijn wijzigingen verwerpen</string>
+    <string name="external_conflict_later">Later beslissen</string>
+    <string name="external_edited_name">%1$s (bewerkt)</string>
+    <string name="external_edited_name_numbered">%1$s (bewerkt %2$d)</string>
+    <string name="settings_cache_unsaved_title">Wijzigingen niet geüpload</string>
+    <plurals name="settings_cache_unsaved">
+        <item quantity="one">%d bewerkt bestand heeft wijzigingen die de server nooit hebben bereikt. Ook verwijderen?</item>
+        <item quantity="other">%d bewerkte bestanden hebben wijzigingen die de server nooit hebben bereikt. Ook verwijderen?</item>
+    </plurals>
+    <string name="settings_cache_unsaved_delete">Ook verwijderen</string>
+    <string name="settings_cache_unsaved_keep">Behouden</string>
+</resources>

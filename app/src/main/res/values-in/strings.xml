@@ -1,0 +1,1202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">File Explorer</string>
+
+    <!-- Common -->
+    <string name="action_back">Kembali</string>
+    <string name="action_settings">Setelan</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_create">Buat</string>
+    <string name="action_rename">Ganti nama</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_refresh">Muat ulang</string>
+    <string name="action_more">Opsi lainnya</string>
+    <string name="action_more_short">Lainnya</string>
+
+    <!-- Home -->
+    <string name="home_section_storage">Penyimpanan</string>
+    <string name="home_section_folders">Folder</string>
+    <!-- File sizes in binary units; %1$s is the number -->
+    <string name="size_bytes">%1$s B</string>
+    <string name="size_kib">%1$s KiB</string>
+    <string name="size_mib">%1$s MiB</string>
+    <string name="size_gib">%1$s GiB</string>
+    <string name="size_tib">%1$s TiB</string>
+    <string name="size_pib">%1$s PiB</string>
+    <string name="home_storage_free">%1$s tersedia dari %2$s</string>
+    <!-- Free space line of a USB drive or SD card followed by its file system, e.g. "12 GB free of 31 GB · FAT32" -->
+    <string name="home_storage_with_fs">%1$s · %2$s</string>
+    <string name="home_system_root">Root sistem</string>
+    <string name="home_edit_layout">Edit beranda</string>
+    <string name="home_layout_reset_title">Reset layar beranda?</string>
+    <string name="home_layout_reset_text">Kategori asli akan kembali beserta semua entri dalam urutan semula. Kategori buatan Anda akan dihapus.</string>
+    <string name="home_remove_entry">Hapus %1$s dari beranda</string>
+    <string name="home_add_to">Tambahkan ke %1$s</string>
+    <string name="home_add_nothing">Semuanya sudah ada di beranda. Entri yang Anda hapus akan muncul di sini.</string>
+    <string name="home_new_category">Kategori baru</string>
+    <string name="home_rename_category">Ganti nama kategori</string>
+    <string name="home_delete_category">Hapus kategori</string>
+    <string name="home_move_category">Pindahkan kategori</string>
+    <string name="home_category_name">Nama</string>
+    <string name="home_category_name_default">Kosongkan untuk menggunakan nama asli.</string>
+    <string name="home_delete_category_title">Hapus “%1$s”?</string>
+    <plurals name="home_delete_category_text">
+        <item quantity="other">%1$d entri di dalamnya akan dihapus dari beranda. Anda dapat menambahkannya kembali dengan + di kategori mana saja.</item>
+    </plurals>
+    <string name="home_permission_title">Akses penyimpanan diperlukan</string>
+    <string name="home_permission_text">Untuk menelusuri dan mengelola semua file Anda, izinkan File Explorer mengakses semua file di perangkat ini.</string>
+    <string name="home_permission_grant">Izinkan akses</string>
+    <string name="home_folder_download">Unduhan</string>
+    <string name="home_folder_dcim">Kamera</string>
+    <string name="home_folder_pictures">Gambar</string>
+    <string name="home_folder_music">Musik</string>
+    <string name="home_folder_movies">Film</string>
+    <string name="home_folder_documents">Dokumen</string>
+
+    <!-- Browser -->
+    <string name="browser_view_options">Opsi tampilan</string>
+    <string name="browser_new_folder">Folder baru</string>
+    <string name="browser_new_file">File baru</string>
+    <string name="browser_empty">Folder ini kosong</string>
+    <string name="browser_error_not_found">Folder ini sudah tidak ada</string>
+    <string name="browser_error_volume_removed">Perangkat penyimpanan telah dilepas. Folder ini akan terbuka kembali saat terhubung.</string>
+    <string name="browser_error_access_denied">Folder ini tidak dapat dibuka</string>
+    <string name="browser_error_restricted_hint">Android membatasi akses ke folder data aplikasi lain.</string>
+    <string name="elevated_set_up">Buka dengan Shizuku atau root</string>
+    <string name="backup_title">Cadangkan dan pulihkan</string>
+    <string name="backup_summary">Setelan, koneksi, dan bookmark dalam satu file</string>
+    <string name="backup_intro">Cadangan menyimpan semua setelan, koneksi, bookmark, opsi tampilan tiap folder, dan aplikasi yang dipilih di “Buka dengan”. Cadangan dapat dipulihkan di perangkat ini atau perangkat lain.</string>
+    <string name="backup_save">Simpan cadangan</string>
+    <string name="backup_save_summary">Ke file pilihan Anda</string>
+    <string name="backup_restore">Pulihkan cadangan</string>
+    <string name="backup_restore_summary">Dari file cadangan</string>
+    <string name="backup_password_explained">Kata sandi koneksi dan akses PC hanya disimpan jika menggunakan kata sandi cadangan, lalu dienkripsi dengannya. Tanpa kata sandi, semuanya tidak disertakan.</string>
+    <string name="backup_password_optional">Kata sandi cadangan (opsional)</string>
+    <string name="backup_password_repeat">Ulangi kata sandi</string>
+    <string name="backup_password_mismatch">Kata sandi tidak cocok</string>
+    <string name="backup_save_action">Simpan</string>
+    <string name="backup_save_without_passwords">Simpan tanpa kata sandi</string>
+    <string name="backup_contents">Cadangan dari %1$s: %2$s, %3$s, %4$s, %5$s.</string>
+    <plurals name="backup_settings"><item quantity="other">%d setelan</item></plurals>
+    <plurals name="backup_connections"><item quantity="other">%d koneksi</item></plurals>
+    <plurals name="backup_bookmarks"><item quantity="other">%d bookmark</item></plurals>
+    <plurals name="backup_folder_views"><item quantity="other">%d opsi tampilan folder</item></plurals>
+    <string name="backup_restore_explained">Setelan akan diganti. Koneksi, bookmark, dan opsi tampilan folder akan ditambahkan; koneksi ke server dan akun yang sama akan diperbarui.</string>
+    <string name="backup_password_restore">Kata sandi cadangan</string>
+    <string name="backup_password_restore_hint">Kosongkan untuk memulihkan tanpa kata sandi</string>
+    <string name="backup_restore_action">Pulihkan</string>
+    <string name="backup_saved">Cadangan disimpan</string>
+    <string name="backup_restored">Cadangan dipulihkan</string>
+    <string name="backup_failed">Pencadangan gagal: %1$s</string>
+    <string name="elevated_title">Akses lanjutan</string>
+    <string name="elevated_summary">Folder data aplikasi lain melalui Shizuku atau root</string>
+    <string name="elevated_intro">Android membatasi semua aplikasi dari folder data aplikasi lain (Android/data dan Android/obb), termasuk pengelola file. Dengan Shizuku atau root, File Explorer dapat membukanya seperti folder biasa, begitu pula folder sistem yang tertutup bagi aplikasi.</string>
+    <string name="elevated_mode">Akses melalui</string>
+    <string name="elevated_mode_off">Nonaktif</string>
+    <string name="elevated_mode_off_summary">Hanya yang diizinkan Android untuk aplikasi</string>
+    <string name="elevated_mode_shizuku">Shizuku</string>
+    <string name="elevated_mode_shizuku_summary">Berfungsi tanpa root. Jalankan Shizuku dengan proses debug nirkabel (ulangi setiap kali ponsel dimulai ulang).</string>
+    <string name="elevated_mode_root">Root</string>
+    <string name="elevated_mode_root_summary">Untuk ponsel yang di-root (Magisk, KernelSU, …). Pengelola root harus mengizinkan File Explorer: sebagian meminta izin saat terhubung, sementara yang lain (seperti Magisk terbaru) hanya mengizinkan aplikasi yang sudah diaktifkan di sana sebelumnya.</string>
+    <string name="elevated_state_connecting">Menghubungkan…</string>
+    <string name="elevated_state_connected">Terhubung. Android/data dan Android/obb dapat dibuka seperti folder biasa.</string>
+    <string name="elevated_state_shizuku_missing">Shizuku belum terinstal.</string>
+    <string name="elevated_state_shizuku_stopped">Shizuku tidak berjalan. Jalankan di aplikasi Shizuku; File Explorer akan otomatis terhubung saat aktif.</string>
+    <string name="elevated_state_shizuku_permission">File Explorer memerlukan izin Shizuku.</string>
+    <string name="elevated_state_shizuku_denied">Izin Shizuku ditolak.</string>
+    <string name="elevated_state_no_root">Akses root tidak tersedia atau ditolak. Izinkan File Explorer di pengelola root Anda (di Magisk: tab Superuser), lalu coba lagi.</string>
+    <string name="elevated_state_failed">Tidak dapat terhubung: %1$s</string>
+    <string name="elevated_get_shizuku">Dapatkan Shizuku</string>
+    <string name="elevated_open_shizuku">Buka Shizuku</string>
+    <string name="elevated_grant">Berikan izin</string>
+    <string name="browser_error_generic">Tidak dapat memuat folder ini: %1$s</string>
+    <plurals name="browser_item_count">
+        <item quantity="other">%d item</item>
+    </plurals>
+    <plurals name="browser_selected_count">
+        <item quantity="other">%d dipilih</item>
+    </plurals>
+    <string name="browser_select_all">Pilih semua</string>
+    <string name="browser_select_invert">Balikkan pilihan</string>
+    <string name="browser_deselect_all">Batalkan semua pilihan</string>
+    <string name="browser_clear_selection">Hapus pilihan</string>
+    <string name="browser_name_label">Nama</string>
+    <string name="browser_name_invalid">Nama ini tidak diizinkan</string>
+    <string name="browser_delete_title">Hapus permanen?</string>
+    <plurals name="browser_delete_message">
+        <item quantity="other">%d item akan dihapus. Tindakan ini tidak dapat dibatalkan.</item>
+    </plurals>
+    <string name="browser_msg_already_exists">\"%1$s\" sudah ada</string>
+    <string name="browser_msg_failed">Operasi gagal: %1$s</string>
+    <string name="browser_no_app">Tidak ada aplikasi yang dapat membuka file ini</string>
+    <string name="browser_size_and_date">%1$s · %2$s</string>
+
+    <!-- View options -->
+    <string name="view_tab_global">Global</string>
+    <string name="view_tab_folder">Folder ini</string>
+    <string name="view_folder_follows_global">Folder ini menggunakan opsi global. Mengubah opsi di sini akan memberinya opsi tersendiri.</string>
+    <string name="view_folder_custom">Folder ini memiliki opsi tampilan sendiri.</string>
+    <string name="view_use_global">Gunakan global</string>
+    <string name="view_global_overridden_hint">Folder ini memiliki opsi sendiri, sehingga perubahan di sini tidak memengaruhinya.</string>
+    <string name="view_layout">Tata letak</string>
+    <string name="view_layout_list">Daftar</string>
+    <string name="view_layout_grid">Kisi</string>
+    <string name="view_layout_detailed">Detail</string>
+    <string name="view_sort_by">Urutkan menurut</string>
+    <string name="view_sort_name">Nama</string>
+    <string name="view_sort_date">Tanggal</string>
+    <string name="view_sort_size">Ukuran</string>
+    <string name="view_sort_type">Jenis</string>
+    <string name="view_order">Urutan</string>
+    <string name="view_order_ascending">Naik</string>
+    <string name="view_order_descending">Turun</string>
+    <string name="view_folders_first">Folder lebih dulu</string>
+    <string name="view_show_hidden">Tampilkan file tersembunyi</string>
+    <string name="view_show_thumbnails">Tampilkan thumbnail</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Setelan</string>
+    <string name="settings_search">Cari setelan</string>
+    <string name="settings_search_hint">Cari setelan</string>
+    <string name="settings_search_none">Setelan tidak ditemukan</string>
+    <string name="settings_search_location">%1$s › %2$s</string>
+    <string name="settings_section_appearance">Tampilan</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_system">Sistem</string>
+    <string name="settings_theme_light">Terang</string>
+    <string name="settings_theme_dark">Gelap</string>
+    <string name="settings_amoled">Tema gelap hitam pekat</string>
+    <string name="settings_amoled_summary">Gunakan latar belakang hitam di mode gelap (hemat daya pada layar OLED)</string>
+    <string name="settings_dynamic_color">Warna dinamis</string>
+    <string name="settings_dynamic_color_summary">Gunakan warna dari wallpaper Anda</string>
+    <string name="settings_language">Bahasa</string>
+    <string name="settings_language_summary">Ubah bahasa aplikasi di setelan sistem</string>
+    <string name="settings_section_browser">Penjelajah</string>
+    <string name="settings_default_view">Opsi tampilan default</string>
+    <string name="settings_default_view_summary">Digunakan oleh setiap folder tanpa opsi sendiri</string>
+    <string name="settings_view_sheet_tab">Opsi tampilan terbuka di</string>
+    <string name="settings_folder_overrides">Opsi tampilan folder</string>
+    <plurals name="settings_folder_overrides_summary">
+        <item quantity="other">%d folder memiliki opsi tampilan sendiri</item>
+    </plurals>
+    <string name="settings_back_behavior">Tombol kembali</string>
+    <string name="settings_back_history">Folder sebelumnya</string>
+    <string name="settings_back_parent">Folder induk</string>
+
+    <!-- Folder overrides -->
+    <string name="overrides_title">Opsi tampilan folder</string>
+    <string name="overrides_empty">Belum ada folder dengan opsi tampilan sendiri. Ubah opsi di tab \"Folder ini\" pada sebuah folder untuk membuatnya.</string>
+    <string name="overrides_reset_all">Reset semua</string>
+    <string name="overrides_reset_all_title">Reset semua folder?</string>
+    <string name="overrides_reset_all_message">Semua folder akan kembali menggunakan opsi tampilan global.</string>
+    <string name="overrides_reset_one">Gunakan opsi global</string>
+    <string name="overrides_summary_hidden">file tersembunyi ditampilkan</string>
+    <string name="overrides_summary_separator">" · "</string>
+
+    <!-- Common (M3) -->
+    <string name="action_copy">Salin</string>
+    <string name="action_move">Pindahkan</string>
+    <string name="action_paste">Tempel di sini</string>
+    <string name="action_share">Bagikan</string>
+    <string name="action_open_with">Buka dengan</string>
+    <string name="action_open_as">Buka sebagai</string>
+    <string name="action_properties">Properti</string>
+    <string name="action_bookmark">Tambahkan bookmark</string>
+    <string name="action_remove_bookmark">Hapus bookmark</string>
+    <string name="action_add_to_home">Tambahkan ke layar utama</string>
+    <string name="action_search">Cari</string>
+    <string name="action_restore">Pulihkan</string>
+    <string name="action_undo">Urungkan</string>
+    <string name="action_pause">Jeda</string>
+    <string name="action_resume">Lanjutkan</string>
+    <string name="action_dismiss">Tutup</string>
+
+    <!-- Operations -->
+    <string name="ops_panel_title">Operasi</string>
+    <string name="ops_clear_finished">Bersihkan yang selesai</string>
+    <string name="ops_cancel_all">Batalkan semua</string>
+    <string name="ops_pause_all">Jeda semua</string>
+    <plurals name="batch_rename_title">
+        <item quantity="other">Ganti nama %d item</item>
+    </plurals>
+    <string name="batch_rename_hint">Masukkan teks yang dicari, penggantinya, atau keduanya. Kolom “Cari” yang kosong mewakili seluruh nama.</string>
+    <string name="batch_rename_find">Cari</string>
+    <string name="batch_rename_find_hint">Kosong: seluruh nama</string>
+    <string name="batch_rename_replace">Ganti dengan</string>
+    <string name="batch_rename_replace_hint">{n} menyisipkan angka (1, 2, 3, …)</string>
+    <string name="batch_rename_replace_hint_regex">{n} menyisipkan angka, $1 grup pertama</string>
+    <string name="batch_rename_regex">Ekspresi reguler</string>
+    <string name="batch_rename_match_case">Cocokkan huruf besar/kecil</string>
+    <string name="batch_rename_include_extension">Sertakan ekstensi</string>
+    <string name="batch_rename_bad_pattern">Ekspresi reguler tidak valid (atau pengganti memakai grup yang tidak ada)</string>
+    <string name="batch_rename_unchanged">Tidak berubah</string>
+    <string name="batch_rename_problem_invalid">Nama tidak valid</string>
+    <string name="batch_rename_problem_duplicate">Item lain mendapat nama yang sama</string>
+    <string name="batch_rename_problem_exists">File dengan nama ini sudah ada</string>
+    <plurals name="batch_rename_changes">
+        <item quantity="other">%d item akan diganti namanya</item>
+    </plurals>
+    <plurals name="batch_rename_problems">
+        <item quantity="other">%d nama tidak dapat digunakan</item>
+    </plurals>
+    <plurals name="msg_rename_failed">
+        <item quantity="other">Tidak dapat mengganti nama %1$d item: %2$s</item>
+    </plurals>
+    <string name="ops_resume_all">Lanjutkan semua</string>
+    <string name="ops_indicator">Operasi file</string>
+    <string name="ops_to_folder">ke %1$s</string>
+    <plurals name="ops_copy"><item quantity="other">Menyalin %d item</item></plurals>
+    <plurals name="ops_copy_done"><item quantity="other">%d item disalin</item></plurals>
+    <plurals name="ops_move"><item quantity="other">Memindahkan %d item</item></plurals>
+    <plurals name="ops_move_done"><item quantity="other">%d item dipindahkan</item></plurals>
+    <plurals name="ops_delete"><item quantity="other">Menghapus %d item</item></plurals>
+    <plurals name="ops_delete_done"><item quantity="other">%d item dihapus</item></plurals>
+    <plurals name="ops_trash"><item quantity="other">Memindahkan %d item ke Sampah</item></plurals>
+    <plurals name="ops_trash_done"><item quantity="other">%d item dipindahkan ke Sampah</item></plurals>
+    <plurals name="ops_restore"><item quantity="other">Memulihkan %d item</item></plurals>
+    <plurals name="ops_restore_done"><item quantity="other">%d item dipulihkan</item></plurals>
+    <plurals name="ops_purge"><item quantity="other">Menghapus %d item dari Sampah</item></plurals>
+    <plurals name="ops_purge_done"><item quantity="other">%d item dihapus dari Sampah</item></plurals>
+    <string name="ops_status_queued">Menunggu operasi lain</string>
+    <string name="ops_status_scanning">Menyiapkan…</string>
+    <string name="ops_status_paused">Dijeda</string>
+    <string name="ops_status_waiting">Menunggu keputusan Anda</string>
+    <string name="ops_status_cancelled">Dibatalkan</string>
+    <string name="ops_status_done">Selesai</string>
+    <string name="ops_error_no_space">Ruang tidak cukup: perlu %1$s, tersedia %2$s</string>
+    <string name="ops_error_file_too_large">%1$s terlalu besar untuk drive ini: FAT32 tidak dapat menyimpan file 4 GB atau lebih. Format drive sebagai exFAT untuk menyimpan file yang lebih besar.</string>
+    <plurals name="ops_status_errors"><item quantity="other">Selesai dengan %d kesalahan</item></plurals>
+    <plurals name="ops_status_skipped"><item quantity="other">Selesai, %d dilewati</item></plurals>
+    <string name="ops_progress_bytes">%1$s dari %2$s</string>
+    <plurals name="ops_progress_items"><item quantity="other">%1$d dari %2$d item</item></plurals>
+    <string name="ops_speed">%1$s/dtk</string>
+    <string name="ops_eta">%1$s lagi</string>
+    <string name="ops_channel_progress">Operasi file</string>
+    <string name="ops_channel_done">Operasi file selesai</string>
+    <plurals name="ops_notification_multiple"><item quantity="other">%d operasi berjalan</item></plurals>
+    <string name="ops_timeout_title">Operasi file dijeda</string>
+    <string name="ops_timeout_text">Android membatasi durasi transfer di latar belakang. Buka aplikasi untuk melanjutkan.</string>
+    <string name="ops_no_operations">Tidak ada operasi</string>
+
+    <!-- Conflicts -->
+    <string name="conflict_title">Sudah ada</string>
+    <string name="conflict_message">\"%1$s\" sudah ada di %2$s.</string>
+    <string name="conflict_folder_message">Folder bernama \"%1$s\" sudah ada di %2$s.</string>
+    <string name="conflict_replace">Ganti</string>
+    <string name="conflict_keep_both">Simpan keduanya</string>
+    <string name="conflict_skip">Lewati</string>
+    <string name="conflict_apply_all">Terapkan untuk semua konflik</string>
+    <string name="conflict_cancel_operation">Batalkan operasi</string>
+
+    <!-- Clipboard -->
+    <plurals name="clipboard_copy"><item quantity="other">%d item untuk disalin</item></plurals>
+    <plurals name="clipboard_move"><item quantity="other">%d item untuk dipindahkan</item></plurals>
+
+    <!-- Delete -->
+    <string name="delete_trash_title">Pindahkan ke Sampah?</string>
+    <plurals name="delete_trash_message"><item quantity="other">%d item akan dipindahkan ke Sampah.</item></plurals>
+    <string name="delete_permanently">Hapus permanen</string>
+    <plurals name="msg_queued"><item quantity="other">%d file ditambahkan ke antrean</item></plurals>
+    <plurals name="msg_trashed"><item quantity="other">%d item dipindahkan ke Sampah</item></plurals>
+
+    <!-- Recycle bin -->
+    <string name="trash_title">Sampah</string>
+    <string name="trash_empty">Sampah kosong</string>
+    <string name="trash_empty_action">Kosongkan Sampah</string>
+    <string name="trash_empty_title">Kosongkan Sampah?</string>
+    <plurals name="trash_empty_message"><item quantity="other">%d item akan dihapus secara permanen.</item></plurals>
+    <string name="trash_restore_all">Pulihkan semua</string>
+    <string name="trash_delete_message">“%1$s” akan dihapus secara permanen.</string>
+    <string name="trash_deleted_at">Dihapus %1$s</string>
+    <string name="trash_from">Dari %1$s</string>
+
+    <!-- Properties -->
+    <string name="props_location">Lokasi</string>
+    <string name="props_type">Jenis</string>
+    <string name="props_type_folder">Folder</string>
+    <string name="props_size">Ukuran</string>
+    <string name="props_size_exact">%1$s (%2$s byte)</string>
+    <string name="props_contents">Isi</string>
+    <string name="props_contents_value">%1$s, %2$s</string>
+    <plurals name="props_files"><item quantity="other">%d file</item></plurals>
+    <plurals name="props_folders"><item quantity="other">%d folder</item></plurals>
+    <string name="props_modified">Diubah</string>
+    <string name="props_access">Akses</string>
+    <string name="props_file_system">Sistem file</string>
+    <string name="props_access_rw">Baca dan tulis</string>
+    <string name="props_access_ro">Hanya baca</string>
+    <string name="props_calculating">Menghitung…</string>
+    <string name="photo_details">Detail foto</string>
+    <string name="photo_dimensions">Dimensi</string>
+    <string name="photo_taken">Diambil</string>
+    <string name="photo_camera">Kamera</string>
+    <string name="photo_lens">Lensa</string>
+    <string name="photo_exposure">Eksposur</string>
+    <string name="photo_aperture">Bukaan</string>
+    <string name="photo_iso">ISO</string>
+    <string name="photo_focal_length">Panjang fokus</string>
+    <string name="photo_flash">Lampu kilat</string>
+    <string name="photo_location">Lokasi</string>
+    <string name="props_checksums">Checksum</string>
+    <string name="props_calculate">Hitung</string>
+    <plurals name="props_selected"><item quantity="other">%d item</item></plurals>
+    <string name="props_copied">Disalin ke papan klip</string>
+
+    <!-- Search -->
+    <string name="search_in_contents">Isi</string>
+    <string name="search_hint_contents">Teks di dalam file di %1$s</string>
+    <string name="search_match_line">Baris %1$d: %2$s</string>
+    <string name="search_hint">Cari di %1$s</string>
+    <string name="search_searching">Mencari…</string>
+    <plurals name="search_results"><item quantity="other">%d hasil</item></plurals>
+    <string name="search_no_results">Tidak ada hasil</string>
+    <string name="search_filter_all">Semua</string>
+    <string name="search_filter_folders">Folder</string>
+    <string name="search_filter_images">Gambar</string>
+    <string name="search_filter_videos">Video</string>
+    <string name="search_filter_audio">Audio</string>
+    <string name="search_filter_documents">Dokumen</string>
+    <string name="search_filter_archives">Arsip</string>
+    <string name="search_filter_apks">APK</string>
+
+    <!-- Open with -->
+    <string name="open_with_title">Buka dengan</string>
+    <string name="open_with_always">Selalu gunakan untuk %1$s</string>
+    <string name="open_with_no_apps">Tidak ada aplikasi yang dapat membuka file ini</string>
+    <string name="open_as_text">Teks</string>
+    <string name="open_as_image">Gambar</string>
+    <string name="open_as_audio">Audio</string>
+    <string name="open_as_video">Video</string>
+    <string name="open_as_other">Lainnya</string>
+
+    <!-- Bookmarks / shortcuts -->
+    <string name="home_section_bookmarks">Bookmark</string>
+    <string name="home_recycle_bin">Sampah</string>
+    <string name="msg_bookmark_added">Bookmark ditambahkan</string>
+    <string name="msg_bookmark_removed">Bookmark dihapus</string>
+    <string name="msg_shortcut_unsupported">Peluncur Anda tidak mendukung pintasan</string>
+
+    <!-- Settings (M3) -->
+    <string name="settings_section_operations">Operasi file</string>
+    <string name="settings_use_recycle_bin">Gunakan Sampah</string>
+    <string name="settings_use_recycle_bin_summary">File yang dihapus di perangkat ini dipindahkan ke Sampah terlebih dahulu</string>
+    <string name="settings_confirm_delete">Konfirmasi sebelum menghapus</string>
+    <string name="settings_trash_max_age">Kosongkan Sampah setelah</string>
+    <string name="settings_trash_keep_forever">Tidak pernah</string>
+    <plurals name="settings_trash_days">
+        <item quantity="other">%d hari</item>
+    </plurals>
+    <string name="settings_trash_max_size">Ukuran maksimum Sampah</string>
+    <string name="settings_size_no_limit">Tanpa batas</string>
+    <string name="settings_size_limit">Batasi ukuran</string>
+    <string name="settings_size_label">Ukuran</string>
+    <string name="unit_mib">MiB</string>
+    <string name="unit_gib">GiB</string>
+    <string name="unit_milliseconds">%1$s ms</string>
+    <string name="unit_seconds_short">%1$s dtk</string>
+    <string name="unit_minutes_short">%1$s mnt</string>
+    <string name="settings_time_limit_value_summary">%1$s · %2$s</string>
+    <string name="settings_time_limit_millis">Milidetik</string>
+    <string name="settings_time_limit_range">Dari %1$s hingga %2$s</string>
+    <string name="settings_progress_display">Saat operasi dimulai</string>
+    <string name="settings_progress_minimized">Indikator kecil, lanjut menelusuri</string>
+    <string name="settings_progress_panel">Buka panel operasi</string>
+    <string name="settings_conflict_default">Saat file sudah ada</string>
+    <string name="settings_conflict_ask">Tanya</string>
+    <string name="settings_conflict_skip">Lewati</string>
+    <string name="settings_conflict_replace">Ganti</string>
+    <string name="settings_conflict_keep_both">Simpan keduanya</string>
+    <string name="settings_section_open_with">Buka dengan</string>
+    <string name="settings_open_with_ranking">Urutan aplikasi</string>
+    <string name="settings_ranking_most_used">Paling sering digunakan</string>
+    <string name="settings_ranking_last_used">Baru digunakan</string>
+    <string name="settings_ranking_alphabetical">Abjad</string>
+    <string name="settings_system_chooser">Gunakan pemilih aplikasi sistem</string>
+    <string name="settings_system_chooser_summary">Bukan daftar milik File Explorer</string>
+    <string name="settings_default_apps">Aplikasi default</string>
+    <plurals name="settings_default_apps_summary"><item quantity="other">%d jenis file terbuka tanpa bertanya</item></plurals>
+    <string name="default_apps_empty">Belum ada default. Aktifkan \"Selalu gunakan\" di daftar Buka dengan untuk menambahkannya.</string>
+
+    <!-- Viewers (M4) -->
+    <string name="action_close">Tutup</string>
+    <string name="image_rotate_left">Putar ke kiri</string>
+    <string name="image_rotate_right">Putar ke kanan</string>
+    <string name="image_set_as">Tetapkan sebagai…</string>
+    <string name="download_cancelled">Unduhan dibatalkan</string>
+    <string name="fetch_failed">Tidak dapat mengambil file: %1$s</string>
+    <string name="image_rotate_failed">Tidak dapat memutar: %1$s</string>
+    <string name="image_position">%1$d dari %2$d</string>
+    <string name="settings_section_viewers">Penampil</string>
+    <string name="settings_section_opening">Membuka file</string>
+    <string name="settings_section_cache">Cache</string>
+    <string name="settings_cache_summary">Salinan file yang dibuka dari berbagi jaringan dan arsip</string>
+    <string name="settings_section_timings">Batas waktu dan jeda</string>
+    <string name="settings_timings_summary">Batas waktu jaringan, pemindaian jaringan, pemutar</string>
+    <string name="settings_timings_section_network">Jaringan</string>
+    <string name="settings_timings_section_player">Pemutar</string>
+    <string name="settings_timing_network_connect">Batas waktu koneksi</string>
+    <string name="settings_timing_network_connect_summary">Berapa lama mencoba menghubungi server (FTP, SFTP, WebDAV)</string>
+    <string name="settings_timing_network_response">Batas waktu respons</string>
+    <string name="settings_timing_network_response_summary">Berapa lama menunggu server menjawab atau mengirim data lanjutan</string>
+    <string name="settings_timing_network_idle">Pertahankan koneksi tak terpakai</string>
+    <string name="settings_timing_network_idle_summary">Berapa lama koneksi tetap terbuka untuk permintaan berikutnya (FTP, SMB, SFTP)</string>
+    <string name="settings_timing_scan_probe">Pemindaian jaringan: tunggu per perangkat</string>
+    <string name="settings_timing_scan_probe_summary">Lebih lama menemukan perangkat lambat, lebih singkat selesai lebih cepat</string>
+    <string name="settings_timing_scan_listen">Pemindaian jaringan: dengarkan pengumuman</string>
+    <string name="settings_timing_scan_listen_summary">Berapa lama menunggu server yang mengumumkan keberadaannya</string>
+    <string name="settings_timing_controls_hide">Sembunyikan kontrol video setelah</string>
+    <string name="settings_timing_controls_hide_summary">Tanpa sentuhan saat video diputar</string>
+    <string name="settings_timing_sleep_fade">Pelemahan suara timer tidur</string>
+    <string name="settings_timing_sleep_fade_summary">Volume diturunkan perlahan selama waktu ini sebelum pemutaran berhenti</string>
+    <string name="settings_timing_resume_min">Ingat posisi setelah</string>
+    <string name="settings_timing_resume_min_summary">File yang diputar kurang dari ini dimulai dari awal lagi nanti</string>
+    <string name="settings_timing_resume_end">Anggap selesai jika tersisa</string>
+    <string name="settings_timing_resume_end_summary">File yang berhenti sedekat ini dari akhir dimulai dari awal lagi nanti</string>
+    <string name="settings_cache_intro">File dari berbagi jaringan dan arsip disalin ke ponsel agar aplikasi lain dan penampil dapat membukanya. Salinan ini dihapus otomatis sesuai aturan di bawah.</string>
+    <string name="settings_cache_usage">Digunakan</string>
+    <string name="settings_cache_clear">Bersihkan sekarang</string>
+    <string name="settings_section_cache_cleanup">Pembersihan otomatis</string>
+    <string name="settings_cache_max_age">Hapus salinan yang tak dipakai selama</string>
+    <string name="settings_cache_keep">Pertahankan</string>
+    <plurals name="settings_cache_hours">
+        <item quantity="other">%d jam</item>
+    </plurals>
+    <string name="settings_cache_max_size">Ukuran maksimum cache</string>
+    <string name="settings_opening_summary">Penampil, arsip, dan pemilih aplikasi</string>
+    <string name="settings_appearance_summary">Tema, warna, satuan ukuran, dan bahasa</string>
+    <string name="settings_browser_summary">Opsi tampilan, jumlah item, dan tombol kembali</string>
+    <string name="settings_operations_summary">Sampah, file yang sudah ada, dan progres</string>
+    <string name="settings_server_summary">Server FTP dan web untuk komputer Anda</string>
+    <string name="settings_section_view">Tampilan</string>
+    <string name="settings_size_units">Satuan ukuran</string>
+    <string name="settings_size_units_binary">Biner: KiB, MiB, GiB (1 KiB = 1024 byte)</string>
+    <string name="settings_size_units_decimal">Desimal: kB, MB, GB (1 kB = 1000 byte)</string>
+    <string name="settings_dim_hidden">Redupkan file tersembunyi</string>
+    <string name="settings_dim_hidden_summary">File dan folder yang diawali titik ditampilkan lebih pudar saat terlihat</string>
+    <string name="settings_section_navigation">Navigasi</string>
+    <string name="settings_section_deleting">Menghapus</string>
+    <string name="settings_section_copy_move">Menyalin dan memindahkan</string>
+    <string name="settings_viewer_images">Penampil gambar bawaan</string>
+    <string name="settings_viewer_images_summary">Geser untuk melihat gambar-gambar di dalam folder</string>
+    <string name="settings_viewer_player">Pemutar media bawaan</string>
+    <string name="settings_viewer_player_summary">Putar audio dan video dengan File Explorer</string>
+    <string name="settings_viewer_text">Editor teks bawaan</string>
+    <string name="settings_viewer_pdf">Penampil PDF bawaan</string>
+    <string name="settings_viewer_pdf_summary">Buka dokumen PDF di File Explorer</string>
+    <string name="viewer_pdf">Penampil PDF</string>
+    <string name="settings_viewer_pdf_position">Buka ulang PDF di posisi terakhir</string>
+    <string name="settings_viewer_pdf_position_summary">Ingat halaman dan pembesaran tiap dokumen</string>
+    <string name="pdf_go_to_page">Buka halaman</string>
+    <string name="pdf_search">Cari di dokumen</string>
+    <string name="pdf_search_hint">Temukan di dokumen</string>
+    <string name="pdf_search_previous">Hasil sebelumnya</string>
+    <string name="pdf_search_next">Hasil berikutnya</string>
+    <string name="pdf_search_count">%1$d / %2$d</string>
+    <string name="pdf_search_none">Tidak ada hasil</string>
+    <string name="pdf_contents">Daftar isi</string>
+    <string name="pdf_contents_page">hal. %1$d</string>
+    <string name="pdf_pages">Halaman</string>
+    <string name="pdf_page_number">Halaman %1$d</string>
+    <string name="pdf_select_page">Pilih halaman</string>
+    <string name="pdf_scroll_handle">Seret untuk berpindah halaman</string>
+    <string name="pdf_expand">Luaskan</string>
+    <string name="pdf_collapse">Ciutkan</string>
+    <string name="pdf_link_failed">Tidak ada aplikasi yang dapat membuka tautan ini</string>
+    <string name="pdf_go">Buka</string>
+    <string name="pdf_page_range">Halaman (1–%1$d)</string>
+    <string name="pdf_page_of">%1$d / %2$d</string>
+    <string name="pdf_failed">Dokumen tidak dapat ditampilkan: %1$s</string>
+    <string name="pdf_protected">Dokumen ini dilindungi kata sandi.</string>
+    <string name="pdf_password_title">Kata sandi untuk dokumen ini</string>
+    <string name="pdf_protected_unsupported">Dokumen ini dilindungi kata sandi, yang tidak dapat dibuka di sini pada Android sebelum versi 15. Aplikasi lain mungkin bisa membukanya.</string>
+    <string name="settings_viewer_text_summary">Buka file teks dan kode di editor File Explorer</string>
+    <string name="settings_viewer_archives">Telusuri arsip</string>
+    <string name="settings_viewer_archives_summary">Buka file zip, 7z, tar, dan rar seperti folder</string>
+    <string name="action_show">Tampilkan</string>
+    <string name="settings_two_panes">Dua panel di layar lebar</string>
+    <string name="settings_two_panes_summary">Tampilkan dua folder berdampingan di tablet, ponsel lipat, dan ponsel dalam mode lanskap</string>
+    <string name="action_copy_to_other_pane">Salin ke panel lain</string>
+    <string name="action_move_to_other_pane">Pindahkan ke panel lain</string>
+    <string name="apps_title">Aplikasi</string>
+    <string name="apps_subtitle">Aplikasi terinstal, simpan APK</string>
+    <string name="apps_search_hint">Cari aplikasi</string>
+    <string name="apps_sort">Urutkan</string>
+    <string name="apps_sort_name">Nama</string>
+    <string name="apps_sort_size">Ukuran</string>
+    <string name="apps_sort_installed">Diinstal</string>
+    <string name="apps_sort_updated">Terakhir diperbarui</string>
+    <string name="apps_filter_user">Aplikasi terinstal</string>
+    <string name="apps_filter_system">Aplikasi sistem</string>
+    <string name="apps_filter_all">Semua</string>
+    <string name="apps_none">Tidak ada aplikasi</string>
+    <string name="apps_disabled">Dinonaktifkan</string>
+    <string name="apps_save_apk">Simpan APK</string>
+    <string name="apps_share_apk">Bagikan APK</string>
+    <string name="apps_browse_apk">Telusuri isi APK</string>
+    <string name="apps_data_folder">Folder data</string>
+    <string name="apps_private_data">Data pribadi</string>
+    <string name="apps_install_advanced">Instalasi lanjutan</string>
+    <string name="apps_install_advanced_hint">Menginstal melalui akses lanjutan, tanpa konfirmasi Android.</string>
+    <string name="apps_install_no_access">Akses lanjutan tidak terhubung.</string>
+    <string name="apps_as_system">Instal sebagai aplikasi sistem</string>
+    <string name="apps_as_system_hint">Membuat modul Magisk yang menambahkan aplikasi ke sistem. Akan muncul setelah mulai ulang; menghapus modul di Magisk akan membatalkannya.</string>
+    <string name="apps_system_added">Mulai ulang untuk menyelesaikan</string>
+    <string name="apps_system_added_text">%1$s akan menjadi aplikasi sistem pada mulai ulang berikutnya. Untuk membatalkannya, hapus modulnya di aplikasi Magisk.</string>
+    <string name="apps_remove_system">Hapus instalasi aplikasi sistem</string>
+    <string name="apps_remove_system_title">Hapus instalasi %1$s?</string>
+    <string name="apps_remove_system_text">Aplikasi hanya dihapus untuk Anda; datanya tetap ada, dan Anda dapat mengembalikannya di \"Aplikasi sistem yang dihapus\" pada daftar aplikasi. Menghapus komponen sistem dapat menyebabkan kerusakan.</string>
+    <string name="apps_remove_system_confirm">Hapus instalasi</string>
+    <string name="apps_remove_system_failed">Tidak dapat menghapus instalasi %1$s</string>
+    <string name="apps_remove_from_system">Hapus dari sistem (root)</string>
+    <string name="apps_remove_from_system_text">Modul Magisk menyembunyikan aplikasi dari sistem untuk semua pengguna setelah mulai ulang. Memulihkannya atau menghapus modul akan mengembalikannya. Menghapus aplikasi yang salah dapat membuat ponsel gagal menyala: mode aman Magisk menonaktifkan modul kembali.</string>
+    <string name="apps_system_removed_text">%1$s akan hilang setelah mulai ulang berikutnya.</string>
+    <string name="apps_removed_from_system">Dihapus dari sistem</string>
+    <string name="apps_restart_to_restore">Akan kembali pada mulai ulang berikutnya.</string>
+    <string name="apps_removed_title">Aplikasi sistem yang dihapus</string>
+    <string name="apps_removed_hint">Memulihkan akan mengembalikan aplikasi.</string>
+    <string name="apps_removed_none">Tidak ada aplikasi sistem yang dihapus.</string>
+    <string name="apps_restore">Pulihkan</string>
+    <string name="apps_restore_failed">Tidak dapat memulihkan %1$s</string>
+    <string name="apps_installing">Menginstal %1$s…</string>
+    <string name="apps_installed">%1$s telah diinstal</string>
+    <string name="apps_install_failed">Tidak dapat menginstal %1$s</string>
+    <string name="apps_bundle_variants">Paket ini dibuat untuk beberapa versi Android sekaligus, sehingga tidak dapat diinstal di sini.</string>
+    <string name="apps_bundle_processor">Paket ini hanya berisi kode untuk prosesor lain, bukan perangkat ini.</string>
+    <string name="elevated_install">Menginstal aplikasi</string>
+    <string name="elevated_install_silent">Instal tanpa bertanya</string>
+    <string name="elevated_install_silent_summary">APK yang Anda instal di sini langsung diinstal melalui akses lanjutan, tanpa konfirmasi Android</string>
+    <string name="elevated_install_downgrade">Izinkan penurunan versi</string>
+    <string name="elevated_install_downgrade_summary">Ganti aplikasi dengan versi yang lebih lama. Biasanya memerlukan root.</string>
+    <string name="elevated_install_test">Izinkan build pengujian</string>
+    <string name="elevated_install_test_summary">Instal APK yang ditandai khusus untuk pengujian</string>
+    <string name="elevated_install_permissions">Berikan semua izin</string>
+    <string name="elevated_install_permissions_summary">Aplikasi yang diinstal mendapat semua izin yang dimintanya saat berjalan</string>
+    <string name="elevated_install_old">Izinkan aplikasi sangat lama</string>
+    <string name="elevated_install_old_summary">Instal aplikasi yang diblokir Android karena dibuat untuk versi lama</string>
+    <string name="apps_store_page">Halaman toko</string>
+    <string name="apps_uninstall">Hapus instalasi</string>
+    <string name="apps_uninstall_updates">Hapus pembaruan</string>
+    <string name="apps_system_info">Info aplikasi</string>
+    <string name="apps_save_folder">Simpan APK ke</string>
+    <string name="apps_save_folder_hint">Folder di penyimpanan internal (atau jalur lengkap diawali /)</string>
+    <plurals name="apps_saving">
+        <item quantity="other">Menyimpan %1$d aplikasi ke %2$s</item>
+    </plurals>
+    <string name="apps_usage_access_title">Ukuran data dan cache</string>
+    <string name="apps_usage_access_summary">Android hanya menampilkan ukuran data aplikasi lain jika akses penggunaan diizinkan. Tanpa itu, hanya ukuran APK yang ditampilkan.</string>
+    <string name="apps_usage_access_allow">Izinkan</string>
+    <string name="apps_not_installed">Aplikasi ini sudah tidak terinstal.</string>
+    <string name="apps_size_total">Total</string>
+    <string name="apps_size_app">Aplikasi</string>
+    <string name="apps_size_data">Data</string>
+    <string name="apps_size_cache">Cache</string>
+    <string name="apps_size_apk">Ukuran APK</string>
+    <string name="apps_split_apks">File APK (split)</string>
+    <string name="apps_installed_on">Diinstal</string>
+    <string name="apps_updated_on">Diperbarui</string>
+    <string name="apps_installer">Diinstal oleh</string>
+    <string name="apps_min_android">Memerlukan minimal</string>
+    <string name="apps_target_android">Dibuat untuk</string>
+    <string name="apps_kind">Jenis</string>
+    <string name="apps_kind_user">Aplikasi terinstal</string>
+    <string name="apps_kind_system">Aplikasi sistem</string>
+    <string name="apps_kind_updated_system">Aplikasi sistem, diperbarui</string>
+    <string name="apps_android_version">Android %1$s (API %2$d)</string>
+    <string name="apps_api_level">API %1$d</string>
+    <plurals name="apps_permissions">
+        <item quantity="other">%d izin</item>
+    </plurals>
+    <string name="apps_permission_granted">Diizinkan</string>
+    <string name="apps_permission_denied">Tidak diizinkan</string>
+    <string name="apps_apk_invalid">Ini bukan file APK yang dapat dibaca Android.</string>
+    <string name="apps_apk_not_installed">Belum terinstal</string>
+    <string name="apps_apk_same_version">Versi ini sudah terinstal</string>
+    <string name="apps_apk_update">Lebih baru dari versi terinstal %1$s</string>
+    <string name="apps_apk_older">Lebih lama dari versi terinstal %1$s</string>
+    <string name="apps_install">Instal</string>
+    <string name="apps_update">Perbarui</string>
+    <string name="apps_reinstall">Instal lagi</string>
+    <string name="apps_installed_app">Aplikasi terinstal</string>
+    <string name="settings_viewer_apk">Saat mengetuk APK</string>
+    <string name="settings_apk_details">Tampilkan detailnya dulu</string>
+    <string name="settings_apk_install">Buka penginstal sistem</string>
+    <string name="settings_apk_open_with">Tanyakan aplikasi untuk membukanya</string>
+
+    <!-- Library -->
+    <string name="home_section_library">Pustaka</string>
+    <string name="library_images">Gambar</string>
+    <string name="library_audio">Audio</string>
+    <string name="library_videos">Video</string>
+    <string name="library_documents">Dokumen</string>
+    <string name="library_apks">APK</string>
+    <string name="library_archives">Arsip</string>
+    <string name="library_recent">Terbaru</string>
+
+    <!-- Archives -->
+    <string name="action_extract">Ekstrak</string>
+    <string name="action_extract_dots">Ekstrak…</string>
+    <string name="action_extract_all">Ekstrak semua…</string>
+    <string name="action_compress">Kompres</string>
+    <string name="action_compress_dots">Kompres…</string>
+    <string name="action_browse_archive">Telusuri isi</string>
+    <string name="action_play">Putar</string>
+    <string name="action_play_next">Putar berikutnya</string>
+    <string name="action_add_to_queue">Tambahkan ke antrean</string>
+    <string name="archive_extract_title">Ekstrak arsip</string>
+    <string name="archive_extract_destination">Tujuan: %1$s</string>
+    <string name="archive_extract_into_folder">Ke folder baru \"%1$s\"</string>
+    <string name="archive_extract_here">Langsung di sini, tanpa folder baru</string>
+    <string name="archive_compress_title">Kompres</string>
+    <string name="archive_compress_encrypt">Lindungi dengan kata sandi</string>
+    <string name="archive_compress_encrypt_hint">AES-256. Nama file tetap terbaca.</string>
+    <string name="archive_compress_format">Format</string>
+    <string name="archive_compress_level">Kompresi</string>
+    <string name="archive_compress_no_password">Hanya arsip zip yang dapat diberi kata sandi.</string>
+    <string name="archive_format_zip">ZIP (.zip)</string>
+    <string name="archive_format_7z">7-Zip (.7z)</string>
+    <string name="archive_format_tar">TAR, tanpa kompresi (.tar)</string>
+    <string name="archive_format_tar_gz">TAR + gzip (.tar.gz)</string>
+    <string name="archive_format_tar_bz2">TAR + bzip2 (.tar.bz2)</string>
+    <string name="archive_format_tar_xz">TAR + xz (.tar.xz)</string>
+    <string name="archive_level_store">Simpan saja (tanpa kompresi)</string>
+    <string name="archive_level_fastest">Tercepat</string>
+    <string name="archive_level_fast">Cepat</string>
+    <string name="archive_level_normal">Normal</string>
+    <string name="archive_level_maximum">Maksimum</string>
+    <string name="settings_section_compress">Kompresi</string>
+    <string name="settings_compress_format">Format arsip default</string>
+    <string name="settings_compress_level">Kompresi default</string>
+    <string name="archive_password_title">Kata sandi diperlukan</string>
+    <string name="archive_password">Kata sandi</string>
+    <string name="archive_password_show">Tampilkan kata sandi</string>
+    <string name="archive_password_hide">Sembunyikan kata sandi</string>
+    <string name="archive_password_wrong">Kata sandi salah</string>
+    <string name="archive_unlock">Buka kunci</string>
+    <string name="archive_locked">Arsip ini dilindungi kata sandi.</string>
+    <string name="archive_enter_password">Masukkan kata sandi</string>
+    <string name="archive_unsupported">Arsip ini tidak dapat dibuka. Arsip RAR5 belum didukung.</string>
+    <string name="ops_extract">Mengekstrak %1$s</string>
+    <string name="ops_extract_done">%1$s diekstrak</string>
+    <plurals name="ops_compress">
+        <item quantity="other">Mengompres %d item</item>
+    </plurals>
+    <plurals name="ops_compress_done">
+        <item quantity="other">%d item dikompres</item>
+    </plurals>
+
+    <!-- Picker / Save to -->
+    <string name="external_pick_file">Pilih file</string>
+    <string name="external_pick_files">Pilih file</string>
+    <string name="external_select">Pilih</string>
+    <string name="external_no_matching">Tidak ada file dengan jenis yang diminta di sini</string>
+    <string name="external_pick_failed">File ini tidak dapat diserahkan</string>
+    <string name="external_save_label">Simpan ke File Explorer</string>
+    <string name="external_save_to">Simpan ke</string>
+    <string name="external_save_here">Simpan di sini</string>
+    <plurals name="external_save_count">
+        <item quantity="other">%d file untuk disimpan</item>
+    </plurals>
+    <string name="external_save_read_only">File tidak dapat disimpan di sini</string>
+    <string name="external_saving_to">Menyimpan ke %1$s</string>
+    <string name="external_saved">Disimpan</string>
+    <string name="external_save_failed">Tidak dapat menyimpan</string>
+    <string name="external_shared_text_name">Teks dibagikan</string>
+    <plurals name="ops_import">
+        <item quantity="other">Menyimpan %d file</item>
+    </plurals>
+    <plurals name="ops_import_done">
+        <item quantity="other">%d file disimpan</item>
+    </plurals>
+
+    <!-- Player -->
+    <string name="player_play">Putar</string>
+    <string name="player_pause">Jeda</string>
+    <string name="player_next">Berikutnya</string>
+    <string name="player_previous">Sebelumnya</string>
+    <plurals name="player_rewind">
+        <item quantity="other">Mundur %d detik</item>
+    </plurals>
+    <plurals name="player_forward">
+        <item quantity="other">Maju %d detik</item>
+    </plurals>
+    <string name="player_close">Hentikan pemutaran</string>
+    <string name="player_queue">Antrean</string>
+    <string name="player_queue_remove">Hapus dari antrean</string>
+    <string name="player_queue_reorder">Seret untuk mengurutkan ulang</string>
+    <string name="player_tracks">Audio dan subtitel</string>
+    <string name="player_tracks_audio">Audio</string>
+    <string name="player_tracks_subtitles">Subtitel</string>
+    <string name="player_tracks_off">Nonaktif</string>
+    <string name="player_track_mono">Mono</string>
+    <string name="player_track_stereo">Stereo</string>
+    <string name="player_track_number">Trek %1$d</string>
+    <string name="player_popup">Pemutar pop-up</string>
+    <string name="player_sound_only">Hanya suara</string>
+    <string name="player_mode">Mode putar: %1$s</string>
+    <string name="player_mode_choose">Pilih mode putar</string>
+    <string name="player_shuffle_on">Acak aktif</string>
+    <string name="player_shuffle_off">Acak nonaktif</string>
+    <string name="player_speed">Kecepatan putar</string>
+    <string name="player_speed_value">%1$s×</string>
+    <string name="player_sleep_timer">Timer tidur</string>
+    <plurals name="player_sleep_minutes">
+        <item quantity="other">%d menit</item>
+    </plurals>
+    <string name="player_sleep_end_of_item">Akhir item saat ini</string>
+    <string name="player_sleep_remaining">Dijeda dalam %1$s</string>
+    <string name="player_sleep_end_active">Dijeda saat item saat ini selesai</string>
+    <string name="player_sleep_cancel">Matikan timer</string>
+    <string name="player_brightness">Kecerahan</string>
+    <string name="player_volume">Volume</string>
+    <string name="player_error">Tidak dapat memutar file ini</string>
+    <string name="player_error_unsupported">Format ini tidak didukung oleh pemutar</string>
+    <string name="player_error_damaged">File tampaknya rusak</string>
+    <string name="player_error_not_found">File sudah tidak ada</string>
+    <string name="player_error_no_permission">File tidak dapat dibaca</string>
+    <string name="player_error_network">Server tidak dapat dijangkau</string>
+    <string name="player_error_other">Terjadi kesalahan saat memutar</string>
+    <string name="player_skip">Lewati ke berikutnya</string>
+    <string name="player_info">Info</string>
+    <string name="media_info_unreadable">Isi file ini tidak dapat dibaca</string>
+    <string name="media_info_general">File</string>
+    <string name="media_info_name">Nama</string>
+    <string name="media_info_container">Format</string>
+    <string name="media_info_duration">Durasi</string>
+    <string name="media_info_overall_bitrate">Bitrate keseluruhan</string>
+    <string name="media_info_video">Video</string>
+    <string name="media_info_audio">Audio</string>
+    <string name="media_info_subtitles">Subtitel</string>
+    <string name="media_info_track_title">%1$s %2$d</string>
+    <string name="media_info_playing">%1$s · diputar</string>
+    <string name="media_info_codec">Kodek</string>
+    <string name="media_info_profile">Profil</string>
+    <string name="media_info_resolution">Resolusi</string>
+    <string name="media_info_frame_rate">Laju bingkai</string>
+    <string name="media_info_frame_rate_value">%1$s fps</string>
+    <string name="media_info_bitrate">Bitrate</string>
+    <string name="media_info_dynamic_range">Rentang dinamis</string>
+    <string name="media_info_color">Warna</string>
+    <string name="media_info_rotation">Rotasi</string>
+    <string name="media_info_channels">Saluran</string>
+    <string name="media_info_sample_rate">Laju sampel</string>
+    <string name="media_info_bit_depth">Kedalaman bit</string>
+    <string name="media_info_bit_depth_value">%1$d bit</string>
+    <string name="media_info_language">Bahasa</string>
+    <string name="media_info_label">Label</string>
+    <string name="media_info_decoder">Dekoder</string>
+    <string name="media_info_tags">Tag</string>
+    <string name="media_info_cover">Sampul</string>
+    <string name="media_info_recorded">Direkam</string>
+    <string name="tag_title">Judul</string>
+    <string name="tag_artist">Artis</string>
+    <string name="tag_album">Album</string>
+    <string name="tag_album_artist">Artis album</string>
+    <string name="tag_composer">Komposer</string>
+    <string name="tag_genre">Genre</string>
+    <string name="tag_date">Tanggal</string>
+    <string name="tag_track">Trek</string>
+    <string name="tag_disc">Disk</string>
+    <string name="tag_comment">Komentar</string>
+    <string name="tag_encoder">Enkoder</string>
+    <string name="tag_copyright">Hak cipta</string>
+    <string name="tag_publisher">Penerbit</string>
+    <string name="tag_bpm">BPM</string>
+    <string name="tag_lyrics">Lirik</string>
+    <string name="play_mode_one">Putar satu, lalu berhenti</string>
+    <string name="play_mode_queue">Putar antrean, lalu berhenti</string>
+    <string name="play_mode_repeat_one">Ulangi satu</string>
+    <string name="play_mode_repeat_queue">Ulangi antrean</string>
+
+    <!-- Player settings -->
+    <string name="settings_player">Pemutar</string>
+    <string name="settings_player_summary">Pemutaran, pop-up, dan gestur</string>
+    <string name="settings_player_section_playback">Pemutaran</string>
+    <string name="settings_player_section_video">Video</string>
+    <string name="settings_player_section_data">Data tersimpan</string>
+    <string name="settings_player_mode">Mode putar</string>
+    <string name="settings_player_close_finished">Tutup pemutar setelah selesai</string>
+    <string name="settings_player_close_finished_summary">Saat \"Putar satu\" atau \"Putar antrean\" selesai, hentikan sepenuhnya alih-alih tetap dijeda</string>
+    <string name="settings_player_shuffle">Acak</string>
+    <string name="settings_player_queue">Antrean</string>
+    <string name="settings_player_queue_same">File dengan jenis sama di folder</string>
+    <string name="settings_player_queue_all">Semua audio dan video di folder</string>
+    <string name="settings_player_queue_none">Hanya file yang dibuka</string>
+    <string name="settings_player_resume">Lanjutkan dari posisi terakhir</string>
+    <string name="settings_player_resume_off">Tidak pernah</string>
+    <string name="settings_player_resume_videos">Video</string>
+    <string name="settings_player_resume_all">Video dan audio</string>
+    <string name="settings_player_seek_step">Langkah lompat</string>
+    <plurals name="settings_player_seconds">
+        <item quantity="other">%d detik</item>
+    </plurals>
+    <string name="settings_player_open_for_audio">Buka pemutar untuk audio</string>
+    <string name="settings_player_open_for_audio_summary">Jika nonaktif, audio diputar hanya dengan pemutar mini</string>
+    <string name="settings_player_pause_disconnect">Jeda saat headphone terputus</string>
+    <string name="settings_player_pause_disconnect_summary">Juga saat perangkat Bluetooth terputus</string>
+    <string name="settings_player_background_video">Pemutaran latar belakang untuk video</string>
+    <string name="settings_player_background_video_summary">Tetap putar suara saat layar mati atau aplikasi di latar belakang</string>
+    <string name="settings_player_keep_video_decoding">Tetap dekode gambar</string>
+    <string name="settings_player_keep_video_decoding_summary">Video yang diputar di latar belakang atau hanya suara kembali tanpa tersendat, tetapi lebih boros baterai</string>
+    <string name="settings_player_auto_pip">Pop-up saat meninggalkan aplikasi</string>
+    <string name="settings_player_auto_pip_summary">Video yang diputar berlanjut di jendela kecil saat Anda kembali ke layar utama</string>
+    <string name="settings_player_pip_sound_only">Tombol hanya suara di pop-up</string>
+    <string name="settings_player_pip_sound_only_summary">Menutup pop-up dan tetap memutar suaranya</string>
+    <string name="settings_player_back_action">Tombol kembali di pemutar video</string>
+    <string name="settings_player_back_stop">Hentikan video</string>
+    <string name="settings_player_back_popup">Lanjutkan di pop-up</string>
+    <string name="settings_player_back_audio">Lanjutkan sebagai audio</string>
+    <string name="settings_player_gestures">Gestur geser</string>
+    <string name="settings_player_gestures_summary">Kecerahan di kiri, volume di kanan, geser horizontal untuk melompat</string>
+    <string name="settings_player_controls_on_open">Tampilkan kontrol saat video dibuka</string>
+    <string name="settings_player_controls_on_open_summary">Jika nonaktif, video mulai tanpa kontrol; ketuk untuk menampilkannya</string>
+    <string name="settings_player_clear_positions">Lupakan posisi pemutaran</string>
+    <string name="settings_player_clear_positions_summary">Setiap file dimulai dari awal lagi</string>
+    <string name="settings_player_positions_cleared">Posisi pemutaran dihapus</string>
+
+    <!-- Remote connections -->
+    <string name="home_section_network">Jaringan</string>
+    <string name="home_add_connection">Tambah koneksi</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_duplicate">Duplikat</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_retry">Coba lagi</string>
+    <string name="connection_new">Koneksi baru</string>
+    <string name="connection_edit">Edit koneksi</string>
+    <string name="connection_protocol_smb">SMB</string>
+    <string name="connection_protocol_ftp">FTP</string>
+    <string name="connection_protocol_sftp">SFTP</string>
+    <string name="connection_protocol_webdav">WebDAV</string>
+    <string name="connection_label">Nama tampilan</string>
+    <string name="connection_label_hint">Opsional, jika kosong host akan ditampilkan</string>
+    <string name="connection_host">Host</string>
+    <string name="connection_find_servers">Cari di jaringan</string>
+    <string name="connection_found_title">Server di jaringan ini</string>
+    <string name="connection_found_again">Cari lagi</string>
+    <string name="connection_found_none">Tidak ada server ditemukan. Server mungkin tetap dapat dijangkau melalui alamatnya.</string>
+    <string name="connection_host_hint">Nama server atau alamat IP</string>
+    <string name="connection_host_hint_webdav">Nama server, atau alamat lengkap (https://cloud.example.com/remote.php/dav/files/name)</string>
+    <string name="connection_webdav_https">HTTPS</string>
+    <string name="connection_webdav_https_summary">Koneksi terenkripsi (port 443); nonaktif untuk HTTP biasa (port 80)</string>
+    <string name="connection_port">Port</string>
+    <string name="connection_port_default">Default: %1$d</string>
+    <string name="connection_path">Folder</string>
+    <string name="connection_path_hint_smb">berbagi/folder, atau kosongkan untuk menampilkan semua berbagi</string>
+    <string name="connection_path_hint">Kosong: folder saat masuk</string>
+    <string name="connection_path_hint_webdav">Folder awal di bawah alamat</string>
+    <string name="connection_anonymous_smb">Akses tamu</string>
+    <string name="connection_anonymous_ftp">Masuk anonim</string>
+    <string name="connection_username">Nama pengguna</string>
+    <string name="connection_password">Kata sandi</string>
+    <string name="connection_password_optional">Kata sandi (opsional jika memakai kunci)</string>
+    <string name="connection_domain">Domain</string>
+    <string name="connection_domain_hint">Biasanya kosong</string>
+    <string name="connection_smb_version">Versi SMB</string>
+    <string name="connection_smb_auto">Otomatis</string>
+    <string name="connection_smb_2">Hanya SMB 2</string>
+    <string name="connection_smb_3">Hanya SMB 3</string>
+    <string name="connection_ftp_security">Enkripsi</string>
+    <string name="connection_ftp_none">Tidak ada (FTP biasa)</string>
+    <string name="connection_ftp_explicit">TLS eksplisit (FTPES)</string>
+    <string name="connection_ftp_implicit">TLS implisit (FTPS)</string>
+    <string name="connection_ftp_passive">Mode pasif</string>
+    <string name="connection_ftp_passive_summary">Diperlukan di balik sebagian besar router dan firewall</string>
+    <string name="connection_ftp_encoding">Pengodean nama file</string>
+    <string name="connection_ftp_encoding_hint">Kosong: otomatis (UTF-8)</string>
+    <string name="connection_private_key">Kunci pribadi</string>
+    <string name="connection_key_none">Tanpa kunci, masuk dengan kata sandi</string>
+    <string name="connection_key_loaded">Kunci diimpor</string>
+    <string name="connection_key_import">Impor file kunci</string>
+    <string name="connection_key_remove">Hapus kunci</string>
+    <string name="connection_key_invalid">File tersebut bukan kunci pribadi</string>
+    <string name="connection_key_passphrase">Frasa sandi kunci (jika ada)</string>
+    <string name="connection_advanced">Lanjutan</string>
+    <string name="connection_trusted">Identitas server tepercaya</string>
+    <string name="connection_trusted_forget">Lupakan</string>
+    <string name="connection_test">Uji koneksi</string>
+    <string name="connection_testing">Menghubungkan…</string>
+    <string name="connection_test_ok">Koneksi berhasil</string>
+    <string name="connection_delete_title">Hapus %1$s?</string>
+    <string name="connection_delete_text">Hanya koneksi tersimpan yang dihapus, tidak ada yang dihapus di server.</string>
+    <string name="connection_trust_title">Percayai server ini?</string>
+    <string name="connection_trust_new">%1$s mengidentifikasi diri dengan sidik jari di bawah. Jika ragu, bandingkan dengan yang ditampilkan server.</string>
+    <string name="connection_trust_changed">Identitas %1$s berubah sejak koneksi terakhir. Ini wajar setelah server diinstal ulang, tetapi bisa juga menandakan ada pihak yang menyadap koneksi.</string>
+    <string name="connection_trust_accept">Percayai</string>
+    <string name="error_remote_auth_credentials">Gagal masuk: nama pengguna atau kata sandi salah</string>
+    <string name="error_remote_auth">Gagal masuk: %1$s</string>
+    <string name="error_remote_unreachable">Server tidak dapat dijangkau: %1$s</string>
+    <string name="error_remote_untrusted">Identitas server harus dikonfirmasi terlebih dahulu</string>
+    <string name="error_access_denied">Akses ditolak</string>
+    <string name="error_not_found">Tidak ditemukan</string>
+    <string name="permission_local_network_denied">Tanpa izin \"jaringan lokal\", server di jaringan Anda tidak dapat dijangkau</string>
+    <string name="remote_downloading">Mengunduh…</string>
+    <string name="remote_upload_done">Perubahan pada %1$s disimpan ke server</string>
+    <string name="remote_upload_failed">Tidak dapat menyimpan %1$s ke server: %2$s</string>
+    <string name="settings_section_thumbnails">Thumbnail</string>
+    <string name="settings_thumbnails_summary">File mana yang menampilkan pratinjau alih-alih ikonnya</string>
+    <string name="settings_thumbnails_show">Tampilkan thumbnail</string>
+    <string name="settings_thumbnails_show_summary">Aktif atau nonaktif untuk semua folder di tampilan default; tiap folder dapat berbeda di opsi tampilannya sendiri</string>
+    <string name="settings_section_thumbnail_types">Tampilkan thumbnail untuk</string>
+    <string name="settings_thumbnails_images">Foto dan gambar</string>
+    <string name="settings_thumbnails_images_summary">Versi kecil dari gambar</string>
+    <string name="settings_thumbnails_videos">Video</string>
+    <string name="settings_thumbnails_videos_summary">Satu bingkai dari video</string>
+    <string name="settings_thumbnails_audio">Musik</string>
+    <string name="settings_thumbnails_audio_summary">Sampul album dari lagu atau foldernya</string>
+    <string name="settings_thumbnails_pdf">Dokumen PDF</string>
+    <string name="settings_thumbnails_pdf_summary">Halaman pertama</string>
+    <string name="settings_thumbnails_documents">E-book dan dokumen kantor</string>
+    <string name="settings_thumbnails_documents_summary">Sampul EPUB, atau pratinjau yang disertakan dalam dokumen kantor</string>
+    <string name="settings_thumbnails_apk">File aplikasi (APK)</string>
+    <string name="settings_thumbnails_apk_summary">Ikon aplikasi</string>
+    <string name="settings_thumbnails_app_folders">Folder aplikasi</string>
+    <string name="settings_thumbnails_app_folders_summary">Ikon aplikasi pemilik folder di Android/data atau /data/data</string>
+    <string name="settings_viewer_network_thumbnails">Pratinjau di berbagi jaringan</string>
+    <string name="settings_viewer_network_thumbnails_summary">Thumbnail gambar mengunduh tiap gambar; nonaktifkan untuk koneksi lambat</string>
+    <string name="settings_network_folder_counts">Jumlah item di berbagi jaringan</string>
+    <string name="settings_network_folder_counts_summary">Membaca ulang setiap folder yang tampil untuk menghitung itemnya; bisa lama di server lambat</string>
+    <string name="settings_network_folder_count_limit">Batas waktu per folder</string>
+
+    <!-- Network access (FTP / web server) -->
+    <string name="server_title">Akses dari jaringan</string>
+    <string name="server_title_short">Akses PC</string>
+    <string name="tile_server_on">Aktif</string>
+    <string name="tile_server_off">Nonaktif</string>
+    <string name="tile_server_starting">Memulai…</string>
+    <!-- The web page of "PC access", shown in the computer's browser -->
+    <!-- Translators: the language code of this translation, e.g. "de" or "pt-BR" -->
+    <string name="web_language">id</string>
+    <string name="web_home">Beranda</string>
+    <string name="web_upload">Unggah</string>
+    <string name="web_new_folder">Folder baru</string>
+    <string name="web_download">Unduh</string>
+    <string name="web_download_zip">Unduh zip</string>
+    <string name="web_rename">Ganti nama</string>
+    <string name="web_delete">Hapus</string>
+    <string name="web_select_all">Pilih semua</string>
+    <string name="web_name">Nama</string>
+    <string name="web_size">Ukuran</string>
+    <string name="web_modified">Diubah</string>
+    <string name="web_empty">Folder ini kosong</string>
+    <string name="web_drop">Seret file ke sini untuk mengunggah</string>
+    <string name="web_open_failed">Tidak dapat membuka folder: %1$s</string>
+    <string name="web_folder_name">Nama folder</string>
+    <string name="web_new_name">Nama baru</string>
+    <string name="web_delete_one">Hapus “%1$s” secara permanen?</string>
+    <string name="web_trash_one">Pindahkan “%1$s” ke Sampah?</string>
+    <string name="web_replace">“%1$s” sudah ada. Ganti?</string>
+    <string name="web_already_exists">Sudah ada</string>
+    <string name="web_failed">Gagal (%1$s)</string>
+    <string name="web_connection_lost">Koneksi terputus</string>
+    <string name="web_close">Tutup</string>
+    <string name="web_open_anyway">Tetap buka</string>
+    <!-- %1$s is the file size -->
+    <string name="web_no_preview">%1$s · Browser Anda tidak dapat menampilkan file ini.</string>
+    <plurals name="web_delete_many">
+        <item quantity="other">Hapus %1$d item secara permanen?</item>
+    </plurals>
+    <plurals name="web_trash_many">
+        <item quantity="other">Pindahkan %1$d item ke Sampah?</item>
+    </plurals>
+    <string name="server_recycle_bin">Penghapusan menggunakan Sampah</string>
+    <string name="server_recycle_bin_summary">File yang dihapus dari komputer dapat dipulihkan di sini (hanya folder di perangkat ini)</string>
+    <string name="server_view_in_browser">Buka file di browser</string>
+    <string name="server_view_in_browser_summary">Halaman web menampilkan file di alamatnya sendiri alih-alih mengunduhnya; simpan dengan Ctrl+S</string>
+    <string name="server_on">Aktif</string>
+    <string name="server_off">Nonaktif</string>
+    <string name="server_status_running">Berbagi aktif</string>
+    <string name="server_status_stopped">Berbagi nonaktif</string>
+    <string name="server_status_folder">Folder: %1$s</string>
+    <string name="server_explanation">Komputer dan ponsel di Wi-Fi yang sama (atau terhubung ke hotspot ponsel ini) dapat membuka folder ini di browser web atau klien FTP.</string>
+    <string name="server_start">Mulai</string>
+    <string name="server_stop">Hentikan</string>
+    <string name="server_starting">Memulai…</string>
+    <string name="server_none_enabled">Aktifkan server FTP atau server web di bawah.</string>
+    <string name="server_no_network">Tidak ada koneksi Wi-Fi. Hubungkan ke jaringan Wi-Fi atau aktifkan hotspot.</string>
+    <string name="server_copy_address">Salin alamat</string>
+    <string name="server_login">Pengguna: %1$s · Kata sandi: %2$s</string>
+    <string name="server_login_none">Tidak perlu masuk</string>
+    <string name="server_read_only_active">Hanya baca: perangkat lain tidak dapat mengubah apa pun.</string>
+    <string name="server_error_port">Port %1$d sudah digunakan. Pilih port lain di bawah.</string>
+    <string name="server_error">Tidak dapat memulai: %1$s</string>
+    <string name="server_section_servers">Server</string>
+    <string name="server_ftp">Server FTP</string>
+    <string name="server_ftp_summary">Untuk pengelola file dan klien FTP (mis. Windows Explorer, FileZilla)</string>
+    <string name="server_ftp_port">Port FTP</string>
+    <string name="server_http">Server web</string>
+    <string name="server_http_summary">Telusuri, unduh, dan unggah di browser web mana saja</string>
+    <string name="server_http_port">Port server web</string>
+    <string name="server_port_range">Antara %1$d dan %2$d</string>
+    <string name="server_port_taken">Server lain menggunakan port ini</string>
+    <string name="server_section_access">Akses</string>
+    <string name="server_root">Folder bersama</string>
+    <string name="server_root_hint">Untuk berbagi folder lain, buka folder tersebut lalu pilih “Bagikan di jaringan” di menunya.</string>
+    <string name="server_read_only">Hanya baca</string>
+    <string name="server_read_only_summary">Perangkat lain hanya dapat melihat dan mengunduh</string>
+    <string name="server_show_hidden">Tampilkan file tersembunyi</string>
+    <string name="server_follow_links">Ikuti tautan ke luar folder</string>
+    <string name="server_follow_links_summary">Tautan simbolis yang mengarah ke luar folder bersama memberi akses ke tujuannya</string>
+    <string name="file_link">Tautan</string>
+    <string name="props_link_target">Target tautan</string>
+    <string name="props_link_target_unknown">Tidak diketahui</string>
+    <string name="server_anonymous">Izinkan akses tanpa kata sandi</string>
+    <string name="server_anonymous_summary">Siapa saja di jaringan dapat terhubung</string>
+    <string name="server_username">Nama pengguna</string>
+    <string name="server_password">Kata sandi</string>
+    <string name="server_password_generate">Buat kata sandi baru</string>
+    <string name="server_section_behavior">Perilaku</string>
+    <string name="server_stay_awake">Tetap dapat dijangkau saat layar mati</string>
+    <string name="server_stay_awake_summary">Menjaga Wi-Fi dan prosesor tetap aktif saat berbagi. Lebih boros baterai.</string>
+    <string name="server_share_folder">Bagikan di jaringan</string>
+    <string name="server_channel">Akses jaringan</string>
+    <string name="server_notification_title">Berbagi file di jaringan</string>
+
+    <!-- Storage tools -->
+    <string name="storage_tools">Alat penyimpanan</string>
+    <string name="storage_tools_subtitle">Analisis penyimpanan, file terbesar, duplikat</string>
+    <string name="storage_tools_location">Lokasi</string>
+    <string name="storage_tools_tools">Alat</string>
+    <string name="storage_analysis">Analisis penyimpanan</string>
+    <string name="storage_analysis_desc">Apa yang memakan ruang, folder demi folder</string>
+    <string name="storage_large_files">File terbesar</string>
+    <string name="storage_large_files_desc">File terbesar di mana saja dalam lokasi ini</string>
+    <string name="storage_scanning">Memindai…</string>
+    <string name="storage_scan_progress">%1$s · %2$s</string>
+    <string name="storage_scan_failed">Tidak dapat memindai lokasi ini</string>
+    <string name="storage_rescan">Pindai lagi</string>
+    <string name="storage_show_chart">Diagram cincin</string>
+    <string name="storage_chart">Diagram cincin isi folder berdasarkan ukuran</string>
+    <string name="storage_chart_up">Ketuk untuk naik</string>
+    <string name="storage_open_in_browser">Buka di penjelajah</string>
+    <string name="storage_analyze_folder">Analisis folder ini</string>
+    <string name="storage_show_in_folder">Tampilkan di folder</string>
+    <string name="action_open">Buka</string>
+    <string name="storage_tab_contents">Isi</string>
+    <string name="storage_tab_types">Jenis file</string>
+    <string name="storage_folder_empty">Tidak ada apa-apa di sini</string>
+    <string name="storage_no_files">Tidak ada file jenis ini</string>
+    <string name="storage_part_files">File ditemukan</string>
+    <string name="storage_part_other">Sistem, aplikasi, dan folder yang tidak dapat dibaca</string>
+    <string name="storage_part_free">Tersedia</string>
+    <string name="storage_moved_to_trash">Dipindahkan ke Sampah</string>
+    <string name="storage_filter_other">Lainnya</string>
+    <string name="storage_kind_pdf">PDF</string>
+    <string name="storage_kind_text">Teks</string>
+    <string name="storage_kind_document">Dokumen</string>
+    <string name="storage_kind_spreadsheet">Spreadsheet</string>
+    <string name="storage_kind_presentation">Presentasi</string>
+    <string name="storage_kind_code">Kode</string>
+    <plurals name="storage_files"><item quantity="other">%s file</item></plurals>
+    <plurals name="storage_folders"><item quantity="other">%s folder</item></plurals>
+    <plurals name="storage_unreadable"><item quantity="other">%d folder tidak dapat dibaca, isinya tidak disertakan</item></plurals>
+    <plurals name="storage_show_count"><item quantity="other">Tampilkan %d file</item></plurals>
+    <string name="storage_duplicates">File duplikat</string>
+    <string name="storage_duplicates_desc">File yang tersimpan lebih dari sekali, dibandingkan dari isinya</string>
+    <string name="storage_just_now">baru saja</string>
+    <string name="storage_scanned_at">Dipindai %s</string>
+    <string name="storage_scan_kept">Dipindai %s, hasil digunakan kembali</string>
+    <string name="storage_outdated">File di sini berubah sejak pemindaian (%s), sehingga hasil ini mungkin tidak akurat.</string>
+    <string name="storage_dup_none">Tidak ada duplikat ditemukan</string>
+    <string name="storage_dup_freeable">%s dapat dibebaskan</string>
+    <string name="storage_dup_candidates">Mencari file yang mungkin sama…</string>
+    <string name="storage_dup_comparing">Membandingkan isi file…</string>
+    <string name="storage_dup_progress">%1$s dari %2$s file · %3$s dari %4$s</string>
+    <string name="storage_dup_keep_one">Setidaknya satu salinan tiap file tetap dipertahankan</string>
+    <string name="storage_dup_keep_oldest">Pilih semua kecuali yang terlama</string>
+    <string name="storage_dup_keep_newest">Pilih semua kecuali yang terbaru</string>
+    <string name="storage_dup_clear">Hapus pilihan</string>
+    <string name="storage_dup_all_sizes">Sertakan file dengan ukuran berapa pun</string>
+    <string name="storage_dup_min_size">Lewati file di bawah %s</string>
+    <plurals name="storage_dup_groups"><item quantity="other">%d file memiliki salinan</item></plurals>
+    <plurals name="storage_dup_copies"><item quantity="other">%1$d salinan dari %2$s</item></plurals>
+    <plurals name="storage_dup_selected"><item quantity="other">%d dipilih</item></plurals>
+    <plurals name="storage_minutes_ago"><item quantity="other">%d menit lalu</item></plurals>
+    <plurals name="storage_hours_ago"><item quantity="other">%d jam lalu</item></plurals>
+    <plurals name="storage_days_ago"><item quantity="other">%d hari lalu</item></plurals>
+
+    <!-- Built-in viewers -->
+    <string name="viewer_text_editor">Editor teks</string>
+    <string name="viewer_image_viewer">Penampil gambar</string>
+    <string name="viewer_player">Pemutar</string>
+    <string name="viewer_hex_editor">Editor hex</string>
+    <string name="settings_section_system_viewers">Tawarkan ke aplikasi lain</string>
+    <string name="settings_system_viewers_summary">Aplikasi lain dapat membuka file dengan penampil File Explorer (muncul di pilihan “Buka dengan” mereka)</string>
+    <string name="open_with_built_in">File Explorer</string>
+    <string name="open_with_other_apps">Aplikasi lain</string>
+    <string name="action_ok">OK</string>
+    <string name="action_done">Selesai</string>
+
+    <!-- Text editor -->
+    <string name="editor_saved">Disimpan</string>
+    <string name="editor_save_failed">Tidak dapat menyimpan: %1$s</string>
+    <string name="editor_load_failed">Tidak dapat membuka file: %1$s</string>
+    <string name="editor_read_failed">Tidak dapat membaca file: %1$s</string>
+    <string name="editor_unmappable">“%1$s” tidak dapat disimpan dalam %2$s</string>
+    <string name="editor_use_utf8">Simpan sebagai UTF-8</string>
+    <string name="editor_read_only">Hanya baca</string>
+    <string name="editor_undo">Urungkan</string>
+    <string name="editor_redo">Ulangi</string>
+    <string name="editor_save">Simpan</string>
+    <string name="editor_discard">Buang</string>
+    <string name="editor_find">Cari</string>
+    <string name="editor_find_exact">Cari (huruf besar/kecil sama)</string>
+    <string name="editor_find_replace">Cari dan ganti</string>
+    <string name="editor_replace">Ganti</string>
+    <string name="editor_replace_all">Semua</string>
+    <string name="editor_replace_with">Ganti dengan</string>
+    <string name="editor_match_case">Cocokkan huruf besar/kecil</string>
+    <string name="editor_previous">Sebelumnya</string>
+    <string name="editor_next">Berikutnya</string>
+    <string name="editor_go_to_line">Buka baris</string>
+    <string name="editor_line">Baris</string>
+    <string name="editor_go">Buka</string>
+    <string name="editor_word_wrap">Bungkus kata</string>
+    <string name="editor_line_numbers">Nomor baris</string>
+    <string name="editor_font_size">Ukuran teks %1$d</string>
+    <string name="editor_encoding">Pengodean</string>
+    <string name="editor_encoding_windows">Windows-1252 (Barat)</string>
+    <string name="editor_encoding_help">Buka ulang: baca file kembali dengan pengodean ini. Konversi: pertahankan teks dan simpan dalam pengodean ini.</string>
+    <string name="editor_encoding_help_dirty">Buka ulang: baca file kembali dengan pengodean ini (perubahan Anda hilang). Konversi: pertahankan teks dan simpan dalam pengodean ini.</string>
+    <string name="editor_reopen">Buka ulang</string>
+    <string name="editor_convert">Konversi</string>
+    <string name="editor_line_endings">Akhir baris</string>
+    <string name="editor_open_hex">Buka di editor hex</string>
+    <string name="editor_open_anyway">Tetap buka</string>
+    <string name="editor_binary">Ini tampaknya bukan file teks.</string>
+    <string name="editor_too_large">File UTF-16 berukuran besar (file ini %1$s) tidak dapat ditampilkan sebagai teks. Editor hex dapat menampilkan file ukuran berapa pun.</string>
+    <string name="editor_indexing">Membaca baris… %1$d%%</string>
+    <string name="editor_malformed">Beberapa byte bukan %1$s yang valid dan ditampilkan sebagai �. Menyimpan akan menggantinya.</string>
+    <string name="editor_unsaved_title">Perubahan belum disimpan</string>
+    <string name="editor_unsaved_text">Simpan perubahan pada %1$s?</string>
+
+    <!-- Hex editor -->
+    <string name="hex_edit">Edit</string>
+    <string name="hex_stop_editing">Berhenti mengedit</string>
+    <string name="hex_go_to">Buka offset</string>
+    <string name="hex_offset_hint">Offset (hex, atau desimal diakhiri titik)</string>
+    <string name="hex_open_text">Buka di editor teks</string>
+    <string name="hex_type_text">Ketik teks</string>
+    <string name="hex_type_text_hint">Menimpa mulai dari byte yang dipilih</string>
+    <string name="hex_tap_byte">Ketuk byte untuk melihat nilainya</string>
+    <string name="hex_find_text">Teks</string>
+    <string name="hex_find_hex">Hex</string>
+    <string name="hex_find_text_hint">Teks yang dicari</string>
+    <string name="hex_find_hex_hint">Byte, mis. 4F 6B</string>
+    <string name="hex_not_found">Tidak ditemukan</string>
+    <string name="hex_invalid">Masukkan pasangan digit hex</string>
+    <string name="backup_legacy_connections">Cadangan versi lama ini tidak memiliki ID koneksi. Bookmark jarak jauh dan referensi foldernya akan dilewati agar tidak membuka server yang salah.</string>
+    <string name="external_conflict_title">“%1$s” berubah di server</string>
+    <string name="external_conflict_text">File ini diubah atau dihapus di sana sejak Anda membukanya, sehingga versi editan Anda belum diunggah. File tersebut masih ada di ponsel ini.</string>
+    <string name="external_conflict_keep_both">Simpan keduanya</string>
+    <string name="external_conflict_overwrite">Ganti file di server</string>
+    <string name="external_conflict_discard">Buang perubahan saya</string>
+    <string name="external_conflict_later">Putuskan nanti</string>
+    <string name="external_edited_name">%1$s (diedit)</string>
+    <string name="external_edited_name_numbered">%1$s (diedit %2$d)</string>
+    <string name="settings_cache_unsaved_title">Perubahan belum diunggah</string>
+    <plurals name="settings_cache_unsaved">
+        <item quantity="other">%d file yang diedit memiliki perubahan yang belum terkirim ke server. Hapus juga?</item>
+    </plurals>
+    <string name="settings_cache_unsaved_delete">Hapus juga</string>
+    <string name="settings_cache_unsaved_keep">Simpan</string>
+</resources>
