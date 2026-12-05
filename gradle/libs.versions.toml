@@ -2,7 +2,7 @@
 shizuku = "13.1.5"
 libsu = "6.0.0"
 agp = "9.5.3"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 ksp = "2.3.14"
 hilt = "2.60.1"
 
