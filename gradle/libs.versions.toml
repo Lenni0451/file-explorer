@@ -40,7 +40,7 @@ zip4j = "2.11.6"
 okhttp = "5.5.1"
 junrar = "8.1.2"
 ftpserver = "1.2.1"
-ktor = "3.6.1"
+ktor = "3.6.2"
 zxing = "3.5.4"
 
 javaxInject = "1"
