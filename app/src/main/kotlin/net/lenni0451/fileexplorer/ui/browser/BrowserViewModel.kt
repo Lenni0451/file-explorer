@@ -641,14 +641,17 @@ class BrowserViewModel @Inject constructor(
     }
 
     fun endDragSelection() {
+        val finished = drag?.finish()
         drag = null
         dragging.value = false
+        if (finished != null) selection.value = finished
     }
 
     fun clearSelection() {
+        drag = null
+        dragging.value = false
         selection.value = emptySet()
         lastTouched = null
-        endDragSelection()
     }
 
     // --- Simple file operations (long-running ones move to the background ops engine) ---

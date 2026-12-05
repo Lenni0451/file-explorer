@@ -18,22 +18,42 @@ class DragSelectionTest {
     }
 
     @Test
-    fun longPressSelectsRangeFromItemTouchedLast() {
+    fun longPressWithoutDragSelectsRangeFromItemTouchedLastOnFinish() {
         val drag = DragSelection.begin(items, setOf("b"), 4, lastTouched = "b")!!
-        assertThat(drag.selectionTo(4)).containsExactly("b", "c", "d", "e")
+        // On press, only the held item is selected so dragging can start a fresh range.
+        assertThat(drag.selectionTo(4)).containsExactly("b", "e")
+        assertThat(drag.finish()).containsExactly("b", "c", "d", "e")
     }
 
     @Test
-    fun rangeKeepsWhatWasSelectedBefore() {
+    fun secondHoldAndDragStartsFreshRangeLeavingGapUnselected() {
+        val drag = DragSelection.begin(items, setOf("a", "b"), 4, lastTouched = "b")!!
+        assertThat(drag.selectionTo(4)).containsExactly("a", "b", "e")
+        assertThat(drag.selectionTo(5)).containsExactly("a", "b", "e", "f")
+        assertThat(drag.finish()).isNull()
+    }
+
+    @Test
+    fun draggingAwayAndBackToStartDoesNotFillRangeOnFinish() {
+        val drag = DragSelection.begin(items, setOf("a", "b"), 4, lastTouched = "b")!!
+        assertThat(drag.selectionTo(4)).containsExactly("a", "b", "e")
+        assertThat(drag.selectionTo(5)).containsExactly("a", "b", "e", "f")
+        assertThat(drag.selectionTo(4)).containsExactly("a", "b", "e")
+        assertThat(drag.finish()).isNull()
+    }
+
+    @Test
+    fun rangeFillKeepsWhatWasSelectedBefore() {
         val drag = DragSelection.begin(items, setOf("a", "f"), 2, lastTouched = "a")!!
-        assertThat(drag.selectionTo(3)).containsExactly("a", "b", "c", "d", "f")
-        assertThat(drag.selectionTo(1)).containsExactly("a", "b", "f")
+        assertThat(drag.selectionTo(2)).containsExactly("a", "c", "f")
+        assertThat(drag.finish()).containsExactly("a", "b", "c", "f")
     }
 
     @Test
     fun lastTouchedItemThatWasUnselectedIsNoAnchor() {
         val drag = DragSelection.begin(items, setOf("a"), 4, lastTouched = "c")!!
         assertThat(drag.selectionTo(4)).containsExactly("a", "e")
+        assertThat(drag.finish()).isNull()
     }
 
     @Test
@@ -41,6 +61,7 @@ class DragSelectionTest {
         val drag = DragSelection.begin(items, items.toSet(), 1, lastTouched = "e")!!
         assertThat(drag.selectionTo(1)).containsExactly("a", "c", "d", "e", "f")
         assertThat(drag.selectionTo(3)).containsExactly("a", "e", "f")
+        assertThat(drag.finish()).isNull()
     }
 
     @Test
