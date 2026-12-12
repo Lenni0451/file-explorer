@@ -31,7 +31,7 @@ reorderable = "3.1.0"
 
 smbj = "0.15.0"
 dcerpc = "0.12.13"
-sshj = "0.41.2"
+sshj = "0.50.0"
 bouncycastle = "1.87"
 commonsNet = "3.13.0"
 commonsCompress = "1.28.0"
