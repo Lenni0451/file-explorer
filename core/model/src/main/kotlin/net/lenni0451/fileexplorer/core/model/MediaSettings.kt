@@ -47,6 +47,8 @@ data class ViewerSettings(
     val builtInPdfViewer: Boolean = true,
     /** A PDF opens again where it was left (page, zoom). */
     val pdfRememberPosition: Boolean = true,
+    /** Lock each swipe on a zoomed PDF to either horizontal or vertical scrolling. */
+    val pdfLockScrollAxis: Boolean = false,
 )
 
 /** The built-in text editor. [fontSize] in sp. */
@@ -54,6 +56,10 @@ data class EditorSettings(
     val wordWrap: Boolean = true,
     val lineNumbers: Boolean = true,
     val fontSize: Int = 14,
+    /** Lock each swipe to either horizontal or vertical scrolling when word wrap is off. */
+    val lockScrollAxis: Boolean = false,
+    /** Open writable files read-only so taps don't move the cursor or open the keyboard. */
+    val readOnly: Boolean = false,
 ) {
     companion object {
         const val MIN_FONT_SIZE = 8

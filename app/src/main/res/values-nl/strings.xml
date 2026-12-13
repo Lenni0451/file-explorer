@@ -591,6 +591,8 @@
     <string name="viewer_pdf">PDF-viewer</string>
     <string name="settings_viewer_pdf_position">PDF\'s heropenen waar je gebleven was</string>
     <string name="settings_viewer_pdf_position_summary">Onthoud de pagina en zoom van elk document</string>
+    <string name="settings_viewer_pdf_lock_axis">PDF-scrolas vergrendelen</string>
+    <string name="settings_viewer_pdf_lock_axis_summary">Bij inzoomen per veegbeweging alleen zijwaarts of op en neer scrollen</string>
     <string name="pdf_go_to_page">Ga naar pagina</string>
     <string name="pdf_search">Zoeken in document</string>
     <string name="pdf_search_hint">Zoeken in document</string>
@@ -1297,7 +1299,9 @@
     <string name="editor_go_to_line">Ga naar regel</string>
     <string name="editor_line">Regel</string>
     <string name="editor_go">Ga</string>
+    <string name="editor_read_only_mode">Alleen-lezen</string>
     <string name="editor_word_wrap">Tekstterugloop</string>
+    <string name="editor_lock_scroll_axis">Scrolas vergrendelen</string>
     <string name="editor_line_numbers">Regelnummers</string>
     <string name="editor_font_size">Tekstgrootte %1$d</string>
     <string name="editor_encoding">Codering</string>

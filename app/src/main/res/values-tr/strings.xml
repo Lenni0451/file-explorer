@@ -589,6 +589,8 @@
     <string name="viewer_pdf">PDF görüntüleyici</string>
     <string name="settings_viewer_pdf_position">PDF’leri kaldığınız yerden aç</string>
     <string name="settings_viewer_pdf_position_summary">Her belgenin sayfasını ve yakınlaştırma düzeyini hatırla</string>
+    <string name="settings_viewer_pdf_lock_axis">PDF kaydırma eksenini kilitle</string>
+    <string name="settings_viewer_pdf_lock_axis_summary">Yakınlaştırıldığında her kaydırmada yalnızca yatay veya dikey kaydır</string>
     <string name="pdf_go_to_page">Sayfaya git</string>
     <string name="pdf_search">Belgede ara</string>
     <string name="pdf_search_hint">Belgede bul</string>
@@ -1292,7 +1294,9 @@
     <string name="editor_go_to_line">Satıra git</string>
     <string name="editor_line">Satır</string>
     <string name="editor_go">Git</string>
+    <string name="editor_read_only_mode">Salt okunur</string>
     <string name="editor_word_wrap">Sözcük kaydırma</string>
+    <string name="editor_lock_scroll_axis">Kaydırma eksenini kilitle</string>
     <string name="editor_line_numbers">Satır numaraları</string>
     <string name="editor_font_size">Metin boyutu %1$d</string>
     <string name="editor_encoding">Kodlama</string>

@@ -340,6 +340,8 @@ class TextEditorViewModel @Inject constructor(
     fun setWordWrap(value: Boolean) = viewModelScope.launch { settings.setEditorWordWrap(value) }
     fun setLineNumbers(value: Boolean) = viewModelScope.launch { settings.setEditorLineNumbers(value) }
     fun setFontSize(value: Int) = viewModelScope.launch { settings.setEditorFontSize(value) }
+    fun setLockScrollAxis(value: Boolean) = viewModelScope.launch { settings.setEditorLockScrollAxis(value) }
+    fun setReadOnly(value: Boolean) = viewModelScope.launch { settings.setEditorReadOnly(value) }
 
     companion object {
         /** Larger files can't be edited as one text (too slow, too much memory); they are shown read-only line by line. */

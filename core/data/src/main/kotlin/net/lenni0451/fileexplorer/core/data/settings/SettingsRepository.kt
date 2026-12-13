@@ -293,6 +293,7 @@ class SettingsRepository @Inject constructor(
             builtInTextEditor = p[Keys.BUILT_IN_TEXT] ?: d.builtInTextEditor,
             builtInPdfViewer = p[Keys.BUILT_IN_PDF] ?: d.builtInPdfViewer,
             pdfRememberPosition = p[Keys.PDF_REMEMBER_POSITION] ?: d.pdfRememberPosition,
+            pdfLockScrollAxis = p[Keys.PDF_LOCK_SCROLL_AXIS] ?: d.pdfLockScrollAxis,
             thumbnailsOff = p[Keys.THUMBNAILS_OFF].orEmpty().mapNotNullTo(HashSet()) { name ->
                 ThumbnailType.entries.firstOrNull { it.name == name }
             },
@@ -302,6 +303,7 @@ class SettingsRepository @Inject constructor(
     suspend fun setBuiltInTextEditor(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_TEXT] = value }
     suspend fun setBuiltInPdfViewer(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_PDF] = value }
     suspend fun setPdfRememberPosition(value: Boolean) = dataStore.edit { it[Keys.PDF_REMEMBER_POSITION] = value }
+    suspend fun setPdfLockScrollAxis(value: Boolean) = dataStore.edit { it[Keys.PDF_LOCK_SCROLL_AXIS] = value }
     suspend fun setThumbnails(type: ThumbnailType, enabled: Boolean) = dataStore.edit {
         val off = it[Keys.THUMBNAILS_OFF].orEmpty()
         it[Keys.THUMBNAILS_OFF] = if (enabled) off - type.name else off + type.name
@@ -315,6 +317,8 @@ class SettingsRepository @Inject constructor(
             wordWrap = p[Keys.EDITOR_WORD_WRAP] ?: d.wordWrap,
             lineNumbers = p[Keys.EDITOR_LINE_NUMBERS] ?: d.lineNumbers,
             fontSize = p[Keys.EDITOR_FONT_SIZE] ?: d.fontSize,
+            lockScrollAxis = p[Keys.EDITOR_LOCK_SCROLL_AXIS] ?: d.lockScrollAxis,
+            readOnly = p[Keys.EDITOR_READ_ONLY] ?: d.readOnly,
         )
     }.distinctUntilChanged()
 
@@ -323,6 +327,8 @@ class SettingsRepository @Inject constructor(
     suspend fun setEditorFontSize(value: Int) = dataStore.edit {
         it[Keys.EDITOR_FONT_SIZE] = value.coerceIn(EditorSettings.MIN_FONT_SIZE, EditorSettings.MAX_FONT_SIZE)
     }
+    suspend fun setEditorLockScrollAxis(value: Boolean) = dataStore.edit { it[Keys.EDITOR_LOCK_SCROLL_AXIS] = value }
+    suspend fun setEditorReadOnly(value: Boolean) = dataStore.edit { it[Keys.EDITOR_READ_ONLY] = value }
 
     suspend fun setBuiltInImageViewer(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_IMAGES] = value }
     suspend fun setBuiltInPlayer(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_PLAYER] = value }
@@ -515,10 +521,13 @@ class SettingsRepository @Inject constructor(
         val BUILT_IN_TEXT = booleanPreferencesKey("viewer.text")
         val BUILT_IN_PDF = booleanPreferencesKey("viewer.pdf")
         val PDF_REMEMBER_POSITION = booleanPreferencesKey("viewer.pdf_remember_position")
+        val PDF_LOCK_SCROLL_AXIS = booleanPreferencesKey("viewer.pdf_lock_scroll_axis")
         val THUMBNAILS_OFF = stringSetPreferencesKey("viewer.thumbnails_off")
         val EDITOR_WORD_WRAP = booleanPreferencesKey("editor.word_wrap")
         val EDITOR_LINE_NUMBERS = booleanPreferencesKey("editor.line_numbers")
         val EDITOR_FONT_SIZE = intPreferencesKey("editor.font_size")
+        val EDITOR_LOCK_SCROLL_AXIS = booleanPreferencesKey("editor.lock_scroll_axis")
+        val EDITOR_READ_ONLY = booleanPreferencesKey("editor.read_only")
         val BROWSE_ARCHIVES = booleanPreferencesKey("viewer.archives")
         val APK_ACTION = stringPreferencesKey("viewer.apk_action")
         val APPS_SORT = stringPreferencesKey("apps.sort")

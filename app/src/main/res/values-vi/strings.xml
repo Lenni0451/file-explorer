@@ -487,6 +487,8 @@
     <string name="viewer_pdf">Trình xem PDF</string>
     <string name="settings_viewer_pdf_position">Mở lại PDF tại vị trí đang đọc</string>
     <string name="settings_viewer_pdf_position_summary">Ghi nhớ số trang và mức thu phóng của từng tài liệu</string>
+    <string name="settings_viewer_pdf_lock_axis">Khóa trục cuộn PDF</string>
+    <string name="settings_viewer_pdf_lock_axis_summary">Khi phóng to, chỉ cuộn ngang hoặc dọc theo mỗi lần vuốt</string>
     <string name="pdf_go_to_page">Đi đến trang</string>
     <string name="pdf_search">Tìm trong tài liệu</string>
     <string name="pdf_search_hint">Tìm trong tài liệu</string>
@@ -1149,7 +1151,9 @@
     <string name="editor_go_to_line">Đi đến dòng</string>
     <string name="editor_line">Dòng</string>
     <string name="editor_go">Đi</string>
+    <string name="editor_read_only_mode">Chỉ đọc</string>
     <string name="editor_word_wrap">Xuống dòng tự động</string>
+    <string name="editor_lock_scroll_axis">Khóa trục cuộn</string>
     <string name="editor_line_numbers">Số dòng</string>
     <string name="editor_font_size">Cỡ chữ %1$d</string>
     <string name="editor_encoding">Bảng mã</string>

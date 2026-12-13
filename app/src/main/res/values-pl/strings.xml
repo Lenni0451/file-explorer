@@ -675,6 +675,8 @@
     <string name="viewer_pdf">Przeglądarka PDF</string>
     <string name="settings_viewer_pdf_position">Otwieraj pliki PDF w ostatnim miejscu</string>
     <string name="settings_viewer_pdf_position_summary">Zapamiętuj stronę i powiększenie każdego dokumentu</string>
+    <string name="settings_viewer_pdf_lock_axis">Zablokuj oś przewijania PDF</string>
+    <string name="settings_viewer_pdf_lock_axis_summary">Po powiększeniu przewijaj jednym gestem tylko w poziomie albo w pionie</string>
     <string name="pdf_go_to_page">Przejdź do strony</string>
     <string name="pdf_search">Szukaj w dokumencie</string>
     <string name="pdf_search_hint">Znajdź w dokumencie</string>
@@ -1427,7 +1429,9 @@
     <string name="editor_go_to_line">Przejdź do wiersza</string>
     <string name="editor_line">Wiersz</string>
     <string name="editor_go">Przejdź</string>
+    <string name="editor_read_only_mode">Tylko do odczytu</string>
     <string name="editor_word_wrap">Zawijanie wierszy</string>
+    <string name="editor_lock_scroll_axis">Zablokuj oś przewijania</string>
     <string name="editor_line_numbers">Numery wierszy</string>
     <string name="editor_font_size">Rozmiar tekstu %1$d</string>
     <string name="editor_encoding">Kodowanie</string>

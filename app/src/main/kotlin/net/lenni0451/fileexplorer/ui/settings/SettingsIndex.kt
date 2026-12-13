@@ -136,6 +136,7 @@ object SettingsIndex {
         add(SettingsEntry(R.string.settings_viewer_text, opening, R.string.settings_viewer_text_summary, section))
         add(SettingsEntry(R.string.settings_viewer_pdf, opening, R.string.settings_viewer_pdf_summary, section))
         add(SettingsEntry(R.string.settings_viewer_pdf_position, opening, R.string.settings_viewer_pdf_position_summary, section))
+        add(SettingsEntry(R.string.settings_viewer_pdf_lock_axis, opening, R.string.settings_viewer_pdf_lock_axis_summary, section))
         add(SettingsEntry(R.string.settings_viewer_archives, opening, R.string.settings_viewer_archives_summary, section))
         add(SettingsEntry(R.string.settings_viewer_apk, opening, section = section))
         add(

@@ -673,6 +673,8 @@
     <string name="viewer_pdf">Переглядач PDF</string>
     <string name="settings_viewer_pdf_position">Відкривати PDF на останньому місці</string>
     <string name="settings_viewer_pdf_position_summary">Запам’ятовувати сторінку й масштаб кожного документа</string>
+    <string name="settings_viewer_pdf_lock_axis">Фіксувати вісь прокручування PDF</string>
+    <string name="settings_viewer_pdf_lock_axis_summary">Під час масштабування прокручувати одним жестом лише горизонтально або вертикально</string>
     <string name="pdf_go_to_page">Перейти на сторінку</string>
     <string name="pdf_search">Пошук у документі</string>
     <string name="pdf_search_hint">Знайти в документі</string>
@@ -1422,7 +1424,9 @@
     <string name="editor_go_to_line">Перейти до рядка</string>
     <string name="editor_line">Рядок</string>
     <string name="editor_go">Перейти</string>
+    <string name="editor_read_only_mode">Лише читання</string>
     <string name="editor_word_wrap">Перенесення рядків</string>
+    <string name="editor_lock_scroll_axis">Фіксувати вісь прокручування</string>
     <string name="editor_line_numbers">Номери рядків</string>
     <string name="editor_font_size">Розмір тексту %1$d</string>
     <string name="editor_encoding">Кодування</string>

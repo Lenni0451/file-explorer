@@ -633,6 +633,8 @@
     <string name="viewer_pdf">Visualizzatore PDF</string>
     <string name="settings_viewer_pdf_position">Riapri i PDF da dove avevi interrotto</string>
     <string name="settings_viewer_pdf_position_summary">Ricorda la pagina e lo zoom di ogni documento</string>
+    <string name="settings_viewer_pdf_lock_axis">Blocca asse di scorrimento PDF</string>
+    <string name="settings_viewer_pdf_lock_axis_summary">Scorri solo in orizzontale o verticale a ogni gesto durante lo zoom</string>
     <string name="pdf_go_to_page">Vai alla pagina</string>
     <string name="pdf_search">Cerca nel documento</string>
     <string name="pdf_search_hint">Trova nel documento</string>
@@ -1361,7 +1363,9 @@
     <string name="editor_go_to_line">Vai alla riga</string>
     <string name="editor_line">Riga</string>
     <string name="editor_go">Vai</string>
+    <string name="editor_read_only_mode">Sola lettura</string>
     <string name="editor_word_wrap">A capo automatico</string>
+    <string name="editor_lock_scroll_axis">Blocca asse di scorrimento</string>
     <string name="editor_line_numbers">Numeri di riga</string>
     <string name="editor_font_size">Dimensione testo %1$d</string>
     <string name="editor_encoding">Codifica</string>

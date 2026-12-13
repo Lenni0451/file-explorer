@@ -487,6 +487,8 @@
     <string name="viewer_pdf">PDF ビューア</string>
     <string name="settings_viewer_pdf_position">PDF を前回の位置から開く</string>
     <string name="settings_viewer_pdf_position_summary">ドキュメントごとにページとズーム倍率を記憶します</string>
+    <string name="settings_viewer_pdf_lock_axis">PDF のスクロール軸を固定</string>
+    <string name="settings_viewer_pdf_lock_axis_summary">拡大時は 1 回のスワイプで横または縦のどちらか一方にスクロール</string>
     <string name="pdf_go_to_page">ページに移動</string>
     <string name="pdf_search">ドキュメント内を検索</string>
     <string name="pdf_search_hint">ドキュメント内を検索</string>
@@ -1149,7 +1151,9 @@
     <string name="editor_go_to_line">指定行へ移動</string>
     <string name="editor_line">行</string>
     <string name="editor_go">移動</string>
+    <string name="editor_read_only_mode">読み取り専用</string>
     <string name="editor_word_wrap">行を折り返す</string>
+    <string name="editor_lock_scroll_axis">スクロール軸を固定</string>
     <string name="editor_line_numbers">行番号</string>
     <string name="editor_font_size">文字サイズ %1$d</string>
     <string name="editor_encoding">文字コード</string>

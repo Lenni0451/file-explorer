@@ -498,6 +498,8 @@
     <string name="viewer_pdf">PDF viewer</string>
     <string name="settings_viewer_pdf_position">Reopen PDFs where you left off</string>
     <string name="settings_viewer_pdf_position_summary">Remember the page and zoom of each document</string>
+    <string name="settings_viewer_pdf_lock_axis">Lock PDF scroll axis</string>
+    <string name="settings_viewer_pdf_lock_axis_summary">Scroll either sideways or up and down per swipe when zoomed in</string>
     <string name="pdf_go_to_page">Go to page</string>
     <string name="pdf_search">Search in document</string>
     <string name="pdf_search_hint">Find in document</string>
@@ -1174,7 +1176,9 @@
     <string name="editor_go_to_line">Go to line</string>
     <string name="editor_line">Line</string>
     <string name="editor_go">Go</string>
+    <string name="editor_read_only_mode">Read-only</string>
     <string name="editor_word_wrap">Word wrap</string>
+    <string name="editor_lock_scroll_axis">Lock scroll axis</string>
     <string name="editor_line_numbers">Line numbers</string>
     <string name="editor_font_size">Text size %1$d</string>
     <string name="editor_encoding">Encoding</string>

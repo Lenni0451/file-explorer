@@ -99,6 +99,7 @@ fun TextEditorScreen(
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val settings by viewModel.editorSettings.collectAsStateWithLifecycle()
+    val effectiveReadOnly = ui.readOnly || settings.readOnly
     val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
     val snackbar = remember { SnackbarHostState() }
@@ -152,7 +153,7 @@ fun TextEditorScreen(
                                 listOfNotNull(
                                     encodingLabel(resources, ui.encoding),
                                     lineEndingLabel(ui.lineEnding),
-                                    stringResource(R.string.editor_read_only).takeIf { ui.readOnly },
+                                    stringResource(R.string.editor_read_only).takeIf { effectiveReadOnly },
                                 ).joinToString(" · "),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -168,7 +169,7 @@ fun TextEditorScreen(
                 actions = {
                     val large = ui.load is EditorLoad.Large
                     if (ui.load == EditorLoad.Ready || large) {
-                        if (!ui.readOnly) {
+                        if (!effectiveReadOnly) {
                             IconButton(onClick = { editor?.undo() }, enabled = ui.canUndo) {
                                 Icon(Icons.AutoMirrored.Outlined.Undo, contentDescription = stringResource(R.string.editor_undo))
                             }
@@ -191,7 +192,8 @@ fun TextEditorScreen(
                                 expanded = menu,
                                 onDismiss = { menu = false },
                                 settings = settings,
-                                readOnly = ui.readOnly,
+                                fileReadOnly = ui.readOnly,
+                                readOnly = effectiveReadOnly,
                                 large = large,
                                 onFind = { finding = true },
                                 onGoToLine = { dialog = EditorDialog.GO_TO_LINE },
@@ -248,9 +250,9 @@ fun TextEditorScreen(
                         }
                     }
                     if (finding) {
-                        editor?.let { FindBar(it, ui.readOnly, onClose = { finding = false }) }
+                        editor?.let { FindBar(it, effectiveReadOnly, onClose = { finding = false }) }
                     }
-                    EditorView(viewModel, ui, settings) { editor = it }
+                    EditorView(viewModel, ui, settings, effectiveReadOnly) { editor = it }
                 }
             }
         }
@@ -301,7 +303,7 @@ fun TextEditorScreen(
         EditorDialog.ENCODING -> EncodingDialog(
             current = ui.encoding,
             dirty = ui.dirty,
-            readOnly = ui.readOnly,
+            readOnly = effectiveReadOnly,
             onDismiss = { dialog = EditorDialog.NONE },
             onReopen = {
                 dialog = EditorDialog.NONE
@@ -326,7 +328,13 @@ fun TextEditorScreen(
 }
 
 @Composable
-private fun EditorView(viewModel: TextEditorViewModel, ui: EditorUi, settings: EditorSettings, onView: (CodeEditText?) -> Unit) {
+private fun EditorView(
+    viewModel: TextEditorViewModel,
+    ui: EditorUi,
+    settings: EditorSettings,
+    readOnly: Boolean,
+    onView: (CodeEditText?) -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     var shownVersion by remember { mutableIntStateOf(-1) }
     val holder = remember { arrayOfNulls<CodeEditText>(1) }
@@ -353,8 +361,9 @@ private fun EditorView(viewModel: TextEditorViewModel, ui: EditorUi, settings: E
             view.gutterDivider = colors.outlineVariant.toArgb()
             view.setFontSizeSp(settings.fontSize)
             view.setWordWrap(settings.wordWrap)
+            view.lockScrollAxis = settings.lockScrollAxis
             view.lineNumbers = settings.lineNumbers
-            view.setReadOnly(ui.readOnly)
+            view.setReadOnly(readOnly)
             if (shownVersion != ui.textVersion) {
                 shownVersion = ui.textVersion
                 view.load(viewModel.text)
@@ -494,6 +503,7 @@ private fun EditorMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
     settings: EditorSettings,
+    fileReadOnly: Boolean,
     readOnly: Boolean,
     large: Boolean,
     onFind: () -> Unit,
@@ -513,11 +523,25 @@ private fun EditorMenu(
         }
         DropdownMenuItem(text = { Text(stringResource(R.string.editor_go_to_line)) }, onClick = { onDismiss(); onGoToLine() })
         HorizontalDivider()
+        if (!fileReadOnly && !large) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.editor_read_only_mode)) },
+                trailingIcon = { Checkbox(checked = settings.readOnly, onCheckedChange = null) },
+                onClick = { viewModel.setReadOnly(!settings.readOnly) },
+            )
+        }
         DropdownMenuItem(
             text = { Text(stringResource(R.string.editor_word_wrap)) },
             trailingIcon = { Checkbox(checked = settings.wordWrap, onCheckedChange = null) },
             onClick = { viewModel.setWordWrap(!settings.wordWrap) },
         )
+        if (!large) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.editor_lock_scroll_axis)) },
+                trailingIcon = { Checkbox(checked = settings.lockScrollAxis, onCheckedChange = null) },
+                onClick = { viewModel.setLockScrollAxis(!settings.lockScrollAxis) },
+            )
+        }
         DropdownMenuItem(
             text = { Text(stringResource(R.string.editor_line_numbers)) },
             trailingIcon = { Checkbox(checked = settings.lineNumbers, onCheckedChange = null) },

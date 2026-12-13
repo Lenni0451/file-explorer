@@ -485,6 +485,8 @@
     <string name="viewer_pdf">PDF 檢視器</string>
     <string name="settings_viewer_pdf_position">從上次閱讀位置開啟 PDF</string>
     <string name="settings_viewer_pdf_position_summary">記住每份文件的頁碼與縮放比例</string>
+    <string name="settings_viewer_pdf_lock_axis">鎖定 PDF 捲動軸</string>
+    <string name="settings_viewer_pdf_lock_axis_summary">縮放時每次滑動僅沿橫向或縱向捲動</string>
     <string name="pdf_go_to_page">前往頁碼</string>
     <string name="pdf_search">在文件中搜尋</string>
     <string name="pdf_search_hint">在文件中尋找</string>
@@ -1146,7 +1148,9 @@
     <string name="editor_go_to_line">前往行數</string>
     <string name="editor_line">行數</string>
     <string name="editor_go">前往</string>
+    <string name="editor_read_only_mode">唯讀</string>
     <string name="editor_word_wrap">自動換行</string>
+    <string name="editor_lock_scroll_axis">鎖定捲動軸</string>
     <string name="editor_line_numbers">顯示行號</string>
     <string name="editor_font_size">字體大小 %1$d</string>
     <string name="editor_encoding">編碼</string>

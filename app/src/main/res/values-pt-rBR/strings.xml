@@ -631,6 +631,8 @@
     <string name="viewer_pdf">Visualizador de PDF</string>
     <string name="settings_viewer_pdf_position">Reabrir PDFs de onde você parou</string>
     <string name="settings_viewer_pdf_position_summary">Lembrar a página e o zoom de cada documento</string>
+    <string name="settings_viewer_pdf_lock_axis">Bloquear eixo de rolagem do PDF</string>
+    <string name="settings_viewer_pdf_lock_axis_summary">Ao ampliar, rolar apenas na horizontal ou na vertical por gesto</string>
     <string name="pdf_go_to_page">Ir para a página</string>
     <string name="pdf_search">Pesquisar no documento</string>
     <string name="pdf_search_hint">Localizar no documento</string>
@@ -1357,7 +1359,9 @@
     <string name="editor_go_to_line">Ir para a linha</string>
     <string name="editor_line">Linha</string>
     <string name="editor_go">Ir</string>
+    <string name="editor_read_only_mode">Somente leitura</string>
     <string name="editor_word_wrap">Quebra automática de linha</string>
+    <string name="editor_lock_scroll_axis">Bloquear eixo de rolagem</string>
     <string name="editor_line_numbers">Números de linha</string>
     <string name="editor_font_size">Tamanho do texto %1$d</string>
     <string name="editor_encoding">Codificação</string>

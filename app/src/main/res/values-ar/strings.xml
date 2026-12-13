@@ -759,6 +759,8 @@
     <string name="viewer_pdf">عارض PDF</string>
     <string name="settings_viewer_pdf_position">إعادة فتح ملفات PDF من حيث توقفت</string>
     <string name="settings_viewer_pdf_position_summary">تذكّر الصفحة ومستوى التكبير لكل مستند</string>
+    <string name="settings_viewer_pdf_lock_axis">قفل محور تمرير PDF</string>
+    <string name="settings_viewer_pdf_lock_axis_summary">التمرير أفقيًا أو عموديًا في كل سحبة عند التكبير</string>
     <string name="pdf_go_to_page">الانتقال إلى صفحة</string>
     <string name="pdf_search">البحث في المستند</string>
     <string name="pdf_search_hint">البحث في المستند</string>
@@ -1557,7 +1559,9 @@
     <string name="editor_go_to_line">الانتقال إلى سطر</string>
     <string name="editor_line">السطر</string>
     <string name="editor_go">انتقال</string>
+    <string name="editor_read_only_mode">للقراءة فقط</string>
     <string name="editor_word_wrap">التفاف النص</string>
+    <string name="editor_lock_scroll_axis">قفل محور التمرير</string>
     <string name="editor_line_numbers">أرقام الأسطر</string>
     <string name="editor_font_size">حجم النص %1$d</string>
     <string name="editor_encoding">الترميز</string>

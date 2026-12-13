@@ -105,6 +105,7 @@ class SettingsViewModel @Inject constructor(
     fun setBrowseArchives(value: Boolean) = viewModelScope.launch { settings.setBrowseArchives(value) }
     fun setBuiltInPdfViewer(value: Boolean) = viewModelScope.launch { settings.setBuiltInPdfViewer(value) }
     fun setPdfRememberPosition(value: Boolean) = viewModelScope.launch { settings.setPdfRememberPosition(value) }
+    fun setPdfLockScrollAxis(value: Boolean) = viewModelScope.launch { settings.setPdfLockScrollAxis(value) }
     fun setApkAction(value: net.lenni0451.fileexplorer.core.model.ApkAction) = viewModelScope.launch { settings.setApkAction(value) }
     fun setNetworkThumbnails(value: Boolean) = viewModelScope.launch { settings.setNetworkThumbnails(value) }
     fun setNetworkFolderCounts(value: Boolean) = viewModelScope.launch { settings.setNetworkFolderCounts(value) }

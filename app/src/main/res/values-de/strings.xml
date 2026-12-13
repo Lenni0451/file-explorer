@@ -591,6 +591,8 @@
     <string name="viewer_pdf">PDF-Betrachter</string>
     <string name="settings_viewer_pdf_position">PDFs dort weiterlesen, wo du aufgehört hast</string>
     <string name="settings_viewer_pdf_position_summary">Seite und Zoom jedes Dokuments merken</string>
+    <string name="settings_viewer_pdf_lock_axis">PDF-Scrollachse sperren</string>
+    <string name="settings_viewer_pdf_lock_axis_summary">Beim Vergrößern pro Wischbewegung nur seitwärts oder auf und ab scrollen</string>
     <string name="pdf_go_to_page">Gehe zu Seite</string>
     <string name="pdf_search">Im Dokument suchen</string>
     <string name="pdf_search_hint">Im Dokument suchen</string>
@@ -1297,7 +1299,9 @@
     <string name="editor_go_to_line">Gehe zu Zeile</string>
     <string name="editor_line">Zeile</string>
     <string name="editor_go">Öffnen</string>
+    <string name="editor_read_only_mode">Schreibgeschützt</string>
     <string name="editor_word_wrap">Zeilenumbruch</string>
+    <string name="editor_lock_scroll_axis">Scrollachse sperren</string>
     <string name="editor_line_numbers">Zeilennummern</string>
     <string name="editor_font_size">Textgröße %1$d</string>
     <string name="editor_encoding">Kodierung</string>

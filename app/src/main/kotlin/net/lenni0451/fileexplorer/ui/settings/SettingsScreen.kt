@@ -585,6 +585,14 @@ fun SettingsCategoryScreen(
                 }
                 item {
                     SettingsSwitchItem(
+                        title = stringResource(R.string.settings_viewer_pdf_lock_axis),
+                        summary = stringResource(R.string.settings_viewer_pdf_lock_axis_summary),
+                        checked = viewers.pdfLockScrollAxis,
+                        onCheckedChange = viewModel::setPdfLockScrollAxis,
+                    )
+                }
+                item {
+                    SettingsSwitchItem(
                         title = stringResource(R.string.settings_viewer_archives),
                         summary = stringResource(R.string.settings_viewer_archives_summary),
                         checked = viewers.browseArchives,

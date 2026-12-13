@@ -8,13 +8,18 @@ import android.graphics.Typeface
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
+import android.text.method.KeyListener
 import android.util.TypedValue
-import android.view.GestureDetector
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.VelocityTracker
+import android.view.ViewConfiguration
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.OverScroller
+import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -126,25 +131,27 @@ class CodeEditText(context: Context, private val onChanged: () -> Unit) : EditTe
     private var lineStarts = IntArray(0)
     private var lineStartsValid = false
 
-    private val scroller = OverScroller(context)
-    private val flinger = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
-        override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
-            val layout = layout ?: return false
-            val maxY = max(0, layout.height + totalPaddingTop + totalPaddingBottom - height)
-            val maxX = if (horizontallyScrolls) max(0, layout.width + totalPaddingLeft + totalPaddingRight - width) else 0
-            scroller.fling(scrollX, scrollY, -velocityX.roundToInt(), -velocityY.roundToInt(), 0, maxX, 0, maxY)
-            postInvalidateOnAnimation()
-            return false
-        }
+    var lockScrollAxis = false
 
-        override fun onDown(e: MotionEvent): Boolean {
-            scroller.forceFinished(true)
-            return false
-        }
-    })
+    private val scroller = OverScroller(context)
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private val minFlingVelocity = ViewConfiguration.get(context).scaledMinimumFlingVelocity
+    private val maxFlingVelocity = ViewConfiguration.get(context).scaledMaximumFlingVelocity
+    private var velocityTracker: VelocityTracker? = null
+    private var activePointerId = MotionEvent.INVALID_POINTER_ID
+    private var downX = 0f
+    private var downY = 0f
+    private var lastX = 0f
+    private var lastY = 0f
+    private var dragging = false
+    private var stoppedFling = false
+    private var scrollAxis = ScrollAxis.NONE
+    private var downSelectionStart = -1
+    private var downSelectionEnd = -1
 
     private var horizontallyScrolls = false
     private var pendingText: CharSequence? = null
+    private val editableKeyListener: KeyListener?
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
@@ -157,6 +164,7 @@ class CodeEditText(context: Context, private val onChanged: () -> Unit) : EditTe
         gravity = Gravity.TOP or Gravity.START
         background = null
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        editableKeyListener = keyListener
         imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN
         isVerticalScrollBarEnabled = true
         isHorizontalScrollBarEnabled = true
@@ -193,7 +201,21 @@ class CodeEditText(context: Context, private val onChanged: () -> Unit) : EditTe
         showSoftInputOnFocus = !value
         if (value) {
             keyListener = null
-            setTextIsSelectable(true)
+            // setTextIsSelectable(true) replaces the buffer via setText(); suppress TextWatcher so it doesn't mark dirty.
+            applying = true
+            try {
+                setTextIsSelectable(true)
+            } finally {
+                applying = false
+            }
+            isCursorVisible = false
+            clearFocus()
+            context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(windowToken, 0)
+        } else {
+            keyListener = editableKeyListener
+            isFocusable = true
+            isFocusableInTouchMode = true
+            isCursorVisible = true
         }
     }
 
@@ -295,7 +317,13 @@ class CodeEditText(context: Context, private val onChanged: () -> Unit) : EditTe
     fun select(start: Int, end: Int = start) {
         val length = text?.length ?: 0
         setSelection(start.coerceIn(0, length), end.coerceIn(0, length))
-        post { bringPointIntoView(selectionStart) }
+        post { super.bringPointIntoView(selectionStart) }
+    }
+
+    override fun bringPointIntoView(offset: Int): Boolean {
+        // In read-only mode, tapping a shorter line shouldn't snap horizontal scroll back to the left.
+        if (readOnly == true) return false
+        return super.bringPointIntoView(offset)
     }
 
     private fun updateGutter() {
@@ -352,10 +380,146 @@ class CodeEditText(context: Context, private val onChanged: () -> Unit) : EditTe
         }
     }
 
+    private fun maxScrollY(): Int {
+        val layout = layout ?: return 0
+        return max(0, layout.height + totalPaddingTop + totalPaddingBottom - height)
+    }
+
+    /** Rightmost extent of the lines currently on screen; [Layout.getWidth] is a huge constant when wrapping is off. */
+    private fun maxScrollX(): Int {
+        if (!horizontallyScrolls) return 0
+        val layout = layout ?: return 0
+        val first = layout.getLineForVertical((scrollY - totalPaddingTop).coerceAtLeast(0))
+        val last = layout.getLineForVertical((scrollY + height - totalPaddingTop).coerceAtLeast(0))
+        var maxRight = 0f
+        for (line in first..last) {
+            val right = layout.getLineRight(line)
+            if (right > maxRight) maxRight = right
+        }
+        val available = width - totalPaddingLeft - totalPaddingRight
+        return max(0, ceil(maxRight).toInt() - available)
+    }
+
+    override fun onDetachedFromWindow() {
+        velocityTracker?.recycle()
+        velocityTracker = null
+        super.onDetachedFromWindow()
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        flinger.onTouchEvent(event)
-        return super.onTouchEvent(event)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                stoppedFling = !scroller.isFinished
+                if (stoppedFling) scroller.forceFinished(true)
+                activePointerId = event.getPointerId(0)
+                downX = event.x
+                downY = event.y
+                lastX = event.x
+                lastY = event.y
+                dragging = false
+                scrollAxis = ScrollAxis.NONE
+                downSelectionStart = selectionStart
+                downSelectionEnd = selectionEnd
+                velocityTracker?.recycle()
+                velocityTracker = VelocityTracker.obtain().also { it.addMovement(event) }
+                // Stopping a fling should not place the cursor (which would reset scrollX on a shorter line).
+                if (stoppedFling) return true
+                return super.onTouchEvent(event)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                velocityTracker?.addMovement(event)
+                val index = event.findPointerIndex(activePointerId)
+                if (index < 0) return super.onTouchEvent(event)
+                val x = event.getX(index)
+                val y = event.getY(index)
+                if (!dragging) {
+                    // Long-press-and-drag word selection started in EditText: let it keep handling the drag.
+                    val selecting = selectionStart != selectionEnd &&
+                        (selectionStart != downSelectionStart || selectionEnd != downSelectionEnd)
+                    if (selecting) return super.onTouchEvent(event)
+                    val totalDx = x - downX
+                    val totalDy = y - downY
+                    if (abs(totalDx) > touchSlop || abs(totalDy) > touchSlop) {
+                        dragging = true
+                        scrollAxis = chooseScrollAxis(totalDx, totalDy, horizontallyScrolls, lockScrollAxis)
+                        // Cancel EditText's own touch handling so a scroll never turns into a cursor drag or tap.
+                        if (!stoppedFling) {
+                            val cancel = MotionEvent.obtain(event)
+                            cancel.action = MotionEvent.ACTION_CANCEL
+                            super.onTouchEvent(cancel)
+                            cancel.recycle()
+                        }
+                        lastX = x
+                        lastY = y
+                        return true
+                    }
+                    return if (stoppedFling) true else super.onTouchEvent(event)
+                }
+                val dx = if (scrollAxis == ScrollAxis.VERTICAL) 0f else lastX - x
+                val dy = if (scrollAxis == ScrollAxis.HORIZONTAL) 0f else lastY - y
+                lastX = x
+                lastY = y
+                val upperX = max(scrollX, maxScrollX())
+                val targetX = (scrollX + dx.roundToInt()).coerceIn(0, upperX)
+                val targetY = (scrollY + dy.roundToInt()).coerceIn(0, maxScrollY())
+                if (targetX != scrollX || targetY != scrollY) {
+                    scrollTo(targetX, targetY)
+                    awakenScrollBars()
+                }
+                return true
+            }
+            MotionEvent.ACTION_POINTER_UP -> {
+                val pointerIndex = event.actionIndex
+                if (event.getPointerId(pointerIndex) == activePointerId) {
+                    val next = if (pointerIndex == 0) 1 else 0
+                    activePointerId = event.getPointerId(next)
+                    lastX = event.getX(next)
+                    lastY = event.getY(next)
+                }
+                return if (dragging || stoppedFling) true else super.onTouchEvent(event)
+            }
+            MotionEvent.ACTION_UP -> {
+                velocityTracker?.addMovement(event)
+                val wasDragging = dragging
+                val wasStoppedFling = stoppedFling
+                val axis = scrollAxis
+                val pointerId = activePointerId
+                val tracker = velocityTracker
+                velocityTracker = null
+                dragging = false
+                stoppedFling = false
+                scrollAxis = ScrollAxis.NONE
+                activePointerId = MotionEvent.INVALID_POINTER_ID
+                if (wasDragging) {
+                    tracker?.computeCurrentVelocity(1000, maxFlingVelocity.toFloat())
+                    val rawVx = tracker?.getXVelocity(pointerId)?.roundToInt() ?: 0
+                    val rawVy = tracker?.getYVelocity(pointerId)?.roundToInt() ?: 0
+                    tracker?.recycle()
+                    val vx = if (axis == ScrollAxis.VERTICAL || abs(rawVx) < minFlingVelocity) 0 else -rawVx
+                    val vy = if (axis == ScrollAxis.HORIZONTAL || abs(rawVy) < minFlingVelocity) 0 else -rawVy
+                    if (vx != 0 || vy != 0) {
+                        scroller.fling(scrollX, scrollY, vx, vy, 0, max(scrollX, maxScrollX()), 0, maxScrollY())
+                        postInvalidateOnAnimation()
+                    }
+                    return true
+                }
+                tracker?.recycle()
+                if (wasStoppedFling) return true
+                return super.onTouchEvent(event)
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                val handled = dragging || stoppedFling
+                velocityTracker?.recycle()
+                velocityTracker = null
+                dragging = false
+                stoppedFling = false
+                scrollAxis = ScrollAxis.NONE
+                activePointerId = MotionEvent.INVALID_POINTER_ID
+                return if (handled) true else super.onTouchEvent(event)
+            }
+            else -> return super.onTouchEvent(event)
+        }
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -385,4 +549,14 @@ class CodeEditText(context: Context, private val onChanged: () -> Unit) : EditTe
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).roundToInt()
+}
+
+internal enum class ScrollAxis { NONE, BOTH, HORIZONTAL, VERTICAL }
+
+/** Picks which axis a drag should scroll along once it passes touch slop. */
+internal fun chooseScrollAxis(dx: Float, dy: Float, horizontallyScrolls: Boolean, lockScrollAxis: Boolean): ScrollAxis = when {
+    !horizontallyScrolls -> ScrollAxis.VERTICAL
+    !lockScrollAxis -> ScrollAxis.BOTH
+    abs(dx) >= abs(dy) -> ScrollAxis.HORIZONTAL
+    else -> ScrollAxis.VERTICAL
 }

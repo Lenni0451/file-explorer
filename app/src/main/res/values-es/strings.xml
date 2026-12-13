@@ -633,6 +633,8 @@
     <string name="viewer_pdf">Visor de PDF</string>
     <string name="settings_viewer_pdf_position">Reabrir PDF donde lo dejaste</string>
     <string name="settings_viewer_pdf_position_summary">Recuerda la página y el zoom de cada documento</string>
+    <string name="settings_viewer_pdf_lock_axis">Bloquear eje de desplazamiento en PDF</string>
+    <string name="settings_viewer_pdf_lock_axis_summary">Desplazar solo en horizontal o vertical por gesto al hacer zoom</string>
     <string name="pdf_go_to_page">Ir a la página</string>
     <string name="pdf_search">Buscar en el documento</string>
     <string name="pdf_search_hint">Buscar en el documento</string>
@@ -1362,7 +1364,9 @@
     <string name="editor_go_to_line">Ir a la línea</string>
     <string name="editor_line">Línea</string>
     <string name="editor_go">Ir</string>
+    <string name="editor_read_only_mode">Solo lectura</string>
     <string name="editor_word_wrap">Ajuste de línea</string>
+    <string name="editor_lock_scroll_axis">Bloquear eje de desplazamiento</string>
     <string name="editor_line_numbers">Números de línea</string>
     <string name="editor_font_size">Tamaño de texto %1$d</string>
     <string name="editor_encoding">Codificación</string>

@@ -487,6 +487,8 @@
     <string name="viewer_pdf">Penampil PDF</string>
     <string name="settings_viewer_pdf_position">Buka ulang PDF di posisi terakhir</string>
     <string name="settings_viewer_pdf_position_summary">Ingat halaman dan pembesaran tiap dokumen</string>
+    <string name="settings_viewer_pdf_lock_axis">Kunci sumbu gulir PDF</string>
+    <string name="settings_viewer_pdf_lock_axis_summary">Gulir hanya ke samping atau atas dan bawah per usapan saat diperbesar</string>
     <string name="pdf_go_to_page">Buka halaman</string>
     <string name="pdf_search">Cari di dokumen</string>
     <string name="pdf_search_hint">Temukan di dokumen</string>
@@ -1150,7 +1152,9 @@
     <string name="editor_go_to_line">Buka baris</string>
     <string name="editor_line">Baris</string>
     <string name="editor_go">Buka</string>
+    <string name="editor_read_only_mode">Hanya baca</string>
     <string name="editor_word_wrap">Bungkus kata</string>
+    <string name="editor_lock_scroll_axis">Kunci sumbu gulir</string>
     <string name="editor_line_numbers">Nomor baris</string>
     <string name="editor_font_size">Ukuran teks %1$d</string>
     <string name="editor_encoding">Pengodean</string>

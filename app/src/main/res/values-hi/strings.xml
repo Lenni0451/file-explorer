@@ -589,6 +589,8 @@
     <string name="viewer_pdf">PDF व्यूअर</string>
     <string name="settings_viewer_pdf_position">PDF वहीं से खोलें जहाँ छोड़ा था</string>
     <string name="settings_viewer_pdf_position_summary">प्रत्येक दस्तावेज़ का पृष्ठ और ज़ूम याद रखें</string>
+    <string name="settings_viewer_pdf_lock_axis">PDF स्क्रॉल अक्ष लॉक करें</string>
+    <string name="settings_viewer_pdf_lock_axis_summary">ज़ूम करने पर हर स्वाइप में केवल क्षैतिज या लंबवत स्क्रॉल करें</string>
     <string name="pdf_go_to_page">पृष्ठ पर जाएँ</string>
     <string name="pdf_search">दस्तावेज़ में खोजें</string>
     <string name="pdf_search_hint">दस्तावेज़ में खोजें</string>
@@ -1292,7 +1294,9 @@
     <string name="editor_go_to_line">पंक्ति पर जाएँ</string>
     <string name="editor_line">पंक्ति</string>
     <string name="editor_go">जाएँ</string>
+    <string name="editor_read_only_mode">केवल पढ़ने के लिए</string>
     <string name="editor_word_wrap">वर्ड रैप</string>
+    <string name="editor_lock_scroll_axis">स्क्रॉल अक्ष लॉक करें</string>
     <string name="editor_line_numbers">पंक्ति संख्या</string>
     <string name="editor_font_size">टेक्स्ट आकार %1$d</string>
     <string name="editor_encoding">एन्कोडिंग</string>

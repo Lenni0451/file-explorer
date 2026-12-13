@@ -24,9 +24,12 @@ import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
 import net.lenni0451.fileexplorer.vfs.cancellableIo
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -104,6 +107,12 @@ class PdfViewerViewModel @Inject constructor(
 
     private val _search = MutableStateFlow(SearchState())
     val search: StateFlow<SearchState> = _search.asStateFlow()
+
+    val lockScrollAxis: StateFlow<Boolean> = settings.viewers
+        .map { it.pdfLockScrollAxis }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setLockScrollAxis(value: Boolean) = viewModelScope.launch { settings.setPdfLockScrollAxis(value) }
 
     /** The page shown at the top, kept across rotation and process death. */
     var page: Int

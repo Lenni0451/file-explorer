@@ -487,6 +487,8 @@
     <string name="viewer_pdf">PDF 뷰어</string>
     <string name="settings_viewer_pdf_position">PDF 마지막 위치에서 다시 열기</string>
     <string name="settings_viewer_pdf_position_summary">각 문서의 페이지와 확대/축소 배율 기억</string>
+    <string name="settings_viewer_pdf_lock_axis">PDF 스크롤 축 잠금</string>
+    <string name="settings_viewer_pdf_lock_axis_summary">확대 시 한 번의 스와이프로 가로 또는 세로 중 한 방향으로만 스크롤</string>
     <string name="pdf_go_to_page">페이지 이동</string>
     <string name="pdf_search">문서에서 검색</string>
     <string name="pdf_search_hint">문서에서 찾기</string>
@@ -1150,7 +1152,9 @@
     <string name="editor_go_to_line">줄 이동</string>
     <string name="editor_line">줄</string>
     <string name="editor_go">이동</string>
+    <string name="editor_read_only_mode">읽기 전용</string>
     <string name="editor_word_wrap">자동 줄바꿈</string>
+    <string name="editor_lock_scroll_axis">스크롤 축 잠금</string>
     <string name="editor_line_numbers">줄 번호</string>
     <string name="editor_font_size">글자 크기 %1$d</string>
     <string name="editor_encoding">인코딩</string>

@@ -75,6 +75,7 @@ import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -154,6 +155,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import net.lenni0451.fileexplorer.R
 import net.lenni0451.fileexplorer.ui.common.FileShare
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -181,6 +183,7 @@ fun PdfViewerScreen(onBack: () -> Unit, viewModel: PdfViewerViewModel = hiltView
     val state by viewModel.state.collectAsStateWithLifecycle()
     val outline by viewModel.outline.collectAsStateWithLifecycle()
     val search by viewModel.search.collectAsStateWithLifecycle()
+    val lockScrollAxis by viewModel.lockScrollAxis.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
     val clipboard = LocalClipboard.current
@@ -282,6 +285,11 @@ fun PdfViewerScreen(onBack: () -> Unit, viewModel: PdfViewerViewModel = hiltView
                                     )
                                 }
                                 DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.editor_lock_scroll_axis)) },
+                                    trailingIcon = { Checkbox(checked = lockScrollAxis, onCheckedChange = null) },
+                                    onClick = { viewModel.setLockScrollAxis(!lockScrollAxis) },
+                                )
+                                DropdownMenuItem(
                                     text = { Text(stringResource(R.string.action_share)) },
                                     leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
                                     onClick = { menu = false; viewModel.withLocalCopy { FileShare.share(context, listOf(it)) } },
@@ -317,6 +325,7 @@ fun PdfViewerScreen(onBack: () -> Unit, viewModel: PdfViewerViewModel = hiltView
                     PdfPages(
                         document = s.document,
                         listState = listState,
+                        lockScrollAxis = lockScrollAxis,
                         jump = jump,
                         highlights = highlights,
                         selection = selection,
@@ -409,6 +418,7 @@ fun PdfViewerScreen(onBack: () -> Unit, viewModel: PdfViewerViewModel = hiltView
 private fun PdfPages(
     document: PdfDocument,
     listState: LazyListState,
+    lockScrollAxis: Boolean,
     jump: PdfJump?,
     highlights: Map<Int, List<Highlight>>,
     selection: PdfSelection?,
@@ -420,6 +430,7 @@ private fun PdfPages(
     onSelect: (page: Int, start: PointF, stop: PointF) -> Unit,
 ) {
     val gapPx = with(LocalDensity.current) { PAGE_GAP.toPx() }
+    val lockAxisState by rememberUpdatedState(lockScrollAxis)
     val onTapState by rememberUpdatedState(onTap)
     val onLongPressState by rememberUpdatedState(onLongPress)
     BoxWithConstraints(
@@ -558,23 +569,42 @@ private fun PdfPages(
                     }
                 }
                 // One finger moves a zoomed-in page sideways; the list itself only scrolls up and down.
+                // Seen in Initial pass so axis-locking can consume horizontal drags before the list scrolls vertically.
                 .pointerInput(document) {
+                    val touchSlop = viewConfiguration.touchSlop
                     awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                         fling?.cancel()
                         val tracker = VelocityTracker()
                         tracker.addPosition(down.uptimeMillis, down.position)
                         var multi = false
+                        // 0 = undecided, 1 = horizontal, 2 = vertical (used when lockAxisState is on).
+                        var lockedAxis = 0
                         do {
-                            val event = awaitPointerEvent()
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
                             if (event.changes.count { it.pressed } > 1) multi = true
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
                             if (!multi && !draggingHandle && zoom > MIN_ZOOM) {
-                                offsetX = clampX(offsetX - change.positionChangeIgnoreConsumed().x, zoom)
-                                tracker.addPosition(change.uptimeMillis, change.position)
+                                if (lockAxisState) {
+                                    if (lockedAxis == 0) {
+                                        val dx = change.position.x - down.position.x
+                                        val dy = change.position.y - down.position.y
+                                        if (abs(dx) > touchSlop || abs(dy) > touchSlop) {
+                                            lockedAxis = if (abs(dx) >= abs(dy)) 1 else 2
+                                        }
+                                    }
+                                    if (lockedAxis == 1) {
+                                        offsetX = clampX(offsetX - change.positionChangeIgnoreConsumed().x, zoom)
+                                        tracker.addPosition(change.uptimeMillis, change.position)
+                                        change.consume()
+                                    }
+                                } else {
+                                    offsetX = clampX(offsetX - change.positionChangeIgnoreConsumed().x, zoom)
+                                    tracker.addPosition(change.uptimeMillis, change.position)
+                                }
                             }
                         } while (event.changes.any { it.pressed })
-                        if (!multi && !draggingHandle && zoom > MIN_ZOOM) {
+                        if (!multi && !draggingHandle && zoom > MIN_ZOOM && (!lockAxisState || lockedAxis == 1)) {
                             val velocity = tracker.calculateVelocity().x
                             fling = scope.launch {
                                 AnimationState(initialValue = offsetX, initialVelocity = -velocity)
