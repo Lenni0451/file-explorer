@@ -31,5 +31,7 @@ FE_FTP_HOST=127.0.0.1 ./gradlew :vfs:ftp:test
 FE_WEBDAV_URL=http://127.0.0.1:8090/dav ./gradlew :vfs:webdav:test
 ```
 
+`FE_SMB_PORT` sets the port of a Samba server that doesn't listen on 445.
+
 The FTP live test compares what it reads with `data/big.bin`, which has to exist (any file of at least 150 MB
 named like that).

@@ -99,6 +99,9 @@ device except in a backup protected by a backup password.
 - `pkill -f <pattern>` also matches the shell running it when the pattern is in its own command line; kill by PID.
 - An `EditText` that gets a long text before it has its width lays out one character per line (minutes, or out of
   memory): `CodeEditText` waits for the first layout.
+- smbj logs off on its own reader thread when reading fails, waiting a full timeout for each answer nobody reads, and
+  claims to be connected meanwhile. `SmbTransportFactory` disconnects first, and there is no socket timeout because
+  smbj would take an unused connection for a broken one.
 - `HttpURLConnection` refuses WebDAV methods (PROPFIND, MKCOL, MOVE); the WebDAV module uses OkHttp. Plain HTTP
   needs the network security config (allowed only because the user turns HTTPS off explicitly).
 - Every change of a zip rewrites at least its central directory and renames rewrite all of it; the operation

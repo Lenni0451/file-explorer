@@ -1095,6 +1095,7 @@
     <string name="error_remote_auth_credentials">Échec de la connexion : nom d’utilisateur ou mot de passe incorrect</string>
     <string name="error_remote_auth">Échec de la connexion : %1$s</string>
     <string name="error_remote_unreachable">Le serveur est inaccessible : %1$s</string>
+    <string name="error_remote_connection_lost">La connexion au serveur a été perdue</string>
     <string name="error_remote_untrusted">L’identité du serveur doit d’abord être confirmée</string>
     <string name="error_access_denied">Accès refusé</string>
     <string name="error_not_found">Introuvable</string>

@@ -13,6 +13,7 @@ import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeoutException
 
 /** Looks up saved connections; implemented by the app's connection repository. */
 fun interface ConnectionSource {
@@ -85,7 +86,9 @@ suspend fun <T> remoteIo(
 fun Throwable.isNetworkFailure(): Boolean {
     var t: Throwable? = this
     while (t != null) {
-        if (t is UnknownHostException || t is ConnectException || t is NoRouteToHostException || t is SocketTimeoutException) return true
+        if (t is UnknownHostException || t is ConnectException || t is NoRouteToHostException ||
+            t is SocketTimeoutException || t is TimeoutException
+        ) return true
         t = t.cause
     }
     return false
@@ -100,5 +103,7 @@ fun Throwable.toVfsException(): VfsException = when {
 fun Throwable.rootMessage(): String {
     var t: Throwable = this
     while (t.cause != null && t.cause !== t) t = t.cause!!
+    // It has no message, and those of its wrappers only repeat class names (which R8 shortens).
+    if (t is TimeoutException) return "timeout"
     return t.message ?: message ?: t.javaClass.simpleName
 }

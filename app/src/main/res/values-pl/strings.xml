@@ -1148,6 +1148,7 @@
     <string name="error_remote_auth_credentials">Logowanie nie powiodło się: nieprawidłowa nazwa użytkownika lub hasło</string>
     <string name="error_remote_auth">Logowanie nie powiodło się: %1$s</string>
     <string name="error_remote_unreachable">Nie można połączyć się z serwerem: %1$s</string>
+    <string name="error_remote_connection_lost">Utracono połączenie z serwerem</string>
     <string name="error_remote_untrusted">Najpierw trzeba potwierdzić tożsamość serwera</string>
     <string name="error_access_denied">Odmowa dostępu</string>
     <string name="error_not_found">Nie znaleziono</string>

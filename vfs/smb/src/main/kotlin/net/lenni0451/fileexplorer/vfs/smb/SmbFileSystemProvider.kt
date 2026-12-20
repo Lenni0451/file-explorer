@@ -8,6 +8,7 @@ import com.hierynomus.mssmb2.SMB2CreateOptions
 import com.hierynomus.mssmb2.SMB2Dialect
 import com.hierynomus.mssmb2.SMB2ShareAccess
 import com.hierynomus.mssmb2.SMBApiException
+import com.hierynomus.protocol.transport.TransportException
 import com.hierynomus.security.bc.BCSecurityProvider
 import com.hierynomus.smbj.SMBClient
 import com.hierynomus.smbj.SmbConfig
@@ -43,6 +44,7 @@ import java.io.OutputStream
 import java.util.EnumSet
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /**
  * SMB 2/3 via smbj. Paths are `smb://<id>/<share>/<path>`; the connection root lists the shares.
@@ -50,7 +52,12 @@ import java.util.concurrent.TimeUnit
 class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemProvider(connections) {
     override val protocol = RemoteProtocol.SMB
 
-    internal class SmbSession(val client: SMBClient, val connection: Connection, val session: Session) {
+    internal class SmbSession(
+        private val client: SMBClient,
+        val connection: Connection,
+        val session: Session,
+        private val transport: SmbTransportFactory,
+    ) {
         private val shares = ConcurrentHashMap<String, DiskShare>()
 
         fun share(name: String): DiskShare {
@@ -60,12 +67,22 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
             return share
         }
 
-        val alive: Boolean get() = connection.isConnected
+        /** Set when the session is of no use anymore although its socket may still be open. */
+        @Volatile private var lost = false
 
+        val alive: Boolean get() = !lost && connection.isConnected
+
+        /** The next request gets a new session; streams still open on this one may go on. */
+        fun markLost() {
+            lost = true
+        }
+
+        /**
+         * Without logging off: that waits for answers, for minutes if the server is gone, while others wait for a new
+         * session. The server cleans up when the socket closes.
+         */
         fun close() {
-            shares.values.forEach { runCatching { it.close() } }
-            runCatching { session.close() }
-            runCatching { connection.close() }
+            transport.disconnect()
             runCatching { client.close() }
         }
     }
@@ -105,12 +122,16 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
             SmbDialect.SMB2 -> listOf(SMB2Dialect.SMB_2_1, SMB2Dialect.SMB_2_0_2)
             SmbDialect.SMB3 -> listOf(SMB2Dialect.SMB_3_1_1, SMB2Dialect.SMB_3_0_2, SMB2Dialect.SMB_3_0)
         }
+        val transport = SmbTransportFactory()
         val config = SmbConfig.builder()
+            .withTransportLayerFactory(transport)
             // Android's crippled built-in "BC" provider lacks MD4 (NTLM); smbj talks to Bouncy Castle directly.
             .withSecurityProvider(BCSecurityProvider())
             .withDialects(dialects)
             .withTimeout(RemoteTimings.responseMillis, TimeUnit.MILLISECONDS)
-            .withSoTimeout(RemoteTimings.responseMillis, TimeUnit.MILLISECONDS)
+            // smbj always reads, so a socket timeout would break every connection that is merely unused for that long.
+            // Requests have the timeout above.
+            .withSoTimeout(0, TimeUnit.MILLISECONDS)
             .withDfsEnabled(false)
             .build()
         val client = SMBClient(config)
@@ -132,8 +153,9 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
                 }
                 throw e
             }
-            return SmbSession(client, conn, session)
+            return SmbSession(client, conn, session, transport)
         } catch (e: Exception) {
+            transport.disconnect()
             client.close()
             if (e is VfsException) throw e
             throw e.toVfsException()
@@ -153,13 +175,25 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
 
         private suspend fun <T> withSession(path: VfsPath, block: (SmbSession) -> T): T = remoteIo {
             val connection = connection(id, path)
-            sessions.use(connection) { mapErrors(path) { block(it) } }
+            var used: SmbSession? = null
+            try {
+                sessions.use(connection) {
+                    used = it
+                    reportingLoss(it) { mapErrors(path) { block(it) } }
+                }
+            } catch (e: VfsException.ConnectionLost) {
+                // Only now, so a request without an answer isn't repeated: the server may have carried it out.
+                used?.markLost()
+                throw e
+            }
         }
 
         override suspend fun list(dir: VfsPath): List<FileEntry> = withSession(dir) { s ->
             if (dir.isRoot) {
                 try {
                     listShares(s).map { name -> FileEntry(dir.child(name), isDirectory = true, isHidden = name.endsWith("$")) }
+                } catch (e: TransportException) {
+                    throw VfsException.ConnectionLost(e)
                 } catch (e: IOException) {
                     throw VfsException.Unsupported("share listing (${e.rootMessage()}); add the share to the connection's path")
                 }
@@ -286,8 +320,9 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
                     )
                 }
                 val chunk = lease.session.connection.negotiatedProtocol.maxReadSize.coerceIn(64 * 1024, 4 shl 20)
-                lease.wrap(SmbInputStream(file, offset, chunk))
+                lease.wrap(SmbInputStream(lease.session, file, offset, chunk))
             } catch (e: Throwable) {
+                if (e is VfsException.ConnectionLost) lease.session.markLost()
                 lease.release()
                 throw e
             }
@@ -307,12 +342,14 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
                 }
                 val out = file.getOutputStream(append)
                 lease.wrap(object : OutputStream() {
-                    override fun write(b: Int) = out.write(b)
-                    override fun write(b: ByteArray, off: Int, len: Int) = out.write(b, off, len)
-                    override fun flush() = out.flush()
-                    override fun close() = try { out.close() } finally { file.close() }
+                    private val session = lease.session
+                    override fun write(b: Int) = streaming(session) { out.write(b) }
+                    override fun write(b: ByteArray, off: Int, len: Int) = streaming(session) { out.write(b, off, len) }
+                    override fun flush() = streaming(session) { out.flush() }
+                    override fun close() = streaming(session) { try { out.close() } finally { file.close() } }
                 })
             } catch (e: Throwable) {
+                if (e is VfsException.ConnectionLost) lease.session.markLost()
                 lease.release()
                 throw e
             }
@@ -320,7 +357,12 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
     }
 
     /** Sequential reader starting anywhere in the file (smbj's own stream always starts at 0). */
-    private class SmbInputStream(private val file: File, private var position: Long, private val chunk: Int) : InputStream() {
+    private class SmbInputStream(
+        private val session: SmbSession,
+        private val file: File,
+        private var position: Long,
+        private val chunk: Int,
+    ) : InputStream() {
         private var buffer = ByteArray(0)
         private var bufferPos = 0
         private var bufferLen = 0
@@ -330,7 +372,7 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
             if (eof) return false
             if (buffer.isEmpty()) buffer = ByteArray(chunk)
             val read = try {
-                file.read(buffer, position, 0, chunk)
+                streaming(session) { file.read(buffer, position, 0, chunk) }
             } catch (e: SMBRuntimeException) {
                 throw IOException(e.message, e)
             }
@@ -372,7 +414,7 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
 
         override fun available(): Int = bufferLen - bufferPos
 
-        override fun close() = file.close()
+        override fun close() = streaming(session) { file.close() }
     }
 
     private companion object {
@@ -396,10 +438,36 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
 
         fun Long.has(attribute: FileAttributes) = this and attribute.value != 0L
 
+        /** The server doesn't know the session or its share anymore, e.g. after a restart or when the login expired. */
+        val LOST_SESSION = setOf(
+            NtStatus.STATUS_USER_SESSION_DELETED, NtStatus.STATUS_NETWORK_SESSION_EXPIRED, NtStatus.STATUS_NETWORK_NAME_DELETED,
+            NtStatus.STATUS_CONNECTION_DISCONNECTED, NtStatus.STATUS_CONNECTION_RESET,
+        )
+
+        fun Throwable.isTimeout() = generateSequence(this) { it.cause }.any { it is TimeoutException }
+
+        /** Marks [session] as lost if [block] finds out that it is, except by a timeout (see withSession). */
+        inline fun <T> reportingLoss(session: SmbSession, block: () -> T): T = try {
+            block()
+        } catch (e: VfsException.ConnectionLost) {
+            if (!e.isTimeout()) session.markLost()
+            throw e
+        }
+
+        /** For streams, whose users expect [IOException]s when the connection breaks. */
+        inline fun <T> streaming(session: SmbSession, block: () -> T): T = try {
+            block()
+        } catch (e: SMBRuntimeException) {
+            if (e is SMBApiException && e.status !in LOST_SESSION) throw e
+            session.markLost()
+            throw IOException("The connection to the server was lost", e)
+        }
+
         inline fun <T> mapErrors(path: VfsPath, block: () -> T): T = try {
             block()
         } catch (e: SMBApiException) {
             throw when (e.status) {
+                in LOST_SESSION -> VfsException.ConnectionLost(e)
                 NtStatus.STATUS_OBJECT_NAME_NOT_FOUND, NtStatus.STATUS_OBJECT_PATH_NOT_FOUND, NtStatus.STATUS_NO_SUCH_FILE,
                 NtStatus.STATUS_BAD_NETWORK_NAME, NtStatus.STATUS_NOT_FOUND, NtStatus.STATUS_DELETE_PENDING -> VfsException.NotFound(path)
                 NtStatus.STATUS_ACCESS_DENIED, NtStatus.STATUS_SHARING_VIOLATION, NtStatus.STATUS_CANNOT_DELETE -> VfsException.AccessDenied(path)
@@ -407,7 +475,7 @@ class SmbFileSystemProvider(connections: ConnectionSource) : RemoteFileSystemPro
                 else -> VfsException.Io(e.status?.name ?: e.message ?: "SMB error", e)
             }
         } catch (e: SMBRuntimeException) {
-            throw e.toVfsException()
+            throw VfsException.ConnectionLost(e)
         }
     }
 }

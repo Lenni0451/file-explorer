@@ -133,5 +133,8 @@ sealed class VfsException(message: String, cause: Throwable? = null) : Exception
         VfsException("File too large for the destination: $size bytes, at most $limit bytes per file")
 
     /** The server can't be reached (offline, wrong host or port, timeout). */
-    class Unreachable(message: String, cause: Throwable? = null) : VfsException(message, cause)
+    open class Unreachable(message: String, cause: Throwable? = null) : VfsException(message, cause)
+
+    /** An open connection broke or the server stopped answering on it; the next request opens a new one. */
+    class ConnectionLost(cause: Throwable? = null) : Unreachable("The connection to the server was lost", cause)
 }

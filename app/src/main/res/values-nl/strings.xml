@@ -1042,6 +1042,7 @@
     <string name="error_remote_auth_credentials">Inloggen mislukt: onjuiste gebruikersnaam of wachtwoord</string>
     <string name="error_remote_auth">Inloggen mislukt: %1$s</string>
     <string name="error_remote_unreachable">De server is niet bereikbaar: %1$s</string>
+    <string name="error_remote_connection_lost">De verbinding met de server is verbroken</string>
     <string name="error_remote_untrusted">De identiteit van de server moet eerst worden bevestigd</string>
     <string name="error_access_denied">Toegang geweigerd</string>
     <string name="error_not_found">Niet gevonden</string>

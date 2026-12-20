@@ -925,6 +925,7 @@
     <string name="error_remote_auth_credentials">登录失败：用户名或密码错误</string>
     <string name="error_remote_auth">登录失败：%1$s</string>
     <string name="error_remote_unreachable">无法连接到服务器：%1$s</string>
+    <string name="error_remote_connection_lost">与服务器的连接已断开</string>
     <string name="error_remote_untrusted">需要先确认服务器身份</string>
     <string name="error_access_denied">拒绝访问</string>
     <string name="error_not_found">未找到</string>

@@ -1040,6 +1040,7 @@
     <string name="error_remote_auth_credentials">Giriş başarısız: yanlış kullanıcı adı veya parola</string>
     <string name="error_remote_auth">Giriş başarısız: %1$s</string>
     <string name="error_remote_unreachable">Sunucuya ulaşılamıyor: %1$s</string>
+    <string name="error_remote_connection_lost">Sunucu bağlantısı kesildi</string>
     <string name="error_remote_untrusted">Önce sunucunun kimliği onaylanmalıdır</string>
     <string name="error_access_denied">Erişim reddedildi</string>
     <string name="error_not_found">Bulunamadı</string>

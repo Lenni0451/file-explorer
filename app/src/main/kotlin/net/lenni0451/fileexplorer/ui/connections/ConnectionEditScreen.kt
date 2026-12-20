@@ -371,6 +371,7 @@ fun TrustDialog(host: String, prompt: VfsException.Untrusted, onTrust: () -> Uni
 fun remoteErrorText(error: VfsException): String = when (error) {
     is VfsException.AuthFailed -> if (error.detail.isBlank()) stringResource(R.string.error_remote_auth_credentials)
     else stringResource(R.string.error_remote_auth, error.detail)
+    is VfsException.ConnectionLost -> stringResource(R.string.error_remote_connection_lost)
     is VfsException.Unreachable -> stringResource(R.string.error_remote_unreachable, error.message.orEmpty())
     is VfsException.Untrusted -> stringResource(R.string.error_remote_untrusted)
     is VfsException.NotFound -> stringResource(R.string.error_not_found)

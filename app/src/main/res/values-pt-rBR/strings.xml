@@ -1093,6 +1093,7 @@
     <string name="error_remote_auth_credentials">Falha no login: usuário ou senha incorretos</string>
     <string name="error_remote_auth">Falha no login: %1$s</string>
     <string name="error_remote_unreachable">Não é possível alcançar o servidor: %1$s</string>
+    <string name="error_remote_connection_lost">A conexão com o servidor foi perdida</string>
     <string name="error_remote_untrusted">A identidade do servidor precisa ser confirmada primeiro</string>
     <string name="error_access_denied">Acesso negado</string>
     <string name="error_not_found">Não encontrado</string>

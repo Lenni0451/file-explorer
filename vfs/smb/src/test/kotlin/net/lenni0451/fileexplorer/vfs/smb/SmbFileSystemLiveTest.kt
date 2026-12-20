@@ -12,11 +12,12 @@ import org.junit.Test
 
 /**
  * Runs against a real Samba server (tools/test-servers/docker-compose.yml), only when FE_SMB_HOST is set:
- * `FE_SMB_HOST=127.0.0.1 ./gradlew :vfs:smb:test`
+ * `FE_SMB_HOST=127.0.0.1 ./gradlew :vfs:smb:test` (`FE_SMB_PORT` if it isn't 445)
  */
 class SmbFileSystemLiveTest {
     private val host: String? = System.getenv("FE_SMB_HOST")
-    private val connection = RemoteConnection(id = 3, protocol = RemoteProtocol.SMB, host = host.orEmpty(), username = "test", password = "test")
+    private val port = System.getenv("FE_SMB_PORT")?.toInt() ?: 0
+    private val connection = RemoteConnection(id = 3, protocol = RemoteProtocol.SMB, host = host.orEmpty(), port = port, username = "test", password = "test")
     private val provider = SmbFileSystemProvider { id -> connection.takeIf { it.id == id } }
 
     private fun path(p: String) = VfsPath.of("smb", "3", p)

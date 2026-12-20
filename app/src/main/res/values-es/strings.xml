@@ -1095,6 +1095,7 @@
     <string name="error_remote_auth_credentials">Error al iniciar sesión: usuario o contraseña incorrectos</string>
     <string name="error_remote_auth">Error al iniciar sesión: %1$s</string>
     <string name="error_remote_unreachable">No se puede conectar con el servidor: %1$s</string>
+    <string name="error_remote_connection_lost">Se perdió la conexión con el servidor</string>
     <string name="error_remote_untrusted">Primero hay que confirmar la identidad del servidor</string>
     <string name="error_access_denied">Acceso denegado</string>
     <string name="error_not_found">No encontrado</string>

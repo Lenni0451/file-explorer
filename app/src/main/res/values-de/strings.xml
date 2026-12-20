@@ -1042,6 +1042,7 @@
     <string name="error_remote_auth_credentials">Anmeldung fehlgeschlagen: falscher Benutzername oder falsches Passwort</string>
     <string name="error_remote_auth">Anmeldung fehlgeschlagen: %1$s</string>
     <string name="error_remote_unreachable">Der Server ist nicht erreichbar: %1$s</string>
+    <string name="error_remote_connection_lost">Die Verbindung zum Server wurde unterbrochen</string>
     <string name="error_remote_untrusted">Die Identität des Servers muss zuerst bestätigt werden</string>
     <string name="error_access_denied">Zugriff verweigert</string>
     <string name="error_not_found">Nicht gefunden</string>

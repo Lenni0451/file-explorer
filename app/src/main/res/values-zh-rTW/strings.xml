@@ -925,6 +925,7 @@
     <string name="error_remote_auth_credentials">登入失敗：使用者名稱或密碼錯誤</string>
     <string name="error_remote_auth">登入失敗：%1$s</string>
     <string name="error_remote_unreachable">無法連線至伺服器：%1$s</string>
+    <string name="error_remote_connection_lost">與伺服器的連線已中斷</string>
     <string name="error_remote_untrusted">必須先確認伺服器身分</string>
     <string name="error_access_denied">拒絕存取</string>
     <string name="error_not_found">找不到項目</string>

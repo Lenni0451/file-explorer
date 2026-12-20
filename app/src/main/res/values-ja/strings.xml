@@ -927,6 +927,7 @@
     <string name="error_remote_auth_credentials">ログインに失敗しました: ユーザー名またはパスワードが正しくありません</string>
     <string name="error_remote_auth">ログインに失敗しました: %1$s</string>
     <string name="error_remote_unreachable">サーバーに接続できません: %1$s</string>
+    <string name="error_remote_connection_lost">サーバーとの接続が切れました</string>
     <string name="error_remote_untrusted">先にサーバーの識別情報を確認する必要があります</string>
     <string name="error_access_denied">アクセスが拒否されました</string>
     <string name="error_not_found">見つかりません</string>

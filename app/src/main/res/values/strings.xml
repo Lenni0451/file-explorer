@@ -949,6 +949,7 @@
     <string name="error_remote_auth_credentials">Login failed: wrong username or password</string>
     <string name="error_remote_auth">Login failed: %1$s</string>
     <string name="error_remote_unreachable">The server can\'t be reached: %1$s</string>
+    <string name="error_remote_connection_lost">The connection to the server was lost</string>
     <string name="error_remote_untrusted">The server\'s identity has to be confirmed first</string>
     <string name="error_access_denied">Access denied</string>
     <string name="error_not_found">Not found</string>

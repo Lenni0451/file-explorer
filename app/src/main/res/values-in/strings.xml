@@ -927,6 +927,7 @@
     <string name="error_remote_auth_credentials">Gagal masuk: nama pengguna atau kata sandi salah</string>
     <string name="error_remote_auth">Gagal masuk: %1$s</string>
     <string name="error_remote_unreachable">Server tidak dapat dijangkau: %1$s</string>
+    <string name="error_remote_connection_lost">Koneksi ke server terputus</string>
     <string name="error_remote_untrusted">Identitas server harus dikonfirmasi terlebih dahulu</string>
     <string name="error_access_denied">Akses ditolak</string>
     <string name="error_not_found">Tidak ditemukan</string>

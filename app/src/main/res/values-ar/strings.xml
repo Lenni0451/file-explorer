@@ -1254,6 +1254,7 @@
     <string name="error_remote_auth_credentials">فشل تسجيل الدخول: اسم المستخدم أو كلمة المرور غير صحيحين</string>
     <string name="error_remote_auth">فشل تسجيل الدخول: %1$s</string>
     <string name="error_remote_unreachable">تعذر الوصول إلى الخادم: %1$s</string>
+    <string name="error_remote_connection_lost">انقطع الاتصال بالخادم</string>
     <string name="error_remote_untrusted">يجب تأكيد هوية الخادم أولًا</string>
     <string name="error_access_denied">تم رفض الوصول</string>
     <string name="error_not_found">غير موجود</string>

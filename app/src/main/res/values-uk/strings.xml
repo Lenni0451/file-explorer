@@ -1146,6 +1146,7 @@
     <string name="error_remote_auth_credentials">Помилка входу: неправильне ім’я користувача або пароль</string>
     <string name="error_remote_auth">Помилка входу: %1$s</string>
     <string name="error_remote_unreachable">Не вдається підключитися до сервера: %1$s</string>
+    <string name="error_remote_connection_lost">З’єднання із сервером втрачено</string>
     <string name="error_remote_untrusted">Спочатку потрібно підтвердити справжність сервера</string>
     <string name="error_access_denied">Доступ заборонено</string>
     <string name="error_not_found">Не знайдено</string>

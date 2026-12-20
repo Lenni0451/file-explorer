@@ -1040,6 +1040,7 @@
     <string name="error_remote_auth_credentials">लॉगिन विफल: गलत उपयोगकर्ता नाम या पासवर्ड</string>
     <string name="error_remote_auth">लॉगिन विफल: %1$s</string>
     <string name="error_remote_unreachable">सर्वर तक नहीं पहुँचा जा सका: %1$s</string>
+    <string name="error_remote_connection_lost">सर्वर से कनेक्शन टूट गया</string>
     <string name="error_remote_untrusted">सर्वर की पहचान पहले पुष्ट करनी होगी</string>
     <string name="error_access_denied">पहुँच अस्वीकृत</string>
     <string name="error_not_found">नहीं मिला</string>
