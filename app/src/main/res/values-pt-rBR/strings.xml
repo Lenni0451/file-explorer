@@ -1078,7 +1078,7 @@
     <string name="connection_key_remove">Remover chave</string>
     <string name="connection_key_invalid">Esse arquivo não é uma chave privada</string>
     <string name="connection_key_passphrase">Frase secreta da chave (se houver)</string>
-    <string name="connection_advanced">Avançado</string>
+    <string name="action_advanced">Avançado</string>
     <string name="connection_trusted">Identidade de servidor confiável</string>
     <string name="connection_trusted_forget">Esquecer</string>
     <string name="connection_test">Testar conexão</string>

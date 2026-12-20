@@ -912,7 +912,7 @@
     <string name="connection_key_remove">Hapus kunci</string>
     <string name="connection_key_invalid">File tersebut bukan kunci pribadi</string>
     <string name="connection_key_passphrase">Frasa sandi kunci (jika ada)</string>
-    <string name="connection_advanced">Lanjutan</string>
+    <string name="action_advanced">Lanjutan</string>
     <string name="connection_trusted">Identitas server tepercaya</string>
     <string name="connection_trusted_forget">Lupakan</string>
     <string name="connection_test">Uji koneksi</string>

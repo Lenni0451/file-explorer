@@ -910,7 +910,7 @@
     <string name="connection_key_remove">移除密钥</string>
     <string name="connection_key_invalid">该文件不是有效的私钥</string>
     <string name="connection_key_passphrase">密钥口令（如果密钥已加密）</string>
-    <string name="connection_advanced">高级</string>
+    <string name="action_advanced">高级</string>
     <string name="connection_trusted">已信任的服务器身份</string>
     <string name="connection_trusted_forget">忘记</string>
     <string name="connection_test">测试连接</string>

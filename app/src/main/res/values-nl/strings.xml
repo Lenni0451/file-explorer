@@ -1027,7 +1027,7 @@
     <string name="connection_key_remove">Sleutel verwijderen</string>
     <string name="connection_key_invalid">Dat bestand is geen privésleutel</string>
     <string name="connection_key_passphrase">Wachtwoordzin voor sleutel (indien van toepassing)</string>
-    <string name="connection_advanced">Geavanceerd</string>
+    <string name="action_advanced">Geavanceerd</string>
     <string name="connection_trusted">Vertrouwde serveridentiteit</string>
     <string name="connection_trusted_forget">Vergeten</string>
     <string name="connection_test">Verbinding testen</string>

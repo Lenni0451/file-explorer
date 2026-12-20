@@ -1080,7 +1080,7 @@
     <string name="connection_key_remove">Rimuovi chiave</string>
     <string name="connection_key_invalid">Questo file non è una chiave privata</string>
     <string name="connection_key_passphrase">Passphrase della chiave (se presente)</string>
-    <string name="connection_advanced">Avanzate</string>
+    <string name="action_advanced">Avanzate</string>
     <string name="connection_trusted">Identità del server attendibile</string>
     <string name="connection_trusted_forget">Dimentica</string>
     <string name="connection_test">Verifica connessione</string>

@@ -1131,7 +1131,7 @@
     <string name="connection_key_remove">Видалити ключ</string>
     <string name="connection_key_invalid">Цей файл не є приватним ключем</string>
     <string name="connection_key_passphrase">Парольна фраза ключа (якщо є)</string>
-    <string name="connection_advanced">Додатково</string>
+    <string name="action_advanced">Додатково</string>
     <string name="connection_trusted">Довірений ідентифікатор сервера</string>
     <string name="connection_trusted_forget">Забути</string>
     <string name="connection_test">Перевірити з’єднання</string>

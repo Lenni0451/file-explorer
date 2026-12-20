@@ -1025,7 +1025,7 @@
     <string name="connection_key_remove">कुंजी हटाएँ</string>
     <string name="connection_key_invalid">वह फ़ाइल निजी कुंजी नहीं है</string>
     <string name="connection_key_passphrase">कुंजी पासफ़्रेज़ (यदि कुंजी में हो)</string>
-    <string name="connection_advanced">उन्नत</string>
+    <string name="action_advanced">उन्नत</string>
     <string name="connection_trusted">विश्वसनीय सर्वर पहचान</string>
     <string name="connection_trusted_forget">भूलें</string>
     <string name="connection_test">कनेक्शन जाँचें</string>

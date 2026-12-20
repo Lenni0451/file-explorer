@@ -1027,7 +1027,7 @@
     <string name="connection_key_remove">Schlüssel entfernen</string>
     <string name="connection_key_invalid">Diese Datei ist kein privater Schlüssel</string>
     <string name="connection_key_passphrase">Passphrase des Schlüssels (falls vorhanden)</string>
-    <string name="connection_advanced">Erweitert</string>
+    <string name="action_advanced">Erweitert</string>
     <string name="connection_trusted">Vertrauenswürdige Server-Identität</string>
     <string name="connection_trusted_forget">Vergessen</string>
     <string name="connection_test">Verbindung testen</string>

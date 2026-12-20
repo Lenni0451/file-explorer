@@ -934,7 +934,7 @@
     <string name="connection_key_remove">Remove key</string>
     <string name="connection_key_invalid">That file is not a private key</string>
     <string name="connection_key_passphrase">Key passphrase (if the key has one)</string>
-    <string name="connection_advanced">Advanced</string>
+    <string name="action_advanced">Advanced</string>
     <string name="connection_trusted">Trusted server identity</string>
     <string name="connection_trusted_forget">Forget</string>
     <string name="connection_test">Test connection</string>

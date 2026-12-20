@@ -677,11 +677,12 @@ class BrowserViewModel @Inject constructor(
         return BatchRename.preview(selected, rule) { path -> names.takeIf { path.parent == dir } }
     }
 
-    fun batchRename(rule: RenameRule) {
+    /** [rememberOptions] keeps the options of [rule] as the ones the advanced screen starts with. */
+    fun batchRename(rule: RenameRule, rememberOptions: Boolean) {
         val previews = previewBatchRename(rule).getOrNull() ?: return
         selection.value = emptySet()
         viewModelScope.launch {
-            settings.setRenameOptions(rule.regex, rule.matchCase, rule.includeExtension)
+            if (rememberOptions) settings.setRenameOptions(rule.regex, rule.matchCase, rule.includeExtension)
             val failed = withContext(Dispatchers.IO) { BatchRename.apply(registry, previews) }
             val renamed = previews.filter { it.changed && it.problem == null }
             mediaIndex.scan(renamed.map { it.path } + renamed.mapNotNull { p -> p.path.parent?.child(p.newName) })

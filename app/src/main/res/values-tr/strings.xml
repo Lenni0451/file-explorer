@@ -1025,7 +1025,7 @@
     <string name="connection_key_remove">Anahtarı kaldır</string>
     <string name="connection_key_invalid">Bu dosya bir özel anahtar değil</string>
     <string name="connection_key_passphrase">Anahtar parolası (varsa)</string>
-    <string name="connection_advanced">Gelişmiş</string>
+    <string name="action_advanced">Gelişmiş</string>
     <string name="connection_trusted">Güvenilen sunucu kimliği</string>
     <string name="connection_trusted_forget">Unut</string>
     <string name="connection_test">Bağlantıyı sına</string>

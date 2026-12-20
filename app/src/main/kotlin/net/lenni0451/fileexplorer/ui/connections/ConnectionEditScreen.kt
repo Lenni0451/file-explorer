@@ -229,7 +229,7 @@ private fun ConnectionForm(state: ConnectionEditState, viewModel: ConnectionEdit
 
     HorizontalDivider(Modifier.padding(top = 8.dp))
     ListItem(
-        headlineContent = { Text(stringResource(R.string.connection_advanced)) },
+        headlineContent = { Text(stringResource(R.string.action_advanced)) },
         trailingContent = { Icon(if (advanced) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable { advanced = !advanced },

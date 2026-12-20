@@ -1080,7 +1080,7 @@
     <string name="connection_key_remove">Quitar clave</string>
     <string name="connection_key_invalid">Ese archivo no es una clave privada</string>
     <string name="connection_key_passphrase">Frase de contraseña de la clave (si tiene)</string>
-    <string name="connection_advanced">Avanzado</string>
+    <string name="action_advanced">Avanzado</string>
     <string name="connection_trusted">Identidad de servidor de confianza</string>
     <string name="connection_trusted_forget">Olvidar</string>
     <string name="connection_test">Probar conexión</string>

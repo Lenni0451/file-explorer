@@ -192,6 +192,8 @@ fun BrowserScreen(
     onSetUpElevatedAccess: (() -> Unit)? = null,
     /** Opens the storage tools for the given folder; null hides the menu entry. */
     onStorageTools: ((VfsPath) -> Unit)? = null,
+    /** Opens the rename screen for the selection, its replacement preset to the given text. */
+    onAdvancedRename: (replace: String) -> Unit = {},
     pane: BrowserPane? = null,
     viewModel: BrowserViewModel = hiltViewModel(),
 ) {
@@ -549,16 +551,18 @@ fun BrowserScreen(
                     selectExtension = entry.isDirectory,
                     onConfirm = { viewModel.rename(entry, it); dialog = null },
                     onDismiss = { dialog = null },
+                    onAdvanced = { dialog = null; onAdvancedRename("") },
                 )
             }
         }
         BrowserDialog.BatchRename -> if (state.selectedEntries.size < 2) {
             dialog = null
         } else {
-            BatchRenameDialog(
-                settings = viewModel.operationSettings.collectAsStateWithLifecycle().value,
+            NumberedRenameDialog(
+                count = state.selectedEntries.size,
                 preview = viewModel::previewBatchRename,
-                onConfirm = { viewModel.batchRename(it); dialog = null },
+                onConfirm = { viewModel.batchRename(it, rememberOptions = false); dialog = null },
+                onAdvanced = { dialog = null; onAdvancedRename(it) },
                 onDismiss = { dialog = null },
             )
         }

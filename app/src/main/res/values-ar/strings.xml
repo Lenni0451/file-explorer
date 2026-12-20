@@ -1239,7 +1239,7 @@
     <string name="connection_key_remove">إزالة المفتاح</string>
     <string name="connection_key_invalid">هذا الملف ليس مفتاحًا خاصًا</string>
     <string name="connection_key_passphrase">عبارة مرور المفتاح (إن وُجدت)</string>
-    <string name="connection_advanced">إعدادات متقدمة</string>
+    <string name="action_advanced">إعدادات متقدمة</string>
     <string name="connection_trusted">هوية خادم موثوقة</string>
     <string name="connection_trusted_forget">نسيان</string>
     <string name="connection_test">اختبار الاتصال</string>

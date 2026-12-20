@@ -912,7 +912,7 @@
     <string name="connection_key_remove">鍵を削除</string>
     <string name="connection_key_invalid">このファイルは秘密鍵ではありません</string>
     <string name="connection_key_passphrase">鍵のパスフレーズ（設定されている場合）</string>
-    <string name="connection_advanced">詳細設定</string>
+    <string name="action_advanced">詳細設定</string>
     <string name="connection_trusted">信頼済みのサーバー証明書 / 鍵</string>
     <string name="connection_trusted_forget">削除</string>
     <string name="connection_test">接続テスト</string>

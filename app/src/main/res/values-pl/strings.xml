@@ -1133,7 +1133,7 @@
     <string name="connection_key_remove">Usuń klucz</string>
     <string name="connection_key_invalid">Ten plik nie jest kluczem prywatnym</string>
     <string name="connection_key_passphrase">Hasło klucza (jeśli klucz jest chroniony)</string>
-    <string name="connection_advanced">Zaawansowane</string>
+    <string name="action_advanced">Zaawansowane</string>
     <string name="connection_trusted">Zaufana tożsamość serwera</string>
     <string name="connection_trusted_forget">Zapomnij</string>
     <string name="connection_test">Testuj połączenie</string>

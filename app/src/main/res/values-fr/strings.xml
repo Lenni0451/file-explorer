@@ -1080,7 +1080,7 @@
     <string name="connection_key_remove">Retirer la clé</string>
     <string name="connection_key_invalid">Ce fichier n’est pas une clé privée</string>
     <string name="connection_key_passphrase">Phrase secrète de la clé (si la clé en a une)</string>
-    <string name="connection_advanced">Avancé</string>
+    <string name="action_advanced">Avancé</string>
     <string name="connection_trusted">Identité du serveur approuvée</string>
     <string name="connection_trusted_forget">Oublier</string>
     <string name="connection_test">Tester la connexion</string>

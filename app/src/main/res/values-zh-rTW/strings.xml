@@ -910,7 +910,7 @@
     <string name="connection_key_remove">移除金鑰</string>
     <string name="connection_key_invalid">此檔案不是有效的私鑰</string>
     <string name="connection_key_passphrase">金鑰密碼（若有設定）</string>
-    <string name="connection_advanced">進階</string>
+    <string name="action_advanced">進階</string>
     <string name="connection_trusted">信任的伺服器身分</string>
     <string name="connection_trusted_forget">忘記</string>
     <string name="connection_test">測試連線</string>

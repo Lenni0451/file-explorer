@@ -912,7 +912,7 @@
     <string name="connection_key_remove">Xóa khóa</string>
     <string name="connection_key_invalid">Tệp đó không phải là khóa riêng tư</string>
     <string name="connection_key_passphrase">Cụm mật khẩu khóa (nếu có)</string>
-    <string name="connection_advanced">Nâng cao</string>
+    <string name="action_advanced">Nâng cao</string>
     <string name="connection_trusted">Danh tính máy chủ đáng tin cậy</string>
     <string name="connection_trusted_forget">Quên</string>
     <string name="connection_test">Kiểm tra kết nối</string>

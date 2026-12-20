@@ -71,30 +71,32 @@ fun BrowserPanes(
     val settings: BrowserPanesViewModel = hiltViewModel(entry)
     val twoPanes by settings.twoPanes.collectAsStateWithLifecycle()
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        if (twoPanes != true || maxWidth < TWO_PANE_MIN_WIDTH) {
-            screen(null, first)
-            return@BoxWithConstraints
-        }
-        val second = secondPane(entry)
+        val second = if (twoPanes == true && maxWidth >= TWO_PANE_MIN_WIDTH) secondPaneViewModel(entry) else null
         var active by rememberSaveable { mutableIntStateOf(0) }
         // Not remembered beyond the screen: the pane opens at its last folder, where it is useful right away.
         var secondHome by rememberSaveable { mutableStateOf(false) }
         val firstState by first.uiState.collectAsStateWithLifecycle()
-        val secondState by second.uiState.collectAsStateWithLifecycle()
+        val secondState = second?.uiState?.collectAsStateWithLifecycle()?.value
         Row(Modifier.fillMaxSize()) {
             // Each pane keeps the system bars' insets of its own outer side only.
-            Box(Modifier.weight(1f).fillMaxHeight().consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.End))) {
+            val firstInsets = if (second == null) Modifier else Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.End))
+            // One call for both layouts: saved state (an open dialog) belongs to the place in the composition, so
+            // separate calls would lose it when turning the device switches between one and two panes.
+            Box(Modifier.weight(1f).fillMaxHeight().then(firstInsets)) {
                 screen(
-                    BrowserPane(
-                        active = active == 0,
-                        onActivate = { active = 0 },
-                        other = secondState.path.takeIf { secondState.canWrite && !secondHome },
-                        onExit = null,
-                        showOperations = false,
-                    ),
+                    secondState?.let {
+                        BrowserPane(
+                            active = active == 0,
+                            onActivate = { active = 0 },
+                            other = it.path.takeIf { _ -> it.canWrite && !secondHome },
+                            onExit = null,
+                            showOperations = false,
+                        )
+                    },
                     first,
                 )
             }
+            if (second == null) return@Row
             VerticalDivider()
             Box(
                 Modifier
@@ -134,7 +136,7 @@ fun BrowserPanes(
 
 /** The second pane's browser: its own ViewModel in [entry], marked as the second pane (see [BrowserViewModel.isSecondPane]). */
 @Composable
-private fun secondPane(entry: NavBackStackEntry): BrowserViewModel {
+internal fun secondPaneViewModel(entry: NavBackStackEntry): BrowserViewModel {
     val context = LocalContext.current
     return viewModel(
         modelClass = BrowserViewModel::class,

@@ -12,6 +12,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -19,8 +20,10 @@ import androidx.navigation.toRoute
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.compose.rememberNavController
 import kotlinx.serialization.Serializable
+import net.lenni0451.fileexplorer.ui.browser.AdvancedRenameScreen
 import net.lenni0451.fileexplorer.ui.browser.BrowserPanes
 import net.lenni0451.fileexplorer.ui.browser.BrowserScreen
+import net.lenni0451.fileexplorer.ui.browser.secondPaneViewModel
 import net.lenni0451.fileexplorer.ui.connections.ConnectionEditScreen
 import net.lenni0451.fileexplorer.ui.home.HomeScreen
 import net.lenni0451.fileexplorer.ui.image.ImageViewerScreen
@@ -56,6 +59,10 @@ data object HomeRoute
 /** [path] is a VfsPath string. */
 @Serializable
 data class BrowserRoute(val path: String)
+
+/** Find-and-replace rename of what is selected in the browser below it, in its second pane if [secondPane]. */
+@Serializable
+data class AdvancedRenameRoute(val secondPane: Boolean, val replace: String = "")
 
 @Serializable
 data object SettingsRoute
@@ -249,10 +256,21 @@ fun AppNavHost(pendingNavigation: PendingNavigation, fileOpener: FileOpener, mod
                     onShareOnNetwork = { navController.navigate(ServerRoute(share = it.toString())) },
                     onSetUpElevatedAccess = { navController.navigate(ElevatedAccessRoute()) },
                     onStorageTools = { navController.navigate(StorageToolsRoute(it.toString())) },
+                    onAdvancedRename = { navController.navigate(AdvancedRenameRoute(viewModel.isSecondPane, it)) },
                     pane = pane,
                     viewModel = viewModel,
                 )
             }
+        }
+        composable<AdvancedRenameRoute> { entry ->
+            val route = entry.toRoute<AdvancedRenameRoute>()
+            // The selection lives in the browser's own ViewModel.
+            val browser = remember(entry) { navController.getBackStackEntry<BrowserRoute>() }
+            AdvancedRenameScreen(
+                initialReplace = route.replace,
+                onBack = { navController.back(entry) },
+                viewModel = if (route.secondPane) secondPaneViewModel(browser) else hiltViewModel(browser),
+            )
         }
         composable<SettingsRoute> { entry ->
             SettingsScreen(

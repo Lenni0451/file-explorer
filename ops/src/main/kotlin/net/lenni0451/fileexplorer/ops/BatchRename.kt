@@ -16,7 +16,12 @@ data class RenameRule(
     val regex: Boolean = false,
     val matchCase: Boolean = false,
     val includeExtension: Boolean = false,
-)
+) {
+    companion object {
+        /** Gives every item the [name] and a number, which goes to the end unless [name] places `{n}` itself. */
+        fun numbered(name: String) = RenameRule(find = "", replace = if ("{n}" in name) name else "${name.trim()} {n}")
+    }
+}
 
 enum class RenameProblem {
     /** The new name is empty or contains characters file names can't have. */

@@ -1133,7 +1133,7 @@
     <string name="connection_key_remove">Удалить ключ</string>
     <string name="connection_key_invalid">Этот файл не является закрытым ключом</string>
     <string name="connection_key_passphrase">Кодовая фраза ключа (если задана)</string>
-    <string name="connection_advanced">Дополнительно</string>
+    <string name="action_advanced">Дополнительно</string>
     <string name="connection_trusted">Доверенный сертификат сервера</string>
     <string name="connection_trusted_forget">Забыть</string>
     <string name="connection_test">Проверить подключение</string>

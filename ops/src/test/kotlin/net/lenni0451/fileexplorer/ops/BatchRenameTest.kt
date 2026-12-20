@@ -92,4 +92,10 @@ class BatchRenameTest {
         assertThat(File(root, "one.txt").readText()).isEqualTo("2")
         assertThat(root.list()!!.sorted()).containsExactly("one.txt", "three.txt", "two.txt").inOrder()
     }
+
+    @Test
+    fun numberedNamePutsTheNumberAtTheEndUnlessPlaced() {
+        assertThat(names(RenameRule.numbered("Trip "), "a.jpg", "b.png")).containsExactly("Trip 1.jpg", "Trip 2.png").inOrder()
+        assertThat(names(RenameRule.numbered("{n} - $1"), "a.jpg", "b.png")).containsExactly("1 - $1.jpg", "2 - $1.png").inOrder()
+    }
 }
