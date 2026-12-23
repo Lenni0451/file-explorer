@@ -583,6 +583,8 @@
     <string name="settings_section_copy_move">Kopieren und Verschieben</string>
     <string name="settings_viewer_images">Integrierter Bildbetrachter</string>
     <string name="settings_viewer_images_summary">Durch die Bilder eines Ordners wischen</string>
+    <string name="settings_viewer_gif_controls">GIF-Wiedergabesteuerung</string>
+    <string name="settings_viewer_gif_controls_summary">Animierte GIFs im Bildbetrachter pausieren, vorspulen und durchsuchen</string>
     <string name="settings_viewer_player">Integrierter Medienplayer</string>
     <string name="settings_viewer_player_summary">Audio und Video mit File Explorer abspielen</string>
     <string name="settings_viewer_text">Integrierter Texteditor</string>

@@ -553,6 +553,14 @@ fun SettingsCategoryScreen(
                 }
                 item {
                     SettingsSwitchItem(
+                        title = stringResource(R.string.settings_viewer_gif_controls),
+                        summary = stringResource(R.string.settings_viewer_gif_controls_summary),
+                        checked = viewers.gifControls,
+                        onCheckedChange = viewModel::setGifControls,
+                    )
+                }
+                item {
+                    SettingsSwitchItem(
                         title = stringResource(R.string.settings_viewer_player),
                         summary = stringResource(R.string.settings_viewer_player_summary),
                         checked = viewers.builtInPlayer,

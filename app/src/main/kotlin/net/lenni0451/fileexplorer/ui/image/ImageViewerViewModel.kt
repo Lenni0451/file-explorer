@@ -17,11 +17,15 @@ import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import net.lenni0451.fileexplorer.core.data.settings.SettingsRepository
 import java.io.ByteArrayOutputStream
 import net.lenni0451.fileexplorer.data.TrashRepository
 import net.lenni0451.fileexplorer.navigation.ImageViewerRoute
@@ -59,6 +63,7 @@ class ImageViewerViewModel @Inject constructor(
     private val passwords: ArchivePasswords,
     private val registry: VfsRegistry,
     private val copies: LocalCopies,
+    private val settings: SettingsRepository,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<ImageViewerRoute>()
@@ -69,6 +74,11 @@ class ImageViewerViewModel @Inject constructor(
 
     /** Changes when an archive password was entered; images that failed to load then retry. */
     val generation: StateFlow<Int> = passwords.generation
+
+    /** Whether animated GIFs use the seekable player with timeline and skip controls. */
+    val gifControls: StateFlow<Boolean> = settings.viewers
+        .map { it.gifControls }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     init {
         if (container.scheme == ArchivePaths.SCHEME) {

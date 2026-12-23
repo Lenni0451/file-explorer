@@ -477,6 +477,8 @@
     <string name="settings_section_copy_move">复制与移动</string>
     <string name="settings_viewer_images">内置图片查看器</string>
     <string name="settings_viewer_images_summary">滑动浏览文件夹中的图片</string>
+    <string name="settings_viewer_gif_controls">GIF 播放控制</string>
+    <string name="settings_viewer_gif_controls_summary">在图片查看器中暂停、跳转和拖动浏览动态 GIF</string>
     <string name="settings_viewer_player">内置媒体播放器</string>
     <string name="settings_viewer_player_summary">使用 File Explorer 播放音频和视频</string>
     <string name="settings_viewer_text">内置文本编辑器</string>

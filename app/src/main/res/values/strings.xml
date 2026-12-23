@@ -490,6 +490,8 @@
     <string name="settings_section_copy_move">Copying and moving</string>
     <string name="settings_viewer_images">Built-in image viewer</string>
     <string name="settings_viewer_images_summary">Swipe through the images of a folder</string>
+    <string name="settings_viewer_gif_controls">GIF playback controls</string>
+    <string name="settings_viewer_gif_controls_summary">Pause, skip, and scrub animated GIFs in the image viewer</string>
     <string name="settings_viewer_player">Built-in media player</string>
     <string name="settings_viewer_player_summary">Play audio and video with File Explorer</string>
     <string name="settings_viewer_text">Built-in text editor</string>

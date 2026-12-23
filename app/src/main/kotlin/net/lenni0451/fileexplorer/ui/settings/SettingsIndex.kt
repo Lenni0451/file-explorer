@@ -132,6 +132,7 @@ object SettingsIndex {
         // Opening files
         section = R.string.settings_section_viewers
         add(SettingsEntry(R.string.settings_viewer_images, opening, R.string.settings_viewer_images_summary, section))
+        add(SettingsEntry(R.string.settings_viewer_gif_controls, opening, R.string.settings_viewer_gif_controls_summary, section))
         add(SettingsEntry(R.string.settings_viewer_player, opening, R.string.settings_viewer_player_summary, section))
         add(SettingsEntry(R.string.settings_viewer_text, opening, R.string.settings_viewer_text_summary, section))
         add(SettingsEntry(R.string.settings_viewer_pdf, opening, R.string.settings_viewer_pdf_summary, section))

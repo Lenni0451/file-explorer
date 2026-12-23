@@ -479,6 +479,8 @@
     <string name="settings_section_copy_move">コピーと移動</string>
     <string name="settings_viewer_images">内蔵画像ビューア</string>
     <string name="settings_viewer_images_summary">フォルダ内の画像をスワイプして切り替え</string>
+    <string name="settings_viewer_gif_controls">GIF再生コントロール</string>
+    <string name="settings_viewer_gif_controls_summary">画像ビューアでアニメーションGIFの一時停止・スキップ・シークを行う</string>
     <string name="settings_viewer_player">内蔵メディアプレーヤー</string>
     <string name="settings_viewer_player_summary">File Explorer で音声や動画を再生</string>
     <string name="settings_viewer_text">内蔵テキストエディタ</string>

@@ -100,6 +100,7 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ViewerSettings())
 
     fun setBuiltInImageViewer(value: Boolean) = viewModelScope.launch { settings.setBuiltInImageViewer(value) }
+    fun setGifControls(value: Boolean) = viewModelScope.launch { settings.setGifControls(value) }
     fun setBuiltInPlayer(value: Boolean) = viewModelScope.launch { settings.setBuiltInPlayer(value) }
     fun setBuiltInTextEditor(value: Boolean) = viewModelScope.launch { settings.setBuiltInTextEditor(value) }
     fun setBrowseArchives(value: Boolean) = viewModelScope.launch { settings.setBrowseArchives(value) }

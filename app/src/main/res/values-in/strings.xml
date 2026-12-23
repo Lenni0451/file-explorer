@@ -479,6 +479,8 @@
     <string name="settings_section_copy_move">Menyalin dan memindahkan</string>
     <string name="settings_viewer_images">Penampil gambar bawaan</string>
     <string name="settings_viewer_images_summary">Geser untuk melihat gambar-gambar di dalam folder</string>
+    <string name="settings_viewer_gif_controls">Kontrol pemutaran GIF</string>
+    <string name="settings_viewer_gif_controls_summary">Jeda, lompati, dan geser GIF animasi di penampil gambar</string>
     <string name="settings_viewer_player">Pemutar media bawaan</string>
     <string name="settings_viewer_player_summary">Putar audio dan video dengan File Explorer</string>
     <string name="settings_viewer_text">Editor teks bawaan</string>

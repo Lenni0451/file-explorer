@@ -479,6 +479,8 @@
     <string name="settings_section_copy_move">복사 및 이동</string>
     <string name="settings_viewer_images">내장 이미지 뷰어</string>
     <string name="settings_viewer_images_summary">폴더의 이미지를 스와이프하여 보기</string>
+    <string name="settings_viewer_gif_controls">GIF 재생 컨트롤</string>
+    <string name="settings_viewer_gif_controls_summary">이미지 뷰어에서 움직이는 GIF 일시정지, 건너뛰기 및 탐색</string>
     <string name="settings_viewer_player">내장 미디어 플레이어</string>
     <string name="settings_viewer_player_summary">File Explorer에서 오디오 및 동영상 재생</string>
     <string name="settings_viewer_text">내장 텍스트 편집기</string>

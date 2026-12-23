@@ -625,6 +625,8 @@
     <string name="settings_section_copy_move">Copiar y mover</string>
     <string name="settings_viewer_images">Visor de imágenes integrado</string>
     <string name="settings_viewer_images_summary">Desliza por las imágenes de una carpeta</string>
+    <string name="settings_viewer_gif_controls">Controles de reproducción de GIF</string>
+    <string name="settings_viewer_gif_controls_summary">Pausar, avanzar y desplazarse por GIF animados en el visor de imágenes</string>
     <string name="settings_viewer_player">Reproductor multimedia integrado</string>
     <string name="settings_viewer_player_summary">Reproduce audio y video con File Explorer</string>
     <string name="settings_viewer_text">Editor de texto integrado</string>

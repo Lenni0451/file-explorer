@@ -27,6 +27,8 @@ enum class ThumbnailType {
 /** Which files the app opens itself instead of handing them to other apps. */
 data class ViewerSettings(
     val builtInImageViewer: Boolean = true,
+    /** Show playback controls (play/pause, skip, timeline scrubber) for animated GIFs in the image viewer. */
+    val gifControls: Boolean = false,
     val builtInPlayer: Boolean = true,
     /** Tapping a zip/7z/tar/rar shows its content in the browser. */
     val browseArchives: Boolean = true,

@@ -479,6 +479,8 @@
     <string name="settings_section_copy_move">Sao chép và di chuyển</string>
     <string name="settings_viewer_images">Trình xem ảnh tích hợp</string>
     <string name="settings_viewer_images_summary">Vuốt để xem các ảnh trong thư mục</string>
+    <string name="settings_viewer_gif_controls">Điều khiển phát GIF</string>
+    <string name="settings_viewer_gif_controls_summary">Tạm dừng, tua và kéo thanh thời gian cho ảnh GIF động trong trình xem ảnh</string>
     <string name="settings_viewer_player">Trình phát đa phương tiện tích hợp</string>
     <string name="settings_viewer_player_summary">Phát âm thanh và video bằng File Explorer</string>
     <string name="settings_viewer_text">Trình soạn thảo văn bản tích hợp</string>

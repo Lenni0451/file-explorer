@@ -667,6 +667,8 @@
     <string name="settings_section_copy_move">Kopiowanie i przenoszenie</string>
     <string name="settings_viewer_images">Wbudowana przeglądarka obrazów</string>
     <string name="settings_viewer_images_summary">Przesuwaj między obrazami w folderze</string>
+    <string name="settings_viewer_gif_controls">Sterowanie odtwarzaniem GIF</string>
+    <string name="settings_viewer_gif_controls_summary">Wstrzymywanie, przewijanie i przeszukiwanie animowanych GIF-ów w przeglądarce obrazów</string>
     <string name="settings_viewer_player">Wbudowany odtwarzacz multimediów</string>
     <string name="settings_viewer_player_summary">Odtwarzaj dźwięk i wideo w aplikacji File Explorer</string>
     <string name="settings_viewer_text">Wbudowany edytor tekstu</string>

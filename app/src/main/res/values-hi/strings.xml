@@ -581,6 +581,8 @@
     <string name="settings_section_copy_move">कॉपी और मूव करना</string>
     <string name="settings_viewer_images">अंतर्निहित इमेज व्यूअर</string>
     <string name="settings_viewer_images_summary">फ़ोल्डर के चित्रों के बीच स्वाइप करें</string>
+    <string name="settings_viewer_gif_controls">GIF प्लेबैक नियंत्रण</string>
+    <string name="settings_viewer_gif_controls_summary">इमेज व्यूअर में एनिमेटेड GIF को रोकें, आगे-पीछे करें और स्क्रब करें</string>
     <string name="settings_viewer_player">अंतर्निहित मीडिया प्लेयर</string>
     <string name="settings_viewer_player_summary">File Explorer में ऑडियो और वीडियो चलाएँ</string>
     <string name="settings_viewer_text">अंतर्निहित टेक्स्ट एडिटर</string>

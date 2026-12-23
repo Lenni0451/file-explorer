@@ -625,6 +625,8 @@
     <string name="settings_section_copy_move">Copia e spostamento</string>
     <string name="settings_viewer_images">Visualizzatore immagini integrato</string>
     <string name="settings_viewer_images_summary">Scorri tra le immagini di una cartella</string>
+    <string name="settings_viewer_gif_controls">Controlli di riproduzione GIF</string>
+    <string name="settings_viewer_gif_controls_summary">Metti in pausa, salta e scorri le GIF animate nel visualizzatore immagini</string>
     <string name="settings_viewer_player">Lettore multimediale integrato</string>
     <string name="settings_viewer_player_summary">Riproduci audio e video con File Explorer</string>
     <string name="settings_viewer_text">Editor di testo integrato</string>

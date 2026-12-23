@@ -625,6 +625,8 @@
     <string name="settings_section_copy_move">Copie et déplacement</string>
     <string name="settings_viewer_images">Visionneuse d’images intégrée</string>
     <string name="settings_viewer_images_summary">Faites glisser pour parcourir les images d’un dossier</string>
+    <string name="settings_viewer_gif_controls">Contrôles de lecture GIF</string>
+    <string name="settings_viewer_gif_controls_summary">Mettre en pause, sauter et parcourir les GIF animés dans la visionneuse d’images</string>
     <string name="settings_viewer_player">Lecteur multimédia intégré</string>
     <string name="settings_viewer_player_summary">Lire l’audio et la vidéo avec File Explorer</string>
     <string name="settings_viewer_text">Éditeur de texte intégré</string>

@@ -751,6 +751,8 @@
     <string name="settings_section_copy_move">النسخ والنقل</string>
     <string name="settings_viewer_images">عارض الصور المدمج</string>
     <string name="settings_viewer_images_summary">التنقل بالتمرير بين صور المجلد</string>
+    <string name="settings_viewer_gif_controls">عناصر تحكم تشغيل GIF</string>
+    <string name="settings_viewer_gif_controls_summary">إيقاف مؤقت وتخطي وتمرير صور GIF المتحركة في عارض الصور</string>
     <string name="settings_viewer_player">مشغّل الوسائط المدمج</string>
     <string name="settings_viewer_player_summary">تشغيل الصوت والفيديو باستخدام File Explorer</string>
     <string name="settings_viewer_text">محرر النصوص المدمج</string>

@@ -583,6 +583,8 @@
     <string name="settings_section_copy_move">Kopiëren en verplaatsen</string>
     <string name="settings_viewer_images">Ingebouwde afbeeldingsviewer</string>
     <string name="settings_viewer_images_summary">Veeg door de afbeeldingen in een map</string>
+    <string name="settings_viewer_gif_controls">GIF-afspeelbediening</string>
+    <string name="settings_viewer_gif_controls_summary">Geanimeerde GIF’s pauzeren, overslaan en doorspoelen in de afbeeldingsviewer</string>
     <string name="settings_viewer_player">Ingebouwde mediaspeler</string>
     <string name="settings_viewer_player_summary">Speel audio en video af met File Explorer</string>
     <string name="settings_viewer_text">Ingebouwde teksteditor</string>

@@ -581,6 +581,8 @@
     <string name="settings_section_copy_move">Kopyalama ve taşıma</string>
     <string name="settings_viewer_images">Yerleşik resim görüntüleyici</string>
     <string name="settings_viewer_images_summary">Bir klasördeki resimler arasında kaydırarak gezinin</string>
+    <string name="settings_viewer_gif_controls">GIF oynatma kontrolleri</string>
+    <string name="settings_viewer_gif_controls_summary">Resim görüntüleyicide animasyonlu GIF’leri duraklatın, atlayın ve sarın</string>
     <string name="settings_viewer_player">Yerleşik medya oynatıcı</string>
     <string name="settings_viewer_player_summary">Ses ve videoları File Explorer ile oynatın</string>
     <string name="settings_viewer_text">Yerleşik metin düzenleyici</string>

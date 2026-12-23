@@ -284,6 +284,7 @@ class SettingsRepository @Inject constructor(
         val d = ViewerSettings()
         ViewerSettings(
             builtInImageViewer = p[Keys.BUILT_IN_IMAGES] ?: d.builtInImageViewer,
+            gifControls = p[Keys.GIF_CONTROLS] ?: d.gifControls,
             builtInPlayer = p[Keys.BUILT_IN_PLAYER] ?: d.builtInPlayer,
             browseArchives = p[Keys.BROWSE_ARCHIVES] ?: d.browseArchives,
             apkAction = p[Keys.APK_ACTION].toEnum(d.apkAction),
@@ -331,6 +332,7 @@ class SettingsRepository @Inject constructor(
     suspend fun setEditorReadOnly(value: Boolean) = dataStore.edit { it[Keys.EDITOR_READ_ONLY] = value }
 
     suspend fun setBuiltInImageViewer(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_IMAGES] = value }
+    suspend fun setGifControls(value: Boolean) = dataStore.edit { it[Keys.GIF_CONTROLS] = value }
     suspend fun setBuiltInPlayer(value: Boolean) = dataStore.edit { it[Keys.BUILT_IN_PLAYER] = value }
     suspend fun setBrowseArchives(value: Boolean) = dataStore.edit { it[Keys.BROWSE_ARCHIVES] = value }
     suspend fun setApkAction(value: ApkAction) = dataStore.edit { it[Keys.APK_ACTION] = value.name }
@@ -517,6 +519,7 @@ class SettingsRepository @Inject constructor(
         val USE_SYSTEM_CHOOSER = booleanPreferencesKey("open_with.system_chooser")
 
         val BUILT_IN_IMAGES = booleanPreferencesKey("viewer.images")
+        val GIF_CONTROLS = booleanPreferencesKey("viewer.gif_controls")
         val BUILT_IN_PLAYER = booleanPreferencesKey("viewer.player")
         val BUILT_IN_TEXT = booleanPreferencesKey("viewer.text")
         val BUILT_IN_PDF = booleanPreferencesKey("viewer.pdf")

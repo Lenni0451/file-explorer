@@ -665,6 +665,8 @@
     <string name="settings_section_copy_move">Копіювання та переміщення</string>
     <string name="settings_viewer_images">Вбудований переглядач зображень</string>
     <string name="settings_viewer_images_summary">Гортання зображень у папці</string>
+    <string name="settings_viewer_gif_controls">Керування відтворенням GIF</string>
+    <string name="settings_viewer_gif_controls_summary">Пауза, перемотування та прокручування анімованих GIF у переглядачі зображень</string>
     <string name="settings_viewer_player">Вбудований медіапрогравач</string>
     <string name="settings_viewer_player_summary">Відтворення аудіо й відео у File Explorer</string>
     <string name="settings_viewer_text">Вбудований текстовий редактор</string>

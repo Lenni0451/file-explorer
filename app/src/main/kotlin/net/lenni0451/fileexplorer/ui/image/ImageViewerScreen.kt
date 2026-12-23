@@ -83,6 +83,7 @@ import net.lenni0451.fileexplorer.vfs.VfsPath
 fun ImageViewerScreen(onBack: () -> Unit, viewModel: ImageViewerViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val generation by viewModel.generation.collectAsStateWithLifecycle()
+    val gifControls by viewModel.gifControls.collectAsStateWithLifecycle()
     val images = state.images
     var chrome by rememberSaveable { mutableStateOf(true) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -108,7 +109,7 @@ fun ImageViewerScreen(onBack: () -> Unit, viewModel: ImageViewerViewModel = hilt
         HorizontalPager(state = pager, beyondViewportPageCount = 1, key = { images[it].path.toString() }, modifier = Modifier.fillMaxSize()) { page ->
             val entry = images[page]
             val revision = state.revisions[entry.path]
-            val isGifCandidate = entry.mimeType == "image/gif" || entry.path.extension.equals("gif", ignoreCase = true)
+            val isGifCandidate = gifControls && (entry.mimeType == "image/gif" || entry.path.extension.equals("gif", ignoreCase = true))
             key(generation, revision) {
                 var gifLoadDone by remember(isGifCandidate) { mutableStateOf(!isGifCandidate) }
                 var gifController by remember(isGifCandidate) { mutableStateOf<GifPlaybackController?>(null) }
