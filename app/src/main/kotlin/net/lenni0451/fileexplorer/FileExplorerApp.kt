@@ -11,6 +11,7 @@ import coil3.SingletonImageLoader
 import coil3.request.crossfade
 import coil3.video.VideoFrameDecoder
 import dagger.hilt.android.HiltAndroidApp
+import net.lenni0451.fileexplorer.ui.common.AnimatedImages
 import net.lenni0451.fileexplorer.ui.common.ApkIconFetcher
 import net.lenni0451.fileexplorer.ui.common.AppIconFetcher
 import net.lenni0451.fileexplorer.ui.common.VfsFetcher
@@ -66,6 +67,7 @@ class FileExplorerApp : Application(), SingletonImageLoader.Factory {
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
             .components {
+                add(AnimatedImages.Factory())
                 add(VideoFrameDecoder.Factory())
                 add(VfsFetcher.Factory(registry))
                 add(VfsFetcher.PathKeyer())

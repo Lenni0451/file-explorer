@@ -95,6 +95,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.coil.compose)
     implementation(libs.androidx.exifinterface)
+    implementation(libs.coil.gif)
     implementation(libs.coil.video)
     implementation(libs.coil.svg)
     implementation(libs.telephoto.zoomable.image.coil3)

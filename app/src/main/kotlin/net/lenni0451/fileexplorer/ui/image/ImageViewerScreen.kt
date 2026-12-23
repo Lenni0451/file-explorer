@@ -62,10 +62,12 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.request.ImageRequest
 import me.saket.telephoto.zoomable.coil3.ZoomableAsyncImage
 import me.saket.telephoto.zoomable.rememberZoomableImageState
 import net.lenni0451.fileexplorer.R
 import net.lenni0451.fileexplorer.ui.browser.DeleteDialog
+import net.lenni0451.fileexplorer.ui.common.AnimatedImages.allowAnimated
 import net.lenni0451.fileexplorer.ui.common.FileShare
 import net.lenni0451.fileexplorer.ui.common.imageModel
 import net.lenni0451.fileexplorer.ui.properties.PropertiesSheet
@@ -98,9 +100,16 @@ fun ImageViewerScreen(onBack: () -> Unit, viewModel: ImageViewerViewModel = hilt
         LaunchedEffect(pager.currentPage, images) { images.getOrNull(pager.currentPage)?.let { viewModel.onPageShown(it.path) } }
         HorizontalPager(state = pager, beyondViewportPageCount = 1, key = { images[it].path.toString() }, modifier = Modifier.fillMaxSize()) { page ->
             val entry = images[page]
-            key(generation, state.revisions[entry.path]) {
+            val revision = state.revisions[entry.path]
+            key(generation, revision) {
+                val request = remember(entry.path, generation, revision) {
+                    ImageRequest.Builder(context)
+                        .data(imageModel(entry.path))
+                        .allowAnimated()
+                        .build()
+                }
                 ZoomableAsyncImage(
-                    model = imageModel(entry.path),
+                    model = request,
                     contentDescription = entry.name,
                     state = rememberZoomableImageState(),
                     onClick = { chrome = !chrome },
