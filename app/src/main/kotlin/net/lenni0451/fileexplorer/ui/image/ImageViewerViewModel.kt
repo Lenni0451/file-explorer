@@ -15,11 +15,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import net.lenni0451.fileexplorer.data.TrashRepository
 import net.lenni0451.fileexplorer.navigation.ImageViewerRoute
 import net.lenni0451.fileexplorer.ops.OperationRequest
@@ -153,7 +156,28 @@ class ImageViewerViewModel @Inject constructor(
         }
     }
 
+    /** Loads and indexes an animated GIF for scrubbing; returns null for static, oversized, or unreadable files. */
+    suspend fun loadGif(path: VfsPath): SeekableGif? = withContext(Dispatchers.IO) {
+        runCatching {
+            val bytes = registry.fileSystemFor(path).openRead(path).use { input ->
+                val out = ByteArrayOutputStream()
+                val buf = ByteArray(16 * 1024)
+                var total = 0L
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    total += n
+                    if (total > MAX_GIF_BYTES) return@runCatching null
+                    out.write(buf, 0, n)
+                }
+                out.toByteArray()
+            }
+            SeekableGif.parse(bytes)
+        }.getOrNull()
+    }
+
     private companion object {
         const val KEY_SHOWN = "shown"
+        const val MAX_GIF_BYTES = 64L * 1024L * 1024L
     }
 }

@@ -22,10 +22,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -46,6 +51,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -97,27 +103,57 @@ fun ImageViewerScreen(onBack: () -> Unit, viewModel: ImageViewerViewModel = hilt
             return@Box
         }
         val pager = rememberPagerState(initialPage = state.startIndex) { images.size }
+        val gifControllers = remember { mutableStateMapOf<VfsPath, GifPlaybackController>() }
         LaunchedEffect(pager.currentPage, images) { images.getOrNull(pager.currentPage)?.let { viewModel.onPageShown(it.path) } }
         HorizontalPager(state = pager, beyondViewportPageCount = 1, key = { images[it].path.toString() }, modifier = Modifier.fillMaxSize()) { page ->
             val entry = images[page]
             val revision = state.revisions[entry.path]
+            val isGifCandidate = entry.mimeType == "image/gif" || entry.path.extension.equals("gif", ignoreCase = true)
             key(generation, revision) {
-                val request = remember(entry.path, generation, revision) {
-                    ImageRequest.Builder(context)
-                        .data(imageModel(entry.path))
-                        .allowAnimated()
-                        .build()
+                var gifLoadDone by remember(isGifCandidate) { mutableStateOf(!isGifCandidate) }
+                var gifController by remember(isGifCandidate) { mutableStateOf<GifPlaybackController?>(null) }
+                if (isGifCandidate) {
+                    LaunchedEffect(entry.path, generation, revision) {
+                        gifController = viewModel.loadGif(entry.path)?.let(::GifPlaybackController)
+                        gifLoadDone = true
+                    }
+                    DisposableEffect(entry.path, gifController) {
+                        val ctrl = gifController
+                        if (ctrl != null) gifControllers[entry.path] = ctrl
+                        onDispose { if (ctrl != null && gifControllers[entry.path] === ctrl) gifControllers.remove(entry.path) }
+                    }
                 }
-                ZoomableAsyncImage(
-                    model = request,
-                    contentDescription = entry.name,
-                    state = rememberZoomableImageState(),
-                    onClick = { chrome = !chrome },
-                    modifier = Modifier.fillMaxSize(),
-                )
+                val ctrl = gifController
+                when {
+                    ctrl != null -> SeekableGifPage(
+                        controller = ctrl,
+                        isCurrentPage = pager.currentPage == page,
+                        onTap = { chrome = !chrome },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    !gifLoadDone -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Color.White)
+                    }
+                    else -> {
+                        val request = remember(entry.path, generation, revision) {
+                            ImageRequest.Builder(context)
+                                .data(imageModel(entry.path))
+                                .allowAnimated()
+                                .build()
+                        }
+                        ZoomableAsyncImage(
+                            model = request,
+                            contentDescription = entry.name,
+                            state = rememberZoomableImageState(),
+                            onClick = { chrome = !chrome },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
             }
         }
         val current = images.getOrNull(pager.currentPage)
+        val activeGif = current?.let { gifControllers[it.path] }
 
         CompositionLocalProvider(LocalContentColor provides Color.White) {
             AnimatedVisibility(chrome, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.TopCenter)) {
@@ -169,27 +205,35 @@ fun ImageViewerScreen(onBack: () -> Unit, viewModel: ImageViewerViewModel = hilt
                 }
             }
             AnimatedVisibility(chrome, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
-                Row(
+                Column(
                     Modifier
                         .fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))))
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                         .navigationBarsPadding(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
-                    IconButton(onClick = { current?.let { entry -> viewModel.withLocalCopy(entry) { FileShare.share(context, listOf(it)) } } }) {
-                        Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.action_share))
+                    if (activeGif != null) {
+                        GifControls(activeGif)
                     }
-                    IconButton(onClick = { current?.let(viewModel::openWith) }) {
-                        Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = stringResource(R.string.action_open_with))
-                    }
-                    IconButton(onClick = { current?.let { properties = it.path.toString() } }) {
-                        Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.action_properties))
-                    }
-                    IconButton(onClick = {
-                        if (current == null) return@IconButton
-                        if (state.confirmDelete) confirmDelete = true else viewModel.delete(current, permanently = !state.trashByDefault)
-                    }) {
-                        Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.action_delete))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                    ) {
+                        IconButton(onClick = { current?.let { entry -> viewModel.withLocalCopy(entry) { FileShare.share(context, listOf(it)) } } }) {
+                            Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.action_share))
+                        }
+                        IconButton(onClick = { current?.let(viewModel::openWith) }) {
+                            Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = stringResource(R.string.action_open_with))
+                        }
+                        IconButton(onClick = { current?.let { properties = it.path.toString() } }) {
+                            Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.action_properties))
+                        }
+                        IconButton(onClick = {
+                            if (current == null) return@IconButton
+                            if (state.confirmDelete) confirmDelete = true else viewModel.delete(current, permanently = !state.trashByDefault)
+                        }) {
+                            Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.action_delete))
+                        }
                     }
                 }
             }
