@@ -104,7 +104,7 @@ private class ZipWriter(output: OutputStream, private val level: CompressLevel, 
                     compressionLevel = when (level) {
                         CompressLevel.FASTEST -> CompressionLevel.FASTEST
                         CompressLevel.FAST -> CompressionLevel.FAST
-                        CompressLevel.MAXIMUM -> CompressionLevel.ULTRA
+                        CompressLevel.MAXIMUM -> CompressionLevel.MAXIMUM
                         else -> CompressionLevel.NORMAL
                     }
                 }
